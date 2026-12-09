@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2026 DEC AI Coding — 109km</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        background: #0f1116;
+        color: #f3f4f6;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+      main {
+        width: 100%;
+        max-width: 720px;
+      }
+      header {
+        margin-bottom: 28px;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      p.sub {
+        margin-top: 8px;
+        color: #9ca3af;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      a.card {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        padding: 20px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      }
+      a.card:hover {
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.09);
+        border-color: rgba(110, 181, 255, 0.55);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        color: #7cc0ff;
+        background: rgba(54, 135, 240, 0.2);
+        padding: 3px 8px;
+        border-radius: 999px;
+        margin-bottom: 10px;
+      }
+      .card h2 {
+        font-size: 18px;
+        font-weight: 650;
+        margin-bottom: 6px;
+      }
+      .card p {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #9ca3af;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>2026 DEC · AI Coding</h1>
+        <p class="sub">Interactive WebGL &amp; creative coding projects published on 109km.github.io</p>
+      </header>
+      <section class="grid">
+        <a class="card" href="./ipod-classic/">
+          <span class="badge">Three.js · Web Audio</span>
+          <h2>iPod Classic 3D</h2>
+          <p>
+            Photorealistic 3D iPod Classic with anodized aluminum finishes, mirror stainless steel back,
+            RGB subpixel LCD, tactile Click Wheel controls, studio lighting panel, and playable music.
+          </p>
+        </a>
+      </section>
+    </main>
+  </body>
+</html>
