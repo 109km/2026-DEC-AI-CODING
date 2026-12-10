@@ -554,7 +554,7 @@ export default function App() {
                     onClick={() => switchTheme(idx)}
                   >
                     <img
-                      src={CAKE_IMAGE_MAP[item.id] ?? snapshots?.cakes[item.id] ?? ''}
+                      src={snapshots?.cakes[item.id] ?? CAKE_IMAGE_MAP[item.id]}
                       alt={item.name}
                       loading="eager"
                     />
@@ -657,9 +657,9 @@ export default function App() {
                       {item.watermark}
                     </span>
                     <img
-                      src={CAKE_IMAGE_MAP[item.id] ?? snapshots?.cakes[item.id] ?? ''}
+                      src={snapshots?.cakes[item.id] ?? CAKE_IMAGE_MAP[item.id]}
                       alt={`${item.name} multi-layer cake`}
-                      className="signature-cake-photo"
+                      className="signature-cake-photo is-3d-render"
                       loading="lazy"
                     />
                   </div>

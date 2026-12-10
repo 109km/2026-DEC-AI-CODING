@@ -758,6 +758,48 @@ export function getCocoaCookieMaps(): {
 }
 
 /**
+ * Generates a realistic halved fresh strawberry interior texture (vibrant crimson rim,
+ * pale blush-white heart core, and delicate radial vascular streaks).
+ */
+export function getStrawberryCutTexture(): THREE.CanvasTexture {
+  const cached = specialTexCache.get('strawberry-cut');
+  if (cached) return cached;
+
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  const cx = size / 2;
+  const cy = size * 0.52;
+
+  const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, size * 0.48);
+  g.addColorStop(0, '#FFF1EE');
+  g.addColorStop(0.28, '#F6B5B8');
+  g.addColorStop(0.58, '#DF394B');
+  g.addColorStop(0.86, '#B81628');
+  g.addColorStop(1, '#8F0C1B');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle pale radial fiber lines
+  ctx.strokeStyle = 'rgba(255,235,232,0.34)';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * 86, cy + Math.sin(a) * 86);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  specialTexCache.set('strawberry-cut', tex);
+  return tex;
+}
+
+/**
  * Generates a real vanilla-bean-flecked cream filling texture for cookies & whipped swirls.
  */
 export function getVanillaBeanCreamTexture(): THREE.CanvasTexture {

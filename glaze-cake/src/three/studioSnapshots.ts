@@ -20,8 +20,8 @@ let cachedSnapshots: StudioSnapshots | null = null;
 export function generateStudioSnapshots(): StudioSnapshots {
   if (cachedSnapshots) return cachedSnapshots;
 
-  const width = 600;
-  const height = 600;
+  const width = 720;
+  const height = 720;
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -31,22 +31,35 @@ export function generateStudioSnapshots(): StudioSnapshots {
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const envTex = createStudioEnvironment(renderer);
 
   const setupScene = () => {
     const scene = new THREE.Scene();
     scene.environment = envTex;
-    scene.add(new THREE.HemisphereLight('#FFFBF4', '#261E1C', 0.62));
+    scene.add(new THREE.HemisphereLight('#FFFBF4', '#261E1C', 0.6));
     const key = new THREE.DirectionalLight('#FFF5E6', 2.15);
-    key.position.set(-3.8, 5.6, 4.8);
+    key.position.set(-4.0, 6.2, 5.0);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -2.4;
+    key.shadow.camera.right = 2.4;
+    key.shadow.camera.top = 3.2;
+    key.shadow.camera.bottom = -1.6;
+    key.shadow.bias = -0.00025;
+    key.shadow.normalBias = 0.018;
     scene.add(key);
-    const fill = new THREE.DirectionalLight('#EBF1FF', 0.52);
-    fill.position.set(4.8, 2.4, 3.0);
+    const fill = new THREE.DirectionalLight('#EBF1FF', 0.48);
+    fill.position.set(5.2, 2.2, 3.2);
     scene.add(fill);
-    const rim = new THREE.DirectionalLight('#FFE9CC', 1.45);
-    rim.position.set(2.2, 4.8, -5.0);
+    const rim = new THREE.DirectionalLight('#FFE9CC', 1.4);
+    rim.position.set(2.4, 5.0, -5.0);
     scene.add(rim);
+    const bounce = new THREE.PointLight('#FFF2DE', 0.4, 4.5, 2);
+    bounce.position.set(-0.6, -0.15, 1.35);
+    scene.add(bounce);
     return scene;
   };
 

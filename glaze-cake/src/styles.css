@@ -1091,6 +1091,12 @@ img {
   transition: transform 340ms var(--ease-out);
 }
 
+.signature-cake-photo.is-3d-render {
+  object-fit: contain;
+  padding: 16px 16px 6px;
+  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.22));
+}
+
 .signature-card:hover .signature-cake-photo {
   transform: scale(1.04);
 }

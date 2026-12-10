@@ -15,6 +15,7 @@ import {
   getMarbleTexture,
   getPatisserieTextures,
   getSoftShadowTexture,
+  getStrawberryCutTexture,
   getUbeFleshTexture,
   getVanillaBeanCreamTexture,
 } from './patisserieTextures';
@@ -289,8 +290,8 @@ function buildOrganicLayerMeshes(
 }
 
 /**
- * Continuous mirror-gloss tempered glaze drip sheet with super-Gaussian rounded U-shaped
- * viscous liquid tongues and Apple-studio specular roll-off.
+ * Continuous velvety patisserie glaze drip sheet with super-Gaussian rounded U-shaped
+ * viscous rivulets that can cascade organically across multiple lower layers!
  */
 function buildRealisticDripSheet(
   layer: CakeLayerConfig,
@@ -298,7 +299,8 @@ function buildRealisticDripSheet(
   height: number,
   dripColor: string,
   isSlice: boolean,
-  seed: number
+  seed: number,
+  cascadeDepth: number
 ): THREE.Group {
   const group = new THREE.Group();
   // Realistic velvety patisserie ganache/glaze drip: soft creamy sheen, NEVER chrome/car-paint mirror!
@@ -316,32 +318,39 @@ function buildRealisticDripSheet(
     envMapIntensity: 0.52,
   });
 
-  const radialSegs = isSlice ? 148 : 192;
-  const vSegs = 22;
+  const radialSegs = isSlice ? 168 : 220;
+  const vSegs = 28;
   const startAng = isSlice ? SLICE_START : 0;
   const spanAng = isSlice ? SLICE_SPAN : Math.PI * 2;
   const halfH = height / 2;
 
-  const dripCount = Math.round(radius * 15);
+  const isMultiLayer = cascadeDepth > height * 1.35;
+  const dripCount = Math.round(radius * (isMultiLayer ? 19 : 15));
   const lobes: { center: number; width: number; depth: number }[] = [];
   for (let i = 0; i < dripCount; i++) {
-    const jitter = Math.sin(i * 4.7 + seed) * 0.12;
+    const jitter = Math.sin(i * 4.7 + seed) * 0.16;
     const center = ((i + 0.5 + jitter) / dripCount) * Math.PI * 2;
-    const width = 0.088 + (Math.cos(i * 3.1 + seed) * 0.5 + 0.5) * 0.062;
-    const lenFactor = 0.3 + (Math.sin(i * 2.3 + seed * 1.3) * 0.5 + 0.5) * 0.7;
+    // Slender realistic rivulets when cascading across multiple layers!
+    const width = isMultiLayer
+      ? 0.044 + (Math.cos(i * 3.1 + seed) * 0.5 + 0.5) * 0.036
+      : 0.088 + (Math.cos(i * 3.1 + seed) * 0.5 + 0.5) * 0.062;
+    const rawLen = Math.sin(i * 2.3 + seed * 1.3) * 0.5 + 0.5;
+    const lenFactor = isMultiLayer
+      ? 0.18 + Math.pow(rawLen, 1.35) * 0.82
+      : 0.3 + rawLen * 0.7;
     lobes.push({ center, width, depth: lenFactor });
   }
 
   const dripLengthAt = (theta: number) => {
-    const minDrop = Math.min(0.032, height * 0.14);
-    const maxDrop = Math.min(height * 0.9, 0.28);
+    const minDrop = Math.min(0.038, height * 0.18);
+    const maxDrop = Math.max(Math.min(height * 0.9, 0.28), cascadeDepth);
     let maxVal = 0;
     for (const lobe of lobes) {
       let d = theta - lobe.center;
       d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
       const u = Math.abs(d) / lobe.width;
       if (u < 2.2) {
-        const val = lobe.depth * Math.exp(-Math.pow(u, 2.6));
+        const val = lobe.depth * Math.exp(-Math.pow(u, 2.5));
         if (val > maxVal) maxVal = val;
       }
     }
@@ -362,26 +371,37 @@ function buildRealisticDripSheet(
       let r = 0;
       let y = halfH + 0.022;
 
-      if (t <= 0.25) {
-        const f = t / 0.25;
+      if (t <= 0.22) {
+        const f = t / 0.22;
         r = baseTopR * 0.97 * f;
         y = halfH + 0.022 - f * f * 0.006;
-      } else if (t <= 0.42) {
-        const f = (t - 0.25) / 0.17;
+      } else if (t <= 0.38) {
+        const f = (t - 0.22) / 0.16;
         const ang = f * (Math.PI / 2);
-        r = baseTopR * 0.97 + Math.sin(ang) * (baseTopR * 0.03 + 0.024);
+        r = baseTopR * 0.97 + Math.sin(ang) * (baseTopR * 0.03 + 0.026);
         y = halfH + 0.016 - (1 - Math.cos(ang)) * 0.028;
       } else {
-        const f = (t - 0.42) / 0.58;
+        const f = (t - 0.38) / 0.62;
         const curY = halfH - 0.012 - f * dropLen;
-        const normV = THREE.MathUtils.clamp((curY + halfH) / height, 0, 1);
-        const wallR = layerProfileRadius(normV, radius, layer, theta, seed);
+        // Hug the cake wall smoothly even as drips cascade across lower layers!
+        const wallR =
+          curY >= -halfH
+            ? layerProfileRadius(
+                THREE.MathUtils.clamp((curY + halfH) / height, 0, 1),
+                radius,
+                layer,
+                theta,
+                seed
+              )
+            : radius + 0.012;
 
-        const neckThin = 0.014;
+        const neckThin = 0.013;
         const bellyBulge =
-          Math.sin(Math.pow(f, 1.8) * Math.PI) * 0.02 * (0.45 + (dropLen / height) * 0.75);
-        const tuck = f > 0.92 ? 1 - (f - 0.92) / 0.08 : 1;
-        r = wallR + (neckThin + bellyBulge) * tuck + 0.002;
+          Math.sin(Math.pow(f, 2.0) * Math.PI) *
+          0.021 *
+          Math.min(1.25, 0.45 + (dropLen / Math.max(0.24, height)) * 0.45);
+        const tuck = f > 0.91 ? 1 - (f - 0.91) / 0.09 : 1;
+        r = wallR + (neckThin + bellyBulge) * tuck + 0.003;
         y = curY;
       }
 
@@ -411,6 +431,212 @@ function buildRealisticDripSheet(
   group.add(sheet);
 
   return group;
+}
+
+/**
+ * Sculpted fresh halved strawberry with natural crimson seed-dimpled skin,
+ * pale blush-white heart cut face, and tiny green calyx leaves!
+ */
+function buildStrawberryHalf(scale = 1, withLeaves = true): THREE.Group {
+  const g = new THREE.Group();
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: '#C81B2D',
+    roughness: 0.24,
+    clearcoat: 0.48,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 0.68,
+  });
+  const cutMat = new THREE.MeshPhysicalMaterial({
+    map: getStrawberryCutTexture(),
+    roughness: 0.28,
+    clearcoat: 0.36,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 0.55,
+  });
+
+  // Half-heart berry dome (flat cut face on +Z, rounded red skin on -Z)
+  const domeGeo = new THREE.SphereGeometry(0.088 * scale, 20, 16, 0, Math.PI);
+  const dp = domeGeo.attributes.position;
+  for (let i = 0; i < dp.count; i++) {
+    const x = dp.getX(i);
+    const y = dp.getY(i);
+    const z = dp.getZ(i);
+    // Taper gently to a strawberry tip at bottom (+Y is top shoulder, -Y is pointed tip)
+    const t = (y / (0.088 * scale) + 1) * 0.5; // 0 tip -> 1 wide shoulder
+    const taper = 0.28 + Math.pow(Math.max(0, t), 0.58) * 0.78;
+    dp.setXYZ(i, x * taper, y * 1.18, -z * taper * 0.72);
+  }
+  domeGeo.computeVertexNormals();
+  const dome = new THREE.Mesh(domeGeo, skinMat);
+  dome.castShadow = true;
+  g.add(dome);
+
+  // Flat cut face matching the exact tapered strawberry heart outline
+  const faceShape = new THREE.Shape();
+  faceShape.moveTo(0, -0.102 * scale);
+  faceShape.bezierCurveTo(
+    0.075 * scale, -0.05 * scale,
+    0.105 * scale, 0.065 * scale,
+    0, 0.095 * scale
+  );
+  faceShape.bezierCurveTo(
+    -0.105 * scale, 0.065 * scale,
+    -0.075 * scale, -0.05 * scale,
+    0, -0.102 * scale
+  );
+  const faceGeo = new THREE.ShapeGeometry(faceShape, 18);
+  // Normalize UVs cleanly onto [0, 1] for our strawberry cut texture
+  const fp = faceGeo.attributes.position;
+  const fuvs: number[] = [];
+  for (let i = 0; i < fp.count; i++) {
+    const u = fp.getX(i) / (0.21 * scale) + 0.5;
+    const v = fp.getY(i) / (0.21 * scale) + 0.5;
+    fuvs.push(u, v);
+  }
+  faceGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fuvs, 2));
+  const face = new THREE.Mesh(faceGeo, cutMat);
+  face.position.z = 0.001;
+  g.add(face);
+
+  if (withLeaves) {
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#426D2A', roughness: 0.62, side: THREE.DoubleSide });
+    for (let i = -1; i <= 1; i++) {
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.022 * scale, 0.055 * scale, 4), leafMat);
+      leaf.position.set(i * 0.022 * scale, 0.098 * scale, -0.015 * scale);
+      leaf.rotation.set(-0.4, 0, -i * 0.58);
+      g.add(leaf);
+    }
+  }
+
+  return g;
+}
+
+/**
+ * Modular Part: Piped Whipped Cream Filling Ring (for 'cream' layers with 'naked' finish!)
+ * Creates authentic hand-piped buttercream pillow puffs peeking softly between naked sponge layers.
+ */
+function buildPipedCreamFillingBand(
+  color: string,
+  secondaryColor: string | undefined,
+  radius: number,
+  height: number,
+  isSlice: boolean
+): THREE.Group {
+  const g = new THREE.Group();
+  const count = Math.round(radius * 26);
+  const arcStart = isSlice ? SLICE_START + 0.07 : 0;
+  const arcSpan = isSlice ? SLICE_SPAN - 0.14 : Math.PI * 2;
+
+  const puffMat = new THREE.MeshPhysicalMaterial({
+    color,
+    roughness: 0.54,
+    clearcoat: 0.0,
+    sheen: 0.58,
+    sheenColor: new THREE.Color('#FFFDF8'),
+    sheenRoughness: 0.68,
+    envMapIntensity: 0.34,
+  });
+  const altMat = secondaryColor
+    ? new THREE.MeshPhysicalMaterial({
+        color: secondaryColor,
+        roughness: 0.54,
+        clearcoat: 0.0,
+        sheen: 0.58,
+        sheenColor: new THREE.Color('#FFFDF8'),
+        envMapIntensity: 0.34,
+      })
+    : puffMat;
+
+  // Sculpted pinched star-tip cream dollop squished slightly between upper & lower sponges
+  const puffGeo = new THREE.SphereGeometry(Math.min(0.088, height * 0.54), 14, 12);
+  const pp = puffGeo.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    const x = pp.getX(i);
+    const y = pp.getY(i);
+    const z = pp.getZ(i);
+    const ang = Math.atan2(y, x);
+    const flute = 1 + Math.cos(ang * 6) * 0.12;
+    pp.setXYZ(i, x * flute * 1.15, y * 0.86, z * 1.12);
+  }
+  puffGeo.computeVertexNormals();
+
+  for (let i = 0; i < count; i++) {
+    const ang = arcStart + (i / (isSlice ? Math.max(1, count - 1) : count)) * arcSpan;
+    const puff = new THREE.Mesh(puffGeo, i % 2 === 0 ? puffMat : altMat);
+    puff.position.set(
+      Math.sin(ang) * (radius - 0.008),
+      Math.sin(i * 2.1) * 0.005,
+      Math.cos(ang) * (radius - 0.008)
+    );
+    puff.rotation.y = ang;
+    puff.castShadow = true;
+    puff.receiveShadow = true;
+    g.add(puff);
+  }
+  return g;
+}
+
+/**
+ * Modular Part: Fresh Fruit-Studded Compote Band (for 'compote' layers with 'naked' finish!)
+ * Embeds real sculpted sliced strawberries, dark cherry halves, or yuzu citrus pieces right
+ * around the visible rim of the jam/compote band — just like real patisserie naked cakes!
+ */
+function buildFruitCompoteRim(
+  materialId: string,
+  radius: number,
+  height: number,
+  isSlice: boolean
+): THREE.Group {
+  const g = new THREE.Group();
+  const arcStart = isSlice ? SLICE_START + 0.08 : 0;
+  const arcSpan = isSlice ? SLICE_SPAN - 0.16 : Math.PI * 2;
+  const count = Math.round(radius * 22);
+
+  for (let i = 0; i < count; i++) {
+    const ang = arcStart + (i / (isSlice ? Math.max(1, count - 1) : count)) * arcSpan;
+    let piece: THREE.Object3D;
+
+    if (materialId === 'strawberry-coulis') {
+      piece = buildStrawberryHalf(Math.min(0.82, height * 4.4), false);
+      piece.rotation.y = ang;
+      piece.rotation.z = Math.PI + (i % 2 === 0 ? 0.18 : -0.18);
+    } else if (materialId === 'dark-cherry-compote') {
+      const cherryHalf = new THREE.Mesh(
+        new THREE.SphereGeometry(Math.min(0.068, height * 0.44), 14, 12),
+        new THREE.MeshPhysicalMaterial({
+          color: '#520616',
+          roughness: 0.18,
+          clearcoat: 0.55,
+          clearcoatRoughness: 0.16,
+          envMapIntensity: 0.65,
+        })
+      );
+      cherryHalf.scale.set(1.15, 0.85, 0.72);
+      cherryHalf.rotation.y = ang;
+      piece = cherryHalf;
+    } else {
+      const citrus = new THREE.Mesh(
+        new THREE.SphereGeometry(Math.min(0.065, height * 0.42), 12, 10),
+        new THREE.MeshPhysicalMaterial({
+          color: '#F3CA3E',
+          roughness: 0.22,
+          clearcoat: 0.45,
+          envMapIntensity: 0.6,
+        })
+      );
+      citrus.scale.set(1.25, 0.78, 0.72);
+      citrus.rotation.y = ang;
+      piece = citrus;
+    }
+
+    piece.position.set(
+      Math.sin(ang) * (radius - 0.012),
+      Math.sin(i * 1.9) * 0.008,
+      Math.cos(ang) * (radius - 0.012)
+    );
+    g.add(piece);
+  }
+  return g;
 }
 
 /**
@@ -1204,7 +1430,8 @@ function buildSingleLayer(
   layer: CakeLayerConfig,
   index: number,
   viewMode: CakeViewMode,
-  isSelected: boolean
+  isSelected: boolean,
+  cascadeDepth: number
 ): { group: THREE.Group; height: number; radius: number } {
   const matData = MATERIAL_BY_ID[layer.materialId] ?? Object.values(MATERIAL_BY_ID)[0];
   const diamOpt = DIAMETER_OPTIONS.find((d) => d.id === layer.diameter) ?? DIAMETER_OPTIONS[1];
@@ -1319,6 +1546,21 @@ function buildSingleLayer(
   );
   group.add(body);
 
+  // Authentic modular patisserie filling details on naked cream & fruit compote layers!
+  if (layer.category === 'cream' && layer.finish === 'naked') {
+    const pipedRing = buildPipedCreamFillingBand(
+      matData.color,
+      layer.materialId === 'cotton-berry-cream' ? matData.secondaryColor : undefined,
+      radius,
+      height,
+      isSlice
+    );
+    group.add(pipedRing);
+  } else if (layer.category === 'compote' && layer.finish === 'naked') {
+    const fruitRim = buildFruitCompoteRim(layer.materialId, radius, height, isSlice);
+    group.add(fruitRim);
+  }
+
   if (layer.drip !== 'none') {
     const dripOpt = DRIP_OPTIONS.find((d) => d.id === layer.drip);
     if (dripOpt && dripOpt.color !== 'transparent') {
@@ -1328,7 +1570,8 @@ function buildSingleLayer(
         height,
         dripOpt.color,
         isSlice,
-        seed + 2.3
+        seed + 2.3,
+        cascadeDepth
       );
       group.add(drips);
     }
@@ -1494,31 +1737,47 @@ function buildCrown(crown: CakeCrown, topRadius: number, isSlice: boolean): THRE
         : (i / count) * Math.PI * 2;
       const sw = buildPipedRosette(
         i % 2 === 0 ? '#F7C2D8' : '#AED2F3',
-        0.15,
-        0.185,
+        0.155,
+        0.19,
         2.6,
         '#FFF8FB'
       );
       sw.position.set(Math.sin(ang) * ringR, 0, Math.cos(ang) * ringR);
       sw.rotation.y = ang;
       group.add(sw);
+
+      // Fresh halved strawberries nestled between the pastel rosettes!
+      if (i % 2 === 0) {
+        const berry = buildStrawberryHalf(1.05, true);
+        berry.position.set(
+          Math.sin(ang) * (ringR * 0.85),
+          0.165,
+          Math.cos(ang) * (ringR * 0.85)
+        );
+        berry.rotation.set(-0.28, ang + 0.15, (i % 4 === 0 ? 0.22 : -0.22));
+        group.add(berry);
+      }
     }
-    const centerSwirl = buildPipedRosette('#FFF8FB', 0.25 * centerScale, 0.28 * centerScale, 3.0, '#F5C4D9');
+    const centerSwirl = buildPipedRosette('#FFF8FB', 0.24 * centerScale, 0.27 * centerScale, 3.0, '#F5C4D9');
     centerSwirl.position.set(cx, 0, cz);
     group.add(centerSwirl);
+    const centerBerry = buildStrawberryHalf(1.12 * centerScale, true);
+    centerBerry.position.set(cx + 0.03, 0.24 * centerScale, cz);
+    centerBerry.rotation.set(-0.2, 0.4, 0.18);
+    group.add(centerBerry);
 
     const pearlMat = new THREE.MeshPhysicalMaterial({
       color: '#FFFDF8',
-      roughness: 0.08,
-      metalness: 0.35,
-      clearcoat: 1.0,
-      envMapIntensity: 1.6,
+      roughness: 0.12,
+      metalness: 0.25,
+      clearcoat: 0.65,
+      envMapIntensity: 0.9,
     });
     for (let i = 0; i < 24; i++) {
       const ang = arcStart + (i / 24) * arcSpan;
       const rr = (0.28 + (i % 5) * 0.12) * topRadius;
-      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), pearlMat);
-      pearl.position.set(Math.sin(ang) * rr, 0.12 + (1 - rr / topRadius) * 0.12, Math.cos(ang) * rr);
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 12), pearlMat);
+      pearl.position.set(Math.sin(ang) * rr, 0.11 + (1 - rr / topRadius) * 0.12, Math.cos(ang) * rr);
       group.add(pearl);
     }
   } else if (crown === 'ube-coconut') {
@@ -1665,7 +1924,26 @@ export function buildCakeAssembly(
   let topRadius = 0.92;
 
   layers.forEach((layer, idx) => {
-    const built = buildSingleLayer(layer, idx, viewMode, layer.id === selectedLayerId);
+    // Compute how far a drip on this layer can organically cascade down matching-width layers below!
+    const myHeight = THICKNESS_OPTIONS.find((t) => t.id === layer.thickness)?.height ?? 0.25;
+    let cascadeDepth = Math.min(myHeight * 0.9, 0.28);
+    if (layer.drip !== 'none' && viewMode !== 'exploded') {
+      let avail = myHeight;
+      for (let below = idx - 1; below >= 0; below--) {
+        if (layers[below].diameter !== layer.diameter) break;
+        const bh = THICKNESS_OPTIONS.find((t) => t.id === layers[below].thickness)?.height ?? 0.25;
+        avail += bh;
+      }
+      cascadeDepth = Math.min(avail * 0.84, 1.08);
+    }
+
+    const built = buildSingleLayer(
+      layer,
+      idx,
+      viewMode,
+      layer.id === selectedLayerId,
+      cascadeDepth
+    );
     const centerY = currentY + built.height / 2;
     built.group.position.y = centerY;
     built.group.userData.targetY = centerY;
