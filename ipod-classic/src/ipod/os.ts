@@ -840,7 +840,7 @@ export class IpodOS {
     bg.addColorStop(1, '#e6ebf2');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    this.drawTopBar(ctx, 'Now Playing', player, W);
+    this.drawTopBar(ctx, player.playing ? 'Now Playing' : 'Paused', player, W);
 
     // Track count top-left ("1 of 8")
     ctx.fillStyle = '#4e5662';
@@ -993,7 +993,7 @@ export class IpodOS {
     bg.addColorStop(1, '#e8edf4');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    this.drawTopBar(ctx, 'Now Playing', player, W);
+    this.drawTopBar(ctx, player.playing ? 'Now Playing' : 'Paused', player, W);
 
     // Compact brushed track header strip
     const headY = TOP_H;

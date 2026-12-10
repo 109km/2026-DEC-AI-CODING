@@ -178,6 +178,7 @@ export class MusicPlayer {
   playing = false;
   volume = 0.72;
   elapsed = 0;
+  private cachedAudioDuration = 0;
   shuffle = false;
   repeat: RepeatMode = 'All';
   private useAudioFiles: boolean;
@@ -253,9 +254,15 @@ export class MusicPlayer {
   getSnapshot(): PlayerSnapshot {
     const t = this.tracks[this.currentIndex] ?? this.tracks[0];
     const usingEl = this.activeAudioMode && this.audioEl && t?.audioUrl;
-    const dur = usingEl && Number.isFinite(this.audioEl!.duration) && this.audioEl!.duration > 0
+    const elDur = usingEl && Number.isFinite(this.audioEl!.duration) && this.audioEl!.duration > 0
       ? this.audioEl!.duration
-      : t?.duration ?? 180;
+      : 0;
+    if (elDur > 0) this.cachedAudioDuration = elDur;
+    const dur = elDur > 0
+      ? elDur
+      : this.cachedAudioDuration > 0
+        ? this.cachedAudioDuration
+        : t?.duration ?? 180;
     const el = usingEl ? this.audioEl!.currentTime : this.elapsed;
     return {
       tracks: this.tracks,
@@ -326,23 +333,24 @@ export class MusicPlayer {
 
   playTrack(index: number) {
     const safeIdx = ((index % this.tracks.length) + this.tracks.length) % this.tracks.length;
+    this.stopInternal(false);
     this.currentIndex = safeIdx;
     this.elapsed = 0;
+    this.cachedAudioDuration = 0;
     this.stepIdx = 0;
     this.barIdx = 0;
-    this.stopInternal();
     this.playing = true;
-    this.startCurrent();
+    this.startCurrent(true);
     this.onChange?.();
   }
 
   togglePlay() {
     if (this.playing) {
       this.playing = false;
-      this.stopInternal();
+      this.stopInternal(true);
     } else {
       this.playing = true;
-      this.startCurrent();
+      this.startCurrent(false);
     }
     this.onChange?.();
   }
@@ -350,7 +358,7 @@ export class MusicPlayer {
   pause() {
     if (!this.playing) return;
     this.playing = false;
-    this.stopInternal();
+    this.stopInternal(true);
     this.onChange?.();
   }
 
@@ -402,7 +410,15 @@ export class MusicPlayer {
     }
   }
 
-  private stopInternal() {
+  private stopInternal(preservePosition = true) {
+    if (preservePosition && this.activeAudioMode && this.audioEl) {
+      if (Number.isFinite(this.audioEl.currentTime)) {
+        this.elapsed = this.audioEl.currentTime;
+      }
+      if (Number.isFinite(this.audioEl.duration) && this.audioEl.duration > 0) {
+        this.cachedAudioDuration = this.audioEl.duration;
+      }
+    }
     this.activeAudioMode = false;
     if (this.stepTimer !== null) {
       window.clearInterval(this.stepTimer);
@@ -420,7 +436,7 @@ export class MusicPlayer {
     return url;
   }
 
-  private startCurrent() {
+  private startCurrent(resetPosition = false) {
     const track = this.tracks[this.currentIndex];
     if (!track) return;
 
@@ -461,6 +477,10 @@ export class MusicPlayer {
       if (this.audioEl.src !== resolved) {
         this.audioEl.src = srcUrl;
         this.audioEl.currentTime = 0;
+      } else if (resetPosition) {
+        this.audioEl.currentTime = 0;
+      } else if (Math.abs(this.audioEl.currentTime - this.elapsed) > 0.5) {
+        this.audioEl.currentTime = this.elapsed;
       }
       const p = this.audioEl.play();
       if (p && typeof p.catch === 'function') {
