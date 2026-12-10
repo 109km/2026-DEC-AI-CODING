@@ -22,6 +22,7 @@ import { createMaterials } from './device/materials';
 import { PostStack } from './device/post';
 import { DeviceRig } from './device/rig';
 import { buildStudioEnv } from './device/studio';
+import { BUILTIN_TRACKS } from './ipod/library';
 import { IpodOS, type BackdropOption, type IpodSettings } from './ipod/os';
 
 declare global {
@@ -201,12 +202,28 @@ if (hasXhsSave) {
   btnSave.classList.remove('hidden');
 }
 
-// Audio & iPod OS: plays packaged ./assets/*.mp3 via native <audio> (per Xiaohongshu §2.6/§2.7), with automatic Web Audio synth fallback
+// 8 complete full-length tracks (6 vocal songs with synced lyrics + 2 iconic instrumentals)
+// bundled as full-length .m4a (AAC) files in ./assets/ so every song plays 100% end-to-end under the 10 MiB ZIP cap!
+const XHS_FULL_TRACK_IDS = new Set([
+  'jw-release',
+  'sf-come-inside',
+  'jw-perfect',
+  'sf-secret-things',
+  'jw-bloom',
+  'jw-show-me',
+  'km-carefree',
+  'km-gymnopedie',
+]);
+const xhsTracks = BUILTIN_TRACKS.filter((t) => XHS_FULL_TRACK_IDS.has(t.id));
+
+// Audio & iPod OS: plays packaged full-length ./assets/*.m4a via native <audio> (per Xiaohongshu §2.6/§2.7), with automatic Web Audio synth fallback
 const clicker = new ClickerAudio();
 const player = new MusicPlayer({
+  tracks: xhsTracks,
   useAudioFiles: true,
   directAudioElement: true,
   audioBasePath: './assets/',
+  audioExtension: '.m4a',
 });
 
 function syncPlaybackUI() {

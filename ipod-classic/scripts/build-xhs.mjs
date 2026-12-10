@@ -207,18 +207,30 @@ async function main() {
     },
   });
 
-  // Transcode real studio MP3s from public/audio/ into mobile-optimized 64kbps MP3s inside dist-xhs/assets/
-  // (~72s stereo radio edits with smooth fade-out -> all 14 popular tracks fit strictly under the 10 MiB ZIP limit!)
+  // Transcode the 8 complete FULL-LENGTH songs (6 vocal tracks + 2 iconic instrumentals)
+  // into mobile-optimized 44kbps AAC (.m4a, +faststart) inside dist-xhs/assets/.
+  // Zero trimming: every single song plays 100% from start to finish while keeping total ZIP < 10 MiB!
   const audioSrcDir = path.join(ROOT, 'public/audio');
   const audioOutDir = path.join(DIST_XHS, 'assets');
-  const mp3Files = fs.existsSync(audioSrcDir)
-    ? fs.readdirSync(audioSrcDir).filter((f) => f.endsWith('.mp3')).sort()
-    : [];
+  const XHS_FULL_SONGS = [
+    'release.mp3',
+    'come-inside.mp3',
+    'perfect.mp3',
+    'secret-things.mp3',
+    'bloom.mp3',
+    'show-me.mp3',
+    'carefree.mp3',
+    'gymnopedie-no-1.mp3',
+  ];
 
   const ffmpegBin = fs.existsSync('/Users/xinhengs/Softwares/ffmpeg') ? '/Users/xinhengs/Softwares/ffmpeg' : 'ffmpeg';
-  for (const file of mp3Files) {
+  for (const file of XHS_FULL_SONGS) {
     const src = path.join(audioSrcDir, file);
-    const dst = path.join(audioOutDir, file);
+    if (!fs.existsSync(src)) {
+      throw new Error(`Missing source audio file: ${src}`);
+    }
+    const outName = file.replace(/\.mp3$/i, '.m4a');
+    const dst = path.join(audioOutDir, outName);
     execFileSync(
       ffmpegBin,
       [
@@ -228,24 +240,22 @@ async function main() {
         '-i',
         src,
         '-vn',
-        '-t',
-        '72',
-        '-af',
-        'afade=t=out:st=69:d=3',
         '-c:a',
-        'libmp3lame',
+        'aac',
         '-b:a',
-        '64k',
+        '44k',
         '-ar',
         '44100',
         '-ac',
         '2',
+        '-movflags',
+        '+faststart',
         dst,
       ],
       { stdio: 'inherit' }
     );
   }
-  console.log(`Bundled ${mp3Files.length} mobile-optimized MP3 tracks into dist-xhs/assets/`);
+  console.log(`Bundled ${XHS_FULL_SONGS.length} FULL-LENGTH AAC (.m4a) tracks into dist-xhs/assets/`);
 
   // Write compliant root index.html
   fs.writeFileSync(path.join(DIST_XHS, 'index.html'), XHS_INDEX_HTML, 'utf8');

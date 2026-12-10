@@ -186,6 +186,7 @@ export class MusicPlayer {
   private useAudioFiles: boolean;
   private directAudioElement: boolean;
   private audioBasePath: string | null;
+  private audioExtension: string | null;
 
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -206,10 +207,20 @@ export class MusicPlayer {
 
   onChange?: () => void;
 
-  constructor(opts?: { useAudioFiles?: boolean; directAudioElement?: boolean; audioBasePath?: string }) {
+  constructor(opts?: {
+    tracks?: Track[];
+    useAudioFiles?: boolean;
+    directAudioElement?: boolean;
+    audioBasePath?: string;
+    audioExtension?: string;
+  }) {
+    if (opts?.tracks && opts.tracks.length > 0) {
+      this.tracks = [...opts.tracks];
+    }
     this.useAudioFiles = opts?.useAudioFiles !== false;
     this.directAudioElement = Boolean(opts?.directAudioElement) || window.location.protocol === 'file:';
     this.audioBasePath = opts?.audioBasePath ?? null;
+    this.audioExtension = opts?.audioExtension ?? null;
   }
 
   private ensureAudio() {
@@ -483,10 +494,14 @@ export class MusicPlayer {
   }
 
   private resolveTrackAudioUrl(url: string): string {
-    if (this.audioBasePath && url.indexOf('./audio/') === 0) {
-      return this.audioBasePath + url.slice('./audio/'.length);
+    let out = url;
+    if (this.audioBasePath && out.indexOf('./audio/') === 0) {
+      out = this.audioBasePath + out.slice('./audio/'.length);
     }
-    return url;
+    if (this.audioExtension && /\.mp3$/i.test(out)) {
+      out = out.replace(/\.mp3$/i, this.audioExtension);
+    }
+    return out;
   }
 
   private startCurrent(resetPosition = false) {
