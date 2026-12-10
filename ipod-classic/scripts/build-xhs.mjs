@@ -4,9 +4,51 @@ import { execFileSync } from 'node:child_process';
 import { build } from 'vite';
 
 const ROOT = process.cwd();
+const PKG_PATH = path.join(ROOT, 'package.json');
 const DIST_XHS = path.join(ROOT, 'dist-xhs');
 const RELEASE_DIR = path.join(ROOT, 'release');
-const ZIP_PATH = path.join(RELEASE_DIR, 'ipod-classic-xiaohongshu.zip');
+
+function parseSemver(v) {
+  const m = String(v || '1.0.0').trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!m) return [1, 0, 0];
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function resolveZipVersion() {
+  const pkg = JSON.parse(fs.readFileSync(PKG_PATH, 'utf8'));
+  const args = process.argv.slice(2);
+  const explicit = args.find((a) => a.startsWith('--version='));
+  const overwrite = args.includes('--overwrite');
+  let [maj, min, pat] = parseSemver(pkg.version);
+  let nextVersion = `${maj}.${min}.${pat}`;
+
+  if (explicit) {
+    nextVersion = explicit.slice('--version='.length).replace(/^v/i, '');
+  } else if (args.includes('--major')) {
+    nextVersion = `${maj + 1}.0.0`;
+  } else if (args.includes('--minor')) {
+    nextVersion = `${maj}.${min + 1}.0`;
+  } else if (args.includes('--patch') || args.includes('--bump')) {
+    nextVersion = `${maj}.${min}.${pat + 1}`;
+  } else if (!overwrite) {
+    // Auto-increment patch if a ZIP for the current version already exists
+    while (fs.existsSync(path.join(RELEASE_DIR, `ipod-classic-xiaohongshu-v${nextVersion}.zip`))) {
+      pat += 1;
+      nextVersion = `${maj}.${min}.${pat}`;
+    }
+  }
+
+  if (nextVersion !== pkg.version) {
+    pkg.version = nextVersion;
+    fs.writeFileSync(PKG_PATH, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
+    console.log(`Bumped package.json version -> v${nextVersion}`);
+  }
+  return nextVersion;
+}
+
+const APP_VERSION = resolveZipVersion();
+const ZIP_FILENAME = `ipod-classic-xiaohongshu-v${APP_VERSION}.zip`;
+const ZIP_PATH = path.join(RELEASE_DIR, ZIP_FILENAME);
 
 const XHS_INDEX_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -270,8 +312,9 @@ async function main() {
   });
 
   // List zip entries to verify index.html is directly at root
-  console.log('\n=== ZIP CONTENTS ===');
+  console.log(`\n=== ZIP CONTENTS (${ZIP_FILENAME}) ===`);
   execFileSync('unzip', ['-l', ZIP_PATH], { stdio: 'inherit' });
+  console.log(`\nOutput ZIP: ${ZIP_PATH}`);
 }
 
 main().catch((err) => {
