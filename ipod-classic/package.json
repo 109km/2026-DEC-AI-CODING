@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:xhs": "node scripts/build-xhs.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

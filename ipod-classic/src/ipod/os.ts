@@ -66,6 +66,22 @@ const REPEAT_LIST: RepeatMode[] = ['All', 'One', 'Off'];
 const BACKDROP_LIST: BackdropOption[] = ['ivory', 'peach', 'slate', 'obsidian'];
 const BACKLIGHT_LIST = [1.0, 0.78, 0.58];
 
+/** Chrome 61-safe rounded rectangle path helper (avoids CanvasRenderingContext2D.roundRect). */
+function traceRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.arcTo(x + w, y, x + w, y + rad, rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+  ctx.lineTo(x + rad, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rad, rad);
+  ctx.lineTo(x, y + rad);
+  ctx.arcTo(x, y, x + rad, y, rad);
+  ctx.closePath();
+}
+
 export class IpodOS {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
@@ -740,8 +756,7 @@ export class IpodOS {
       tg.addColorStop(0, '#89c4ff');
       tg.addColorStop(1, '#2676e6');
       ctx.fillStyle = tg;
-      ctx.beginPath();
-      ctx.roundRect(W - 15, thumbY, 12, thumbH, 6);
+      traceRoundRect(ctx, W - 15, thumbY, 12, thumbH, 6);
       ctx.fill();
     }
   }
@@ -893,8 +908,7 @@ export class IpodOS {
     tg.addColorStop(0.5, '#e8ecf2');
     tg.addColorStop(1, '#f7f9fc');
     ctx.fillStyle = tg;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 4);
+    traceRoundRect(ctx, x, y, w, h, 4);
     ctx.fill();
 
     // Fill bar
@@ -905,8 +919,7 @@ export class IpodOS {
       fg.addColorStop(0.48, cBot);
       fg.addColorStop(1, cTop);
       ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.roundRect(x, y, fw, h, 4);
+      traceRoundRect(ctx, x, y, fw, h, 4);
       ctx.fill();
 
       ctx.fillStyle = 'rgba(255,255,255,0.42)';
@@ -915,8 +928,7 @@ export class IpodOS {
 
     ctx.strokeStyle = 'rgba(0,0,0,0.22)';
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 4);
+    traceRoundRect(ctx, x, y, w, h, 4);
     ctx.stroke();
   }
 
@@ -1008,7 +1020,7 @@ export class IpodOS {
       ['Available', '147.9 GB'],
       ['Version', '2.0.4 WebGL'],
       ['Model', 'MC297LL (6th/7th Gen)'],
-      ['Audio Engine', 'Web Audio + MP3 Drop'],
+      ['Music Credits', 'Kevin MacLeod (CC BY 4.0)'],
     ];
 
     rows.forEach(([k, v], i) => {

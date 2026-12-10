@@ -65,6 +65,7 @@ export class LcdScreen {
         tLcd: { value: this.rt.texture },
         uCells: { value: new Vector2(320, 240) },
         uBacklight: { value: 1.0 },
+        uDirectSrgb: { value: 0.0 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -81,6 +82,7 @@ export class LcdScreen {
         uniform sampler2D tLcd;
         uniform vec2 uCells;
         uniform float uBacklight;
+        uniform float uDirectSrgb;
         varying vec2 vUv;
         varying vec3 vViewPos;
         varying vec3 vViewN;
@@ -140,9 +142,10 @@ export class LcdScreen {
           float angleLift = pow(1.0 - ndv, 2.2);
           col = mix(col, col * vec3(0.84, 0.89, 0.97) + vec3(0.015, 0.018, 0.024), angleLift * 0.50);
 
-          // Output linear HDR radiance into PostStack (tone-mapped & gamma-encoded once in PostStack)
-          vec3 lit = (col * 0.98 + vec3(0.005, 0.006, 0.008)) * vig * uBacklight;
-          gl_FragColor = vec4(lit * 1.12, 1.0);
+          // Output linear HDR radiance into PostStack (or encode sRGB directly when PostStack is bypassed)
+          vec3 lit = (col * 0.98 + vec3(0.005, 0.006, 0.008)) * vig * uBacklight * 1.12;
+          vec3 outCol = mix(lit, pow(max(lit, vec3(0.0)), vec3(1.0 / 2.2)), uDirectSrgb);
+          gl_FragColor = vec4(outCol, 1.0);
         }`,
       toneMapped: false,
     });
@@ -161,5 +164,9 @@ export class LcdScreen {
 
   setBacklight(level: number) {
     this.material.uniforms.uBacklight.value = level;
+  }
+
+  setDirectSrgb(enabled: boolean) {
+    this.material.uniforms.uDirectSrgb.value = enabled ? 1.0 : 0.0;
   }
 }

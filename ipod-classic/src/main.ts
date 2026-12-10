@@ -182,17 +182,23 @@ const camera = new PerspectiveCamera(28, window.innerWidth / window.innerHeight,
 function updateCameraFraming() {
   const aspect = window.innerWidth / window.innerHeight;
   camera.aspect = aspect;
-  const targetH = aspect < 0.72 ? 15.6 : 13.6;
+  const isMobile = window.innerWidth <= 820;
+  const targetH = isMobile ? (aspect < 0.72 ? 14.2 : 13.4) : 13.6;
   const vFovRad = (camera.fov * Math.PI) / 180;
   const distV = (targetH * 0.5) / Math.tan(vFovRad * 0.5);
-  const targetW = 9.0;
+  const targetW = isMobile ? 8.4 : 9.0;
   const hFovHalf = Math.atan(Math.tan(vFovRad * 0.5) * aspect);
   const distH = (targetW * 0.5) / hFovHalf;
-  // Subtle optical centering when sidebar is open on wide desktop
-  const sidebarOffset = !document.body.classList.contains('sidebar-collapsed') && window.innerWidth > 960 ? 1.05 : 0;
-  camera.position.set(sidebarOffset, -0.1, Math.max(distV, distH));
-  camera.lookAt(sidebarOffset, -0.1, 0);
+  // Optical centering when desktop right sidebar is open (never shifts on mobile bottom sheet!)
+  const sidebarOffset = !isMobile && !document.body.classList.contains('sidebar-collapsed') && window.innerWidth > 960 ? 1.05 : 0;
+  camera.position.set(sidebarOffset, -0.12, Math.max(distV, distH));
+  camera.lookAt(sidebarOffset, -0.12, 0);
   camera.updateProjectionMatrix();
+}
+
+// Start with bottom drawer collapsed on mobile so the 3D iPod is unobstructed on first load
+if (window.innerWidth <= 820) {
+  document.body.classList.add('sidebar-collapsed');
 }
 updateCameraFraming();
 

@@ -180,6 +180,9 @@ export class MusicPlayer {
   elapsed = 0;
   shuffle = false;
   repeat: RepeatMode = 'All';
+  private useAudioFiles: boolean;
+  private directAudioElement: boolean;
+  private audioBasePath: string | null;
 
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -191,6 +194,7 @@ export class MusicPlayer {
 
   private audioEl: HTMLAudioElement | null = null;
   private audioSrcNode: MediaElementAudioSourceNode | null = null;
+  private activeAudioMode = false;
 
   private stepTimer: number | null = null;
   private stepIdx = 0;
@@ -198,6 +202,12 @@ export class MusicPlayer {
   private lastTickPerf = 0;
 
   onChange?: () => void;
+
+  constructor(opts?: { useAudioFiles?: boolean; directAudioElement?: boolean; audioBasePath?: string }) {
+    this.useAudioFiles = opts?.useAudioFiles !== false;
+    this.directAudioElement = Boolean(opts?.directAudioElement) || window.location.protocol === 'file:';
+    this.audioBasePath = opts?.audioBasePath ?? null;
+  }
 
   private ensureAudio() {
     if (!this.ctx) {
@@ -242,10 +252,11 @@ export class MusicPlayer {
 
   getSnapshot(): PlayerSnapshot {
     const t = this.tracks[this.currentIndex] ?? this.tracks[0];
-    const dur = this.audioEl && t?.audioUrl && Number.isFinite(this.audioEl.duration)
-      ? this.audioEl.duration
+    const usingEl = this.activeAudioMode && this.audioEl && t?.audioUrl;
+    const dur = usingEl && Number.isFinite(this.audioEl!.duration) && this.audioEl!.duration > 0
+      ? this.audioEl!.duration
       : t?.duration ?? 180;
-    const el = this.audioEl && t?.audioUrl ? this.audioEl.currentTime : this.elapsed;
+    const el = usingEl ? this.audioEl!.currentTime : this.elapsed;
     return {
       tracks: this.tracks,
       currentIndex: this.currentIndex,
@@ -260,6 +271,9 @@ export class MusicPlayer {
     this.volume = Math.max(0, Math.min(1, v));
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.volume * 0.55, this.ctx.currentTime, 0.02);
+    }
+    if (this.audioEl && this.directAudioElement) {
+      this.audioEl.volume = this.volume;
     }
     this.onChange?.();
   }
@@ -333,6 +347,13 @@ export class MusicPlayer {
     this.onChange?.();
   }
 
+  pause() {
+    if (!this.playing) return;
+    this.playing = false;
+    this.stopInternal();
+    this.onChange?.();
+  }
+
   nextTrack() {
     if (this.shuffle && this.tracks.length > 1) {
       let next = this.currentIndex;
@@ -365,7 +386,7 @@ export class MusicPlayer {
     if (!this.playing) return;
     const track = this.tracks[this.currentIndex];
     if (!track) return;
-    if (!track.audioUrl) {
+    if (!this.activeAudioMode) {
       this.elapsed += dt;
       if (this.elapsed >= track.duration) {
         if (this.repeat === 'One') {
@@ -382,6 +403,7 @@ export class MusicPlayer {
   }
 
   private stopInternal() {
+    this.activeAudioMode = false;
     if (this.stepTimer !== null) {
       window.clearInterval(this.stepTimer);
       this.stepTimer = null;
@@ -391,29 +413,75 @@ export class MusicPlayer {
     }
   }
 
-  private startCurrent() {
-    this.ensureAudio();
-    const track = this.tracks[this.currentIndex];
-    if (!track || !this.ctx || !this.lowEq) return;
+  private resolveTrackAudioUrl(url: string): string {
+    if (this.audioBasePath && url.indexOf('./audio/') === 0) {
+      return this.audioBasePath + url.slice('./audio/'.length);
+    }
+    return url;
+  }
 
-    if (track.audioUrl) {
+  private startCurrent() {
+    const track = this.tracks[this.currentIndex];
+    if (!track) return;
+
+    if (this.useAudioFiles && track.audioUrl) {
+      this.activeAudioMode = true;
+      const srcUrl = this.resolveTrackAudioUrl(track.audioUrl);
       if (!this.audioEl) {
         this.audioEl = new Audio();
-        this.audioEl.crossOrigin = 'anonymous';
+        this.audioEl.preload = 'auto';
+        this.audioEl.setAttribute('playsinline', '');
         this.audioEl.addEventListener('ended', () => {
           if (this.repeat === 'One') this.playTrack(this.currentIndex);
           else this.nextTrack();
         });
-        this.audioSrcNode = this.ctx.createMediaElementSource(this.audioEl);
-        this.audioSrcNode.connect(this.lowEq);
+        this.audioEl.addEventListener('error', () => {
+          // Seamless fallback to Web Audio synth if packaged asset is unavailable
+          if (this.playing && this.activeAudioMode) {
+            this.activeAudioMode = false;
+            this.ensureAudio();
+            this.startSynthForTrack(this.tracks[this.currentIndex]);
+          }
+        });
+        if (!this.directAudioElement) {
+          this.ensureAudio();
+          this.audioEl.crossOrigin = 'anonymous';
+          if (this.ctx && this.lowEq) {
+            this.audioSrcNode = this.ctx.createMediaElementSource(this.audioEl);
+            this.audioSrcNode.connect(this.lowEq);
+          }
+        }
       }
-      if (this.audioEl.src !== track.audioUrl) {
-        this.audioEl.src = track.audioUrl;
+      if (this.directAudioElement) {
+        this.audioEl.volume = this.volume;
+      } else {
+        this.ensureAudio();
       }
-      void this.audioEl.play();
+      const resolved = new URL(srcUrl, window.location.href).href;
+      if (this.audioEl.src !== resolved) {
+        this.audioEl.src = srcUrl;
+        this.audioEl.currentTime = 0;
+      }
+      const p = this.audioEl.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (this.playing && this.activeAudioMode) {
+            this.activeAudioMode = false;
+            this.ensureAudio();
+            this.startSynthForTrack(track);
+          }
+        });
+      }
       return;
     }
 
+    this.ensureAudio();
+    this.startSynthForTrack(track);
+  }
+
+  private startSynthForTrack(track: Track | undefined) {
+    if (!track || !this.ctx || !this.lowEq) return;
+    this.activeAudioMode = false;
     const song = SONGS[track.synthPreset ?? 'day-and-age'];
     const stepMs = (60 / song.bpm / 4) * 1000;
     this.lastTickPerf = performance.now();

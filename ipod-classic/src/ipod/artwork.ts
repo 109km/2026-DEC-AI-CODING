@@ -49,6 +49,42 @@ export function getAlbumArtwork(artKey: string, size = 320): HTMLCanvasElement {
     case 'pixel-arcade':
       drawPixelArcade(ctx, size);
       break;
+    case 'bossa-antigua':
+      drawBossaAntigua(ctx, size);
+      break;
+    case 'backbay-lounge':
+      drawBackbayLounge(ctx, size);
+      break;
+    case 'space-jazz':
+      drawSpaceJazz(ctx, size);
+      break;
+    case 'cipher2':
+      drawCipher(ctx, size);
+      break;
+    case 'local-forecast':
+      drawLocalForecast(ctx, size);
+      break;
+    case 'jazz-brunch':
+      drawJazzBrunch(ctx, size);
+      break;
+    case 'vibing-over-venus':
+      drawVibingOverVenus(ctx, size);
+      break;
+    case 'wallpaper':
+      drawWallpaper(ctx, size);
+      break;
+    case 'gymnopedie':
+      drawGymnopedie(ctx, size);
+      break;
+    case 'apero-hour':
+      drawAperoHour(ctx, size);
+      break;
+    case 'airport-lounge':
+      drawAirportLounge(ctx, size);
+      break;
+    case 'george-street':
+      drawGeorgeStreet(ctx, size);
+      break;
     default:
       drawCustomVinyl(ctx, size, artKey);
       break;
@@ -397,6 +433,374 @@ function drawPixelArcade(ctx: CanvasRenderingContext2D, s: number) {
   ctx.textAlign = 'center';
   ctx.font = `700 ${Math.round(s * 0.068)}px monospace`;
   ctx.fillText('POCKET 8-BIT', s * 0.5, s * 0.88);
+}
+
+function drawBossaAntigua(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.fillStyle = '#f4ead5';
+  ctx.fillRect(0, 0, s, s);
+
+  // Mid-century Brazilian Bossa Nova vinyl cover geometry
+  ctx.fillStyle = '#d95d39';
+  ctx.beginPath();
+  ctx.arc(s * 0.64, s * 0.42, s * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#2a7f76';
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.66);
+  ctx.bezierCurveTo(s * 0.3, s * 0.56, s * 0.65, s * 0.78, s, s * 0.62);
+  ctx.lineTo(s, s);
+  ctx.lineTo(0, s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#1b3a4b';
+  ctx.fillRect(s * 0.08, s * 0.12, s * 0.18, s * 0.52);
+
+  ctx.fillStyle = '#1e1b18';
+  ctx.textAlign = 'left';
+  ctx.font = `800 ${Math.round(s * 0.095)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('BOSSA', s * 0.10, s * 0.80);
+  ctx.fillStyle = '#f4ead5';
+  ctx.font = `600 ${Math.round(s * 0.056)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('ANTIGUA · KEVIN MACLEOD', s * 0.10, s * 0.89);
+}
+
+function drawBackbayLounge(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#0c1220');
+  g.addColorStop(0.55, '#1d2d44');
+  g.addColorStop(0.75, '#744253');
+  g.addColorStop(1, '#12101a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Warm backlit jazz lounge skyline bars
+  const heights = [0.22, 0.34, 0.18, 0.42, 0.28, 0.38, 0.24, 0.32];
+  ctx.fillStyle = '#090d16';
+  const bw = s / heights.length;
+  heights.forEach((h, i) => {
+    ctx.fillRect(i * bw + 3, s * (0.72 - h), bw - 6, s * h);
+  });
+
+  // Glowing amber window lights
+  ctx.fillStyle = '#f6bd60';
+  for (let i = 0; i < 8; i++) {
+    for (let r = 0; r < 4; r++) {
+      if ((i + r) % 2 === 0) {
+        ctx.fillRect(i * bw + 10, s * (0.70 - heights[i]) + 10 + r * 14, bw * 0.22, 6);
+      }
+    }
+  }
+
+  ctx.fillStyle = '#f7ede2';
+  ctx.textAlign = 'center';
+  ctx.font = `300 ${Math.round(s * 0.078)}px Georgia, serif`;
+  ctx.fillText('BACKBAY', s * 0.5, s * 0.18);
+  ctx.font = `700 ${Math.round(s * 0.064)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#f6bd60';
+  ctx.fillText('LOUNGE', s * 0.5, s * 0.27);
+}
+
+function drawSpaceJazz(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createRadialGradient(s * 0.5, s * 0.45, s * 0.05, s * 0.5, s * 0.5, s * 0.72);
+  g.addColorStop(0, '#2b1954');
+  g.addColorStop(0.6, '#100c24');
+  g.addColorStop(1, '#05040d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Retro atomic jazz orbits & brass moon
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(s * 0.5, s * 0.48, s * 0.36, s * 0.12, (i * Math.PI) / 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.48, s * 0.13, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `800 ${Math.round(s * 0.082)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('SPACE JAZZ', s * 0.5, s * 0.84);
+}
+
+function drawCipher(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.fillStyle = '#0d1321';
+  ctx.fillRect(0, 0, s, s);
+
+  // Crisp Bauhaus electronic pulse geometry
+  ctx.fillStyle = '#e63946';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(s * 0.72, 0);
+  ctx.lineTo(s * 0.30, s);
+  ctx.lineTo(0, s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(s * 0.66, s * 0.54, s * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#0d1321';
+  ctx.beginPath();
+  ctx.arc(s * 0.66, s * 0.54, s * 0.09, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.font = `900 ${Math.round(s * 0.115)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('CIPHER', s * 0.09, s * 0.26);
+  ctx.font = `600 ${Math.round(s * 0.048)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillText('DIGITAL PULSE', s * 0.09, s * 0.35);
+}
+
+function drawLocalForecast(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#1d3557');
+  g.addColorStop(0.45, '#457b9d');
+  g.addColorStop(0.72, '#a8dadc');
+  g.addColorStop(1, '#f1faee');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Retro 90s broadcast forecast bars
+  const cols = ['#ffb703', '#fb8500', '#219ebc', '#8ecae6'];
+  cols.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(s * 0.1, s * (0.52 + i * 0.075), s * (0.8 - i * 0.12), s * 0.045);
+  });
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.font = `800 ${Math.round(s * 0.08)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('LOCAL', s * 0.1, s * 0.24);
+  ctx.fillText('FORECAST', s * 0.1, s * 0.34);
+  ctx.font = `500 ${Math.round(s * 0.042)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillText('SLOWER · AMBIENT LOUNGE', s * 0.1, s * 0.43);
+}
+
+function drawJazzBrunch(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.fillStyle = '#fbf3e4';
+  ctx.fillRect(0, 0, s, s);
+
+  // Warm sunlit Sunday cafe jazz illustration
+  ctx.fillStyle = '#e09f3e';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.45, s * 0.30, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#335c67';
+  ctx.fillRect(0, s * 0.68, s, s * 0.32);
+
+  // Espresso cup silhouette
+  ctx.fillStyle = '#fff8ee';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.48, s * 0.14, 0, Math.PI);
+  ctx.fill();
+  ctx.fillRect(s * 0.36, s * 0.38, s * 0.28, s * 0.10);
+
+  ctx.fillStyle = '#fbf3e4';
+  ctx.textAlign = 'center';
+  ctx.font = `800 ${Math.round(s * 0.085)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('JAZZ BRUNCH', s * 0.5, s * 0.82);
+  ctx.font = `500 ${Math.round(s * 0.044)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = 'rgba(251,243,228,0.82)';
+  ctx.fillText('SUNDAY CAFE · KEVIN MACLEOD', s * 0.5, s * 0.90);
+}
+
+function drawVibingOverVenus(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, '#ff9a9e');
+  g.addColorStop(0.5, '#a18cd1');
+  g.addColorStop(1, '#2c1e4a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Dreamy pastel Venus sphere + tilted vaporwave halo ring
+  const pg = ctx.createRadialGradient(s * 0.42, s * 0.38, s * 0.03, s * 0.5, s * 0.46, s * 0.24);
+  pg.addColorStop(0, '#fff5eb');
+  pg.addColorStop(0.55, '#f6b8a8');
+  pg.addColorStop(1, '#c06c84');
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.46, s * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(s * 0.5, s * 0.48, s * 0.38, s * 0.09, -0.22, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${Math.round(s * 0.072)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('VIBING OVER', s * 0.5, s * 0.80);
+  ctx.font = `900 ${Math.round(s * 0.092)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('VENUS', s * 0.5, s * 0.90);
+}
+
+function drawWallpaper(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, '#ff6b6b');
+  g.addColorStop(0.5, '#feca57');
+  g.addColorStop(1, '#48dbfb');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Geometric pop-art diagonal stripes
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let i = -2; i < 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * s * 0.22, 0);
+    ctx.lineTo(i * s * 0.22 + s * 0.08, 0);
+    ctx.lineTo(i * s * 0.22 - s * 0.14, s);
+    ctx.lineTo(i * s * 0.22 - s * 0.22, s);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#181a20';
+  ctx.fillRect(s * 0.12, s * 0.37, s * 0.76, s * 0.26);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `900 ${Math.round(s * 0.095)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('WALLPAPER', s * 0.5, s * 0.50);
+  ctx.font = `500 ${Math.round(s * 0.044)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#feca57';
+  ctx.fillText('ELECTRIC POP', s * 0.5, s * 0.585);
+}
+
+function drawGymnopedie(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#f5f0e6');
+  g.addColorStop(1, '#ddd4c3');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Minimalist ivory & ebony piano keys band
+  const keys = 7;
+  const kw = (s * 0.72) / keys;
+  const x0 = s * 0.14;
+  const y0 = s * 0.34;
+  const kh = s * 0.30;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#3c3731';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < keys; i++) {
+    ctx.fillRect(x0 + i * kw, y0, kw, kh);
+    ctx.strokeRect(x0 + i * kw, y0, kw, kh);
+  }
+  ctx.fillStyle = '#201e1c';
+  [0, 1, 3, 4, 5].forEach((i) => {
+    ctx.fillRect(x0 + (i + 0.66) * kw, y0, kw * 0.68, kh * 0.6);
+  });
+
+  ctx.fillStyle = '#25221e';
+  ctx.textAlign = 'center';
+  ctx.font = `400 italic ${Math.round(s * 0.072)}px Georgia, serif`;
+  ctx.fillText('Gymnopédie No. 1', s * 0.5, s * 0.22);
+  ctx.font = `500 ${Math.round(s * 0.042)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#6c6459';
+  ctx.fillText('ERIK SATIE · SOLO PIANO', s * 0.5, s * 0.78);
+}
+
+function drawAperoHour(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, '#3a1c24');
+  g.addColorStop(0.6, '#7b2d43');
+  g.addColorStop(1, '#d48c54');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Warm sunset Parisian bistro glass & golden orb
+  ctx.fillStyle = 'rgba(255, 226, 173, 0.88)';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.42, s * 0.21, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#2c131a';
+  ctx.fillRect(0, s * 0.66, s, s * 0.34);
+
+  ctx.fillStyle = '#fcecd2';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${Math.round(s * 0.088)}px Georgia, serif`;
+  ctx.fillText('APERO HOUR', s * 0.5, s * 0.80);
+  ctx.font = `500 ${Math.round(s * 0.042)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#e0a96d';
+  ctx.fillText('PARISIAN CAFE JAZZ', s * 0.5, s * 0.89);
+}
+
+function drawAirportLounge(ctx: CanvasRenderingContext2D, s: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#0f2027');
+  g.addColorStop(0.55, '#203a43');
+  g.addColorStop(1, '#2c5364');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Mid-century boarding gate window silhouettes & glowing runway lights
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 3;
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * s * 0.2, 0);
+    ctx.lineTo(i * s * 0.2, s * 0.68);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#091419';
+  ctx.fillRect(0, s * 0.66, s, s * 0.34);
+
+  // Glowing amber runway dots
+  ctx.fillStyle = '#ffd166';
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.arc(s * (0.12 + i * 0.095), s * 0.66, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#e8f4f8';
+  ctx.textAlign = 'left';
+  ctx.font = `700 ${Math.round(s * 0.085)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('AIRPORT', s * 0.10, s * 0.24);
+  ctx.font = `300 ${Math.round(s * 0.085)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('LOUNGE', s * 0.10, s * 0.35);
+  ctx.font = `500 ${Math.round(s * 0.04)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#9bd4e0';
+  ctx.fillText('TERMINAL CHILL · KEVIN MACLEOD', s * 0.10, s * 0.84);
+}
+
+function drawGeorgeStreet(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.fillStyle = '#1c1917';
+  ctx.fillRect(0, 0, s, s);
+
+  // Vintage 1950s vinyl diagonal brass & cream graphic
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(s * 0.08, s * 0.08, s * 0.84, s * 0.42);
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(s * 0.08, s * 0.54, s * 0.84, s * 0.06);
+
+  ctx.fillStyle = '#1c1917';
+  ctx.textAlign = 'left';
+  ctx.font = `900 ${Math.round(s * 0.098)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('GEORGE', s * 0.13, s * 0.25);
+  ctx.fillText('STREET', s * 0.13, s * 0.37);
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = `700 ${Math.round(s * 0.072)}px Georgia, serif`;
+  ctx.fillText('SHUFFLE', s * 0.13, s * 0.74);
+  ctx.font = `500 ${Math.round(s * 0.042)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#d97706';
+  ctx.fillText('VINTAGE SWING JAZZ', s * 0.13, s * 0.84);
 }
 
 function drawCustomVinyl(ctx: CanvasRenderingContext2D, s: number, label: string) {
