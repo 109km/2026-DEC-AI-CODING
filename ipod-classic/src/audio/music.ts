@@ -179,6 +179,8 @@ export class MusicPlayer {
   volume = 0.72;
   elapsed = 0;
   private cachedAudioDuration = 0;
+  private pendingSeekTarget: number | null = null;
+  private pendingSeekUntil = 0;
   shuffle = false;
   repeat: RepeatMode = 'All';
   private useAudioFiles: boolean;
@@ -263,7 +265,19 @@ export class MusicPlayer {
       : this.cachedAudioDuration > 0
         ? this.cachedAudioDuration
         : t?.duration ?? 180;
-    const el = usingEl ? this.audioEl!.currentTime : this.elapsed;
+    let el = usingEl ? this.audioEl!.currentTime : this.elapsed;
+    if (this.pendingSeekTarget !== null) {
+      const now = performance.now();
+      const caughtUp =
+        usingEl &&
+        !this.audioEl!.seeking &&
+        Math.abs(this.audioEl!.currentTime - this.pendingSeekTarget) < 1.2;
+      if (caughtUp || now > this.pendingSeekUntil) {
+        this.pendingSeekTarget = null;
+      } else {
+        el = this.pendingSeekTarget;
+      }
+    }
     return {
       tracks: this.tracks,
       currentIndex: this.currentIndex,
@@ -337,6 +351,7 @@ export class MusicPlayer {
     this.currentIndex = safeIdx;
     this.elapsed = 0;
     this.cachedAudioDuration = 0;
+    this.pendingSeekTarget = null;
     this.stepIdx = 0;
     this.barIdx = 0;
     this.playing = true;
@@ -367,16 +382,27 @@ export class MusicPlayer {
     const maxT = Math.max(0, snap.duration - 0.25);
     const target = Math.max(0, Math.min(maxT, seconds));
     this.elapsed = target;
+    this.pendingSeekTarget = target;
+    this.pendingSeekUntil = performance.now() + 900;
     if (this.audioEl) {
       const track = this.tracks[this.currentIndex];
       if (track?.audioUrl) {
         const srcUrl = this.resolveTrackAudioUrl(track.audioUrl);
         const resolved = new URL(srcUrl, window.location.href).href;
         if (this.audioEl.src === resolved && Number.isFinite(target)) {
-          try {
-            this.audioEl.currentTime = target;
-          } catch {
-            // ignore if audio metadata is not ready yet
+          const applySeek = () => {
+            if (!this.audioEl || this.audioEl.src !== resolved) return;
+            const t = this.pendingSeekTarget ?? this.elapsed;
+            try {
+              this.audioEl.currentTime = t;
+            } catch {
+              // ignore if audio metadata is not ready yet
+            }
+          };
+          if (this.audioEl.readyState >= 1) {
+            applySeek();
+          } else {
+            this.audioEl.addEventListener('loadedmetadata', applySeek, { once: true });
           }
         }
       }
