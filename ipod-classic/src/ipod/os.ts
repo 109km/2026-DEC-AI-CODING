@@ -467,8 +467,9 @@ export class IpodOS {
     }
 
     const now = performance.now();
-    // Redraw Now Playing ~10-12 fps while playing so progress bar, equalizer & synced lyrics scroll smoothly
-    const liveTick = this.current.screen === 'nowplaying' && player.playing && now - this.lastDrawMs > 85;
+    // Redraw Now Playing ~20 fps in Lyrics mode (or ~12 fps in Cover mode) for tight real-time lyric sync
+    const intervalMs = this.nowPlayingMode === 'lyrics' ? 50 : 85;
+    const liveTick = this.current.screen === 'nowplaying' && player.playing && now - this.lastDrawMs > intervalMs;
 
     if (!this.dirty && !animating && !liveTick) return false;
     this.dirty = false;
@@ -1069,63 +1070,82 @@ export class IpodOS {
       ctx.fillText('Press ⏭ for vocal tracks · Press ● for Cover Art', W * 0.5, viewY + viewH * 0.74);
     } else {
       const scrollBarW = 18;
-      const padX = 28;
+      const padX = 26;
       const maxLineW = W - padX * 2 - scrollBarW - 6;
+      const entries = track.lyrics!;
 
       ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-      const wrapped: Array<{ text: string; isBreak: boolean; y: number }> = [];
-      let cursorY = 24;
+      interface WrappedRow {
+        text: string;
+        lineIdx: number;
+        isInterlude: boolean;
+        y: number;
+      }
+      const wrapped: WrappedRow[] = [];
+      const lineCenterY = new Map<number, { minY: number; maxY: number }>();
+      let cursorY = 26;
       const lineStep = 31;
-      const breakStep = 16;
+      const stanzaGap = 14;
 
-      for (const rawLine of track.lyrics!) {
-        const trimmed = rawLine.trim();
+      for (let li = 0; li < entries.length; li++) {
+        const entry = entries[li];
+        const trimmed = entry.text.trim();
         if (!trimmed) {
-          wrapped.push({ text: '', isBreak: true, y: cursorY });
-          cursorY += breakStep;
+          cursorY += stanzaGap;
           continue;
         }
+        const isInterlude = trimmed.startsWith('♪');
         const words = trimmed.split(/\s+/);
         let cur = '';
+        const startY = cursorY;
+        const pushRow = (txt: string) => {
+          wrapped.push({ text: txt, lineIdx: li, isInterlude, y: cursorY });
+          cursorY += lineStep;
+        };
         for (const word of words) {
           const cand = cur ? `${cur} ${word}` : word;
           if (cur && ctx.measureText(cand).width > maxLineW) {
-            wrapped.push({ text: cur, isBreak: false, y: cursorY });
-            cursorY += lineStep;
+            pushRow(cur);
             cur = word;
           } else {
             cur = cand;
           }
         }
-        if (cur) {
-          wrapped.push({ text: cur, isBreak: false, y: cursorY });
-          cursorY += lineStep;
+        if (cur) pushRow(cur);
+        const endY = cursorY - lineStep;
+        lineCenterY.set(li, { minY: startY, maxY: endY });
+        if (isInterlude) cursorY += 4;
+      }
+
+      const contentH = cursorY + 26;
+      this.lyricsMaxScrollY = Math.max(0, contentH - viewH);
+
+      // Exact LRC timestamp synchronization against real audio playback elapsed time
+      // (+0.18s slight visual lead makes the highlight land crisply on the vocal onset)
+      const syncTime = player.elapsed + 0.18;
+      let activeLineIdx = -1;
+      for (let li = 0; li < entries.length; li++) {
+        if (entries[li].time <= syncTime) {
+          activeLineIdx = li;
+        } else {
+          break;
         }
       }
 
-      const contentH = cursorY + 24;
-      this.lyricsMaxScrollY = Math.max(0, contentH - viewH);
-
-      // Estimate active lyric line from song progress (with gentle 5% intro/outro padding)
-      const dur = Math.max(1, player.duration || track.duration);
-      const frac = Math.max(0, Math.min(1, player.elapsed / dur));
-      const lyricIndices = wrapped.reduce<number[]>((acc, item, idx) => {
-        if (!item.isBreak) acc.push(idx);
-        return acc;
-      }, []);
-      const normProg = Math.max(0, Math.min(1, (frac - 0.04) / 0.90));
-      const activeTextSlot = lyricIndices.length > 0
-        ? Math.min(lyricIndices.length - 1, Math.floor(normProg * lyricIndices.length))
-        : -1;
-      const activeIdx = activeTextSlot >= 0 ? lyricIndices[activeTextSlot] : -1;
-
-      // Auto-follow active lyric line when playing unless user manually scrolled via Click Wheel
-      if (this.lyricsManualTimer <= 0 && player.playing && activeIdx >= 0 && this.lyricsMaxScrollY > 0) {
-        const targetScroll = Math.max(
-          0,
-          Math.min(this.lyricsMaxScrollY, wrapped[activeIdx].y - viewH * 0.38)
-        );
-        this.lyricsScrollY += (targetScroll - this.lyricsScrollY) * 0.14;
+      // Auto-follow the exact timestamped active lyric block unless user manually scrolled via Click Wheel
+      if (this.lyricsManualTimer <= 0 && activeLineIdx >= 0 && this.lyricsMaxScrollY > 0) {
+        const span = lineCenterY.get(activeLineIdx);
+        if (span) {
+          const centerY = (span.minY + span.maxY) * 0.5;
+          const targetScroll = Math.max(0, Math.min(this.lyricsMaxScrollY, centerY - viewH * 0.38));
+          const delta = targetScroll - this.lyricsScrollY;
+          if (Math.abs(delta) > 160) {
+            // Fast jump when seeking or restarting track
+            this.lyricsScrollY += delta * 0.35;
+          } else {
+            this.lyricsScrollY += delta * 0.16;
+          }
+        }
       } else {
         this.lyricsScrollY = Math.max(0, Math.min(this.lyricsMaxScrollY, this.lyricsScrollY));
       }
@@ -1136,21 +1156,37 @@ export class IpodOS {
       ctx.rect(0, viewY, W - scrollBarW, viewH);
       ctx.clip();
 
+      // Subtle translucent Aqua highlight pill behind the currently singing lyric block
+      if (activeLineIdx >= 0) {
+        const activeSpan = lineCenterY.get(activeLineIdx);
+        if (activeSpan) {
+          const boxTop = viewY + activeSpan.minY - this.lyricsScrollY - 15;
+          const boxH = activeSpan.maxY - activeSpan.minY + 30;
+          if (boxTop + boxH >= viewY && boxTop <= viewY + viewH) {
+            ctx.fillStyle = 'rgba(30, 114, 232, 0.085)';
+            traceRoundRect(ctx, 14, boxTop, W - scrollBarW - 28, boxH, 8);
+            ctx.fill();
+          }
+        }
+      }
+
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       for (let i = 0; i < wrapped.length; i++) {
         const item = wrapped[i];
-        if (item.isBreak) continue;
         const drawY = viewY + item.y - this.lyricsScrollY;
         if (drawY < viewY - 24 || drawY > viewY + viewH + 24) continue;
 
-        const isActive = player.playing && i === activeIdx;
-        const isPast = player.playing && activeIdx >= 0 && i < activeIdx;
-        if (isActive) {
-          ctx.fillStyle = '#1966d8';
-          ctx.font = '700 21px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+        const isActive = item.lineIdx === activeLineIdx;
+        const isPast = activeLineIdx >= 0 && item.lineIdx < activeLineIdx;
+        if (item.isInterlude) {
+          ctx.fillStyle = isActive ? '#2c7be5' : '#94a0b2';
+          ctx.font = '600 italic 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+        } else if (isActive) {
+          ctx.fillStyle = '#145fd1';
+          ctx.font = '700 20.5px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
         } else {
-          ctx.fillStyle = isPast ? '#6c7584' : '#1f242d';
+          ctx.fillStyle = isPast ? '#7c8696' : '#20252e';
           ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
         }
         ctx.fillText(item.text, padX, drawY);
