@@ -85,6 +85,21 @@ export function getAlbumArtwork(artKey: string, size = 320): HTMLCanvasElement {
     case 'george-street':
       drawGeorgeStreet(ctx, size);
       break;
+    case 'come-inside':
+      drawComeInside(ctx, size);
+      break;
+    case 'perfect':
+      drawPerfect(ctx, size);
+      break;
+    case 'secret-things':
+      drawSecretThings(ctx, size);
+      break;
+    case 'bloom':
+      drawBloom(ctx, size);
+      break;
+    case 'show-me':
+      drawShowMe(ctx, size);
+      break;
     default:
       drawCustomVinyl(ctx, size, artKey);
       break;
@@ -801,6 +816,186 @@ function drawGeorgeStreet(ctx: CanvasRenderingContext2D, s: number) {
   ctx.font = `500 ${Math.round(s * 0.042)}px "Helvetica Neue", sans-serif`;
   ctx.fillStyle = '#d97706';
   ctx.fillText('VINTAGE SWING JAZZ', s * 0.13, s * 0.84);
+}
+
+function drawComeInside(ctx: CanvasRenderingContext2D, s: number) {
+  // Dreamy twilight aurora & moonlit archway for Madam Snowflake - Come Inside
+  const g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, '#0f102e');
+  g.addColorStop(0.45, '#2b2468');
+  g.addColorStop(0.8, '#5f3b8c');
+  g.addColorStop(1, '#1d163b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Soft glowing archway portal
+  const portal = ctx.createRadialGradient(s * 0.5, s * 0.48, s * 0.04, s * 0.5, s * 0.48, s * 0.34);
+  portal.addColorStop(0, '#fff7e8');
+  portal.addColorStop(0.35, '#a5f3fc');
+  portal.addColorStop(0.7, 'rgba(167, 139, 250, 0.35)');
+  portal.addColorStop(1, 'rgba(15, 16, 46, 0)');
+  ctx.fillStyle = portal;
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.48, s * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Geometric dream doorway arch
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.44, s * 0.18, Math.PI, 0);
+  ctx.lineTo(s * 0.68, s * 0.72);
+  ctx.lineTo(s * 0.32, s * 0.72);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `300 ${Math.round(s * 0.082)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('COME INSIDE', s * 0.5, s * 0.84);
+  ctx.font = `500 ${Math.round(s * 0.04)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#c4b5fd';
+  ctx.fillText('MADAM SNOWFLAKE · VOCAL', s * 0.5, s * 0.915);
+}
+
+function drawPerfect(ctx: CanvasRenderingContext2D, s: number) {
+  // Warm indie acoustic Polaroid & sunshine vinyl sleeve for Josh Woodward - Perfect
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#fff4e0');
+  g.addColorStop(0.55, '#ffd8a8');
+  g.addColorStop(1, '#f4a261');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Retro concentric sunshine rings
+  const rings = ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f'];
+  rings.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.arc(s * 0.5, s * 0.46, s * (0.31 - i * 0.055), 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#fff9f0';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.46, s * 0.085, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#264653';
+  ctx.textAlign = 'center';
+  ctx.font = `800 ${Math.round(s * 0.092)}px Georgia, serif`;
+  ctx.fillText('Perfect', s * 0.5, s * 0.84);
+  ctx.font = `600 ${Math.round(s * 0.039)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#5c4033';
+  ctx.fillText('JOSH WOODWARD · ACOUSTIC POP', s * 0.5, s * 0.915);
+}
+
+function drawSecretThings(ctx: CanvasRenderingContext2D, s: number) {
+  // Lush botanical emerald & antique gold indie folk cover for Madam Snowflake - Secret Things
+  const g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, '#0b2b26');
+  g.addColorStop(0.55, '#164a41');
+  g.addColorStop(1, '#091f1b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Golden botanical halo + stylized leaves
+  ctx.strokeStyle = 'rgba(241, 196, 15, 0.72)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.44, s * 0.25, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const leafAngles = [-0.9, -0.45, 0, 0.45, 0.9];
+  leafAngles.forEach((a) => {
+    ctx.save();
+    ctx.translate(s * 0.5, s * 0.58);
+    ctx.rotate(a);
+    ctx.fillStyle = a === 0 ? '#9dc88d' : '#4d774e';
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.16, s * 0.045, s * 0.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.fillStyle = '#f7efe2';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${Math.round(s * 0.078)}px Georgia, serif`;
+  ctx.fillText('SECRET THINGS', s * 0.5, s * 0.82);
+  ctx.font = `500 ${Math.round(s * 0.039)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#e9c46a';
+  ctx.fillText('MADAM SNOWFLAKE · FOLK', s * 0.5, s * 0.90);
+}
+
+function drawBloom(ctx: CanvasRenderingContext2D, s: number) {
+  // Twilight indigo & golden wildflower blossom cover for Josh Woodward - Bloom
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#141e30');
+  g.addColorStop(0.62, '#243b55');
+  g.addColorStop(1, '#101826');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Radiant golden-coral petals
+  for (let i = 0; i < 8; i++) {
+    ctx.save();
+    ctx.translate(s * 0.5, s * 0.43);
+    ctx.rotate((i * Math.PI) / 4);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 209, 102, 0.85)' : 'rgba(244, 140, 114, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.14, s * 0.055, s * 0.125, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#fff8e7';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.43, s * 0.068, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${Math.round(s * 0.095)}px Georgia, serif`;
+  ctx.fillText('BLOOM', s * 0.5, s * 0.82);
+  ctx.font = `500 ${Math.round(s * 0.039)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#ffd166';
+  ctx.fillText('JOSH WOODWARD · INDIE FOLK', s * 0.5, s * 0.90);
+}
+
+function drawShowMe(ctx: CanvasRenderingContext2D, s: number) {
+  // Warm crimson & ember neon acoustic-rock cover for Josh Woodward - Show Me
+  const g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, '#1b0b12');
+  g.addColorStop(0.5, '#6a1228');
+  g.addColorStop(1, '#d94f2b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Diagonal spotlight beam
+  ctx.fillStyle = 'rgba(255, 232, 182, 0.18)';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.12, 0);
+  ctx.lineTo(s * 0.52, 0);
+  ctx.lineTo(s * 0.92, s);
+  ctx.lineTo(s * 0.45, s);
+  ctx.closePath();
+  ctx.fill();
+
+  // Glowing ember sun
+  const orb = ctx.createRadialGradient(s * 0.5, s * 0.42, s * 0.02, s * 0.5, s * 0.42, s * 0.22);
+  orb.addColorStop(0, '#fff7d6');
+  orb.addColorStop(0.5, '#ff9f43');
+  orb.addColorStop(1, 'rgba(217, 79, 43, 0)');
+  ctx.fillStyle = orb;
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.42, s * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff5eb';
+  ctx.textAlign = 'center';
+  ctx.font = `900 ${Math.round(s * 0.095)}px "Helvetica Neue", sans-serif`;
+  ctx.fillText('SHOW ME', s * 0.5, s * 0.80);
+  ctx.font = `600 ${Math.round(s * 0.039)}px "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = '#ffd8a8';
+  ctx.fillText('JOSH WOODWARD · INDIE POP', s * 0.5, s * 0.89);
 }
 
 function drawCustomVinyl(ctx: CanvasRenderingContext2D, s: number, label: string) {

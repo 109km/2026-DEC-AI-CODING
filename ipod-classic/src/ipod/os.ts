@@ -96,6 +96,11 @@ export class IpodOS {
   private coverFlowPos = 0;
   private coverFlowTarget = 0;
   private volumeOverlayTimer = 0;
+  private nowPlayingMode: 'cover' | 'lyrics' = 'cover';
+  private lyricsScrollY = 0;
+  private lyricsMaxScrollY = 0;
+  private lyricsManualTimer = 0;
+  private lastLyricsTrackId = '';
   private dirty = true;
   private lastDrawMs = 0;
 
@@ -173,8 +178,34 @@ export class IpodOS {
     this.dirty = true;
   }
 
+  isNowPlaying(): boolean {
+    return this.current.screen === 'nowplaying';
+  }
+
+  isLyricsVisible(): boolean {
+    return this.current.screen === 'nowplaying' && this.nowPlayingMode === 'lyrics';
+  }
+
+  toggleLyrics() {
+    if (this.current.screen !== 'nowplaying') {
+      this.nowPlayingMode = 'lyrics';
+      this.lyricsScrollY = 0;
+      this.lyricsManualTimer = 0;
+      this.push('nowplaying');
+      return;
+    }
+    this.nowPlayingMode = this.nowPlayingMode === 'cover' ? 'lyrics' : 'cover';
+    if (this.nowPlayingMode === 'lyrics') {
+      this.lyricsManualTimer = 0;
+    }
+    this.dirty = true;
+  }
+
   menuBack() {
     if (this.stack.length > 1) {
+      if (this.current.screen === 'nowplaying') {
+        this.nowPlayingMode = 'cover';
+      }
       this.captureForSlide(-1);
       this.stack.pop();
       this.dirty = true;
@@ -187,6 +218,13 @@ export class IpodOS {
     const player = this.getPlayer();
 
     if (st.screen === 'nowplaying') {
+      const curTrack = player.tracks[player.currentIndex] ?? player.tracks[0];
+      if (this.nowPlayingMode === 'lyrics' && curTrack?.lyrics && curTrack.lyrics.length > 0 && this.lyricsMaxScrollY > 0) {
+        this.lyricsScrollY = Math.max(0, Math.min(this.lyricsMaxScrollY, this.lyricsScrollY + deltaSteps * 34));
+        this.lyricsManualTimer = 4.5;
+        this.dirty = true;
+        return;
+      }
       const nextVol = Math.max(0, Math.min(1, player.volume + deltaSteps * 0.045));
       this.actions.setVolume(nextVol);
       this.volumeOverlayTimer = 1.8;
@@ -215,7 +253,10 @@ export class IpodOS {
   select() {
     const st = this.current;
     if (st.screen === 'nowplaying') {
-      this.actions.togglePlay();
+      this.nowPlayingMode = this.nowPlayingMode === 'cover' ? 'lyrics' : 'cover';
+      if (this.nowPlayingMode === 'lyrics') {
+        this.lyricsManualTimer = 0;
+      }
       this.dirty = true;
       return;
     }
@@ -403,6 +444,18 @@ export class IpodOS {
       animating = true;
     }
 
+    if (this.lyricsManualTimer > 0) {
+      this.lyricsManualTimer = Math.max(0, this.lyricsManualTimer - dt);
+    }
+
+    const curTrack = player.tracks[player.currentIndex] ?? player.tracks[0];
+    if (curTrack && curTrack.id !== this.lastLyricsTrackId) {
+      this.lastLyricsTrackId = curTrack.id;
+      this.lyricsScrollY = 0;
+      this.lyricsManualTimer = 0;
+      this.dirty = true;
+    }
+
     if (this.current.screen === 'coverflow') {
       const diff = this.coverFlowTarget - this.coverFlowPos;
       if (Math.abs(diff) > 0.002) {
@@ -414,8 +467,8 @@ export class IpodOS {
     }
 
     const now = performance.now();
-    // Redraw Now Playing ~10 fps while playing so progress bar & timer tick smoothly
-    const liveTick = this.current.screen === 'nowplaying' && player.playing && now - this.lastDrawMs > 100;
+    // Redraw Now Playing ~10-12 fps while playing so progress bar, equalizer & synced lyrics scroll smoothly
+    const liveTick = this.current.screen === 'nowplaying' && player.playing && now - this.lastDrawMs > 85;
 
     if (!this.dirty && !animating && !liveTick) return false;
     this.dirty = false;
@@ -729,6 +782,12 @@ export class IpodOS {
         ctx.lineTo(contentW - 36, y + rowH / 2 + 8);
         ctx.closePath();
         ctx.fill();
+      } else if (st.screen === 'songs' && player.tracks[idx]?.lyrics && player.tracks[idx]!.lyrics!.length > 0) {
+        // Subtle vocal / lyrics badge in Songs list
+        ctx.textAlign = 'right';
+        ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+        ctx.fillStyle = selected ? 'rgba(255,255,255,0.9)' : '#4e83cc';
+        ctx.fillText('LYRICS', contentW - 18, y + rowH / 2 + 1);
       } else if (selected && item.chevron) {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3.5;
@@ -766,6 +825,14 @@ export class IpodOS {
    * metadata, glossy Aqua progress scrubber, and dynamic Volume overlay!
    */
   private drawNowPlaying(ctx: CanvasRenderingContext2D, player: PlayerSnapshot) {
+    const track = player.tracks[player.currentIndex] ?? player.tracks[0];
+    if (!track) return;
+
+    if (this.nowPlayingMode === 'lyrics') {
+      this.drawNowPlayingLyrics(ctx, player, track);
+      return;
+    }
+
     const bg = ctx.createLinearGradient(0, TOP_H, 0, H);
     bg.addColorStop(0, '#ffffff');
     bg.addColorStop(0.75, '#f6f8fb');
@@ -773,9 +840,6 @@ export class IpodOS {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
     this.drawTopBar(ctx, 'Now Playing', player, W);
-
-    const track = player.tracks[player.currentIndex] ?? player.tracks[0];
-    if (!track) return;
 
     // Track count top-left ("1 of 8")
     ctx.fillStyle = '#4e5662';
@@ -861,6 +925,30 @@ export class IpodOS {
       ctx.fillRect(metaX + b * 11, artY + 210 - h, 7, h);
     }
 
+    // Authentic iPod Classic Center-button Lyrics badge when track has lyrics
+    if (track.lyrics && track.lyrics.length > 0) {
+      const pillX = metaX + 74;
+      const pillY = artY + 188;
+      const pillW = 112;
+      const pillH = 26;
+      const pg = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
+      pg.addColorStop(0, '#eaf4ff');
+      pg.addColorStop(1, '#d4e8ff');
+      ctx.fillStyle = pg;
+      traceRoundRect(ctx, pillX, pillY, pillW, pillH, 13);
+      ctx.fill();
+      ctx.strokeStyle = '#8cbdf5';
+      ctx.lineWidth = 1.2;
+      traceRoundRect(ctx, pillX, pillY, pillW, pillH, 13);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1b64d1';
+      ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('● LYRICS', pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    }
+
     // Bottom bar: Volume bar (when scrolling wheel) OR glossy Aqua Progress Scrubber
     const barY = H - 64;
     const barX = 96;
@@ -888,6 +976,247 @@ export class IpodOS {
       ctx.textAlign = 'left';
       ctx.fillText('-' + this.formatTime(Math.max(0, dur - player.elapsed)), barX + barW + 16, barY + barH / 2 + 1);
 
+      this.drawAquaBar(ctx, barX, barY, barW, barH, frac, '#64b8ff', '#1c68dc');
+    }
+  }
+
+  /**
+   * Authentic iPod Classic Now Playing Lyrics View (toggled by Center button).
+   * Features compact mini-art header, word-wrapped scrolling lyrics with active-line
+   * progress tracking, Click Wheel manual scroll + Aqua scrollbar, and bottom scrubber.
+   */
+  private drawNowPlayingLyrics(ctx: CanvasRenderingContext2D, player: PlayerSnapshot, track: Track) {
+    const bg = ctx.createLinearGradient(0, TOP_H, 0, H);
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(0.85, '#f6f8fb');
+    bg.addColorStop(1, '#e8edf4');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    this.drawTopBar(ctx, 'Now Playing', player, W);
+
+    // Compact brushed track header strip
+    const headY = TOP_H;
+    const headH = 60;
+    const hg = ctx.createLinearGradient(0, headY, 0, headY + headH);
+    hg.addColorStop(0, '#f8fafc');
+    hg.addColorStop(1, '#e8edf4');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, headY, W, headH);
+    ctx.fillStyle = '#c4ccd6';
+    ctx.fillRect(0, headY + headH - 1, W, 1);
+
+    // Mini album cover thumbnail
+    const miniSize = 42;
+    const miniX = 18;
+    const miniY = headY + 9;
+    const art = getAlbumArtwork(track.artKey, 128);
+    ctx.drawImage(art, miniX, miniY, miniSize, miniSize);
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(miniX, miniY, miniSize, miniSize);
+
+    // Track title & artist
+    const textX = miniX + miniSize + 14;
+    const badgeW = 92;
+    const maxTitleW = W - textX - badgeW - 26;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#111317';
+    ctx.font = '700 21px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    ctx.fillText(this.truncateText(ctx, track.title, maxTitleW), textX, headY + 21);
+
+    ctx.fillStyle = '#5a6370';
+    ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    ctx.fillText(this.truncateText(ctx, track.artist, maxTitleW), textX, headY + 43);
+
+    // Right-aligned Aqua "● COVER" return pill
+    const pillX = W - badgeW - 18;
+    const pillY = headY + 17;
+    const pillH = 26;
+    const pg = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
+    pg.addColorStop(0, '#5fb2ff');
+    pg.addColorStop(1, '#1e6de0');
+    ctx.fillStyle = pg;
+    traceRoundRect(ctx, pillX, pillY, badgeW, pillH, 13);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('● COVER', pillX + badgeW * 0.5, pillY + pillH * 0.5 + 0.5);
+
+    // Lyrics viewport area
+    const viewY = headY + headH;
+    const footerH = 56;
+    const viewH = H - viewY - footerH;
+    const hasLyrics = Boolean(track.lyrics && track.lyrics.length > 0);
+
+    if (!hasLyrics) {
+      this.lyricsMaxScrollY = 0;
+      this.lyricsScrollY = 0;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#8b95a5';
+      ctx.font = '700 38px -apple-system, sans-serif';
+      ctx.fillText('♪', W * 0.5, viewY + viewH * 0.34);
+      ctx.fillStyle = '#2a303a';
+      ctx.font = '700 23px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      ctx.fillText('Instrumental Track', W * 0.5, viewY + viewH * 0.50);
+      ctx.fillStyle = '#6c7582';
+      ctx.font = '500 17px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      ctx.fillText('No lyrics embedded for this track', W * 0.5, viewY + viewH * 0.62);
+      ctx.fillStyle = '#2575e6';
+      ctx.font = '600 15px -apple-system, sans-serif';
+      ctx.fillText('Press ⏭ for vocal tracks · Press ● for Cover Art', W * 0.5, viewY + viewH * 0.74);
+    } else {
+      const scrollBarW = 18;
+      const padX = 28;
+      const maxLineW = W - padX * 2 - scrollBarW - 6;
+
+      ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      const wrapped: Array<{ text: string; isBreak: boolean; y: number }> = [];
+      let cursorY = 24;
+      const lineStep = 31;
+      const breakStep = 16;
+
+      for (const rawLine of track.lyrics!) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          wrapped.push({ text: '', isBreak: true, y: cursorY });
+          cursorY += breakStep;
+          continue;
+        }
+        const words = trimmed.split(/\s+/);
+        let cur = '';
+        for (const word of words) {
+          const cand = cur ? `${cur} ${word}` : word;
+          if (cur && ctx.measureText(cand).width > maxLineW) {
+            wrapped.push({ text: cur, isBreak: false, y: cursorY });
+            cursorY += lineStep;
+            cur = word;
+          } else {
+            cur = cand;
+          }
+        }
+        if (cur) {
+          wrapped.push({ text: cur, isBreak: false, y: cursorY });
+          cursorY += lineStep;
+        }
+      }
+
+      const contentH = cursorY + 24;
+      this.lyricsMaxScrollY = Math.max(0, contentH - viewH);
+
+      // Estimate active lyric line from song progress (with gentle 5% intro/outro padding)
+      const dur = Math.max(1, player.duration || track.duration);
+      const frac = Math.max(0, Math.min(1, player.elapsed / dur));
+      const lyricIndices = wrapped.reduce<number[]>((acc, item, idx) => {
+        if (!item.isBreak) acc.push(idx);
+        return acc;
+      }, []);
+      const normProg = Math.max(0, Math.min(1, (frac - 0.04) / 0.90));
+      const activeTextSlot = lyricIndices.length > 0
+        ? Math.min(lyricIndices.length - 1, Math.floor(normProg * lyricIndices.length))
+        : -1;
+      const activeIdx = activeTextSlot >= 0 ? lyricIndices[activeTextSlot] : -1;
+
+      // Auto-follow active lyric line when playing unless user manually scrolled via Click Wheel
+      if (this.lyricsManualTimer <= 0 && player.playing && activeIdx >= 0 && this.lyricsMaxScrollY > 0) {
+        const targetScroll = Math.max(
+          0,
+          Math.min(this.lyricsMaxScrollY, wrapped[activeIdx].y - viewH * 0.38)
+        );
+        this.lyricsScrollY += (targetScroll - this.lyricsScrollY) * 0.14;
+      } else {
+        this.lyricsScrollY = Math.max(0, Math.min(this.lyricsMaxScrollY, this.lyricsScrollY));
+      }
+
+      // Draw clipped lyrics block
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, viewY, W - scrollBarW, viewH);
+      ctx.clip();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < wrapped.length; i++) {
+        const item = wrapped[i];
+        if (item.isBreak) continue;
+        const drawY = viewY + item.y - this.lyricsScrollY;
+        if (drawY < viewY - 24 || drawY > viewY + viewH + 24) continue;
+
+        const isActive = player.playing && i === activeIdx;
+        const isPast = player.playing && activeIdx >= 0 && i < activeIdx;
+        if (isActive) {
+          ctx.fillStyle = '#1966d8';
+          ctx.font = '700 21px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+        } else {
+          ctx.fillStyle = isPast ? '#6c7584' : '#1f242d';
+          ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+        }
+        ctx.fillText(item.text, padX, drawY);
+      }
+
+      // Subtle top & bottom fade edges for polished LCD readability
+      const topFade = ctx.createLinearGradient(0, viewY, 0, viewY + 20);
+      topFade.addColorStop(0, 'rgba(255,255,255,0.92)');
+      topFade.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = topFade;
+      ctx.fillRect(0, viewY, W - scrollBarW, 20);
+
+      const botFade = ctx.createLinearGradient(0, viewY + viewH - 22, 0, viewY + viewH);
+      botFade.addColorStop(0, 'rgba(244,247,251,0)');
+      botFade.addColorStop(1, 'rgba(244,247,251,0.95)');
+      ctx.fillStyle = botFade;
+      ctx.fillRect(0, viewY + viewH - 22, W - scrollBarW, 22);
+      ctx.restore();
+
+      // Classic iPod Aqua vertical scrollbar on right
+      if (this.lyricsMaxScrollY > 0) {
+        ctx.fillStyle = '#eef1f5';
+        ctx.fillRect(W - scrollBarW, viewY, scrollBarW, viewH);
+        ctx.fillStyle = '#cfd5dd';
+        ctx.fillRect(W - scrollBarW, viewY, 1, viewH);
+        const trackH = viewH - 12;
+        const thumbH = Math.max(38, (viewH / contentH) * trackH);
+        const scrollRatio = this.lyricsScrollY / this.lyricsMaxScrollY;
+        const thumbY = viewY + 6 + scrollRatio * (trackH - thumbH);
+        const tg = ctx.createLinearGradient(W - 15, 0, W - 3, 0);
+        tg.addColorStop(0, '#89c4ff');
+        tg.addColorStop(1, '#2676e6');
+        ctx.fillStyle = tg;
+        traceRoundRect(ctx, W - 15, thumbY, 12, thumbH, 6);
+        ctx.fill();
+      }
+    }
+
+    // Bottom divider + compact progress scrubber / volume overlay
+    ctx.fillStyle = '#cfd6e0';
+    ctx.fillRect(0, H - footerH, W, 1);
+
+    const barY = H - 37;
+    const barX = 94;
+    const barW = W - 188;
+    const barH = 16;
+
+    if (this.volumeOverlayTimer > 0) {
+      ctx.fillStyle = '#4e5662';
+      ctx.font = '700 16px -apple-system, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VOL', barX - 14, barY + barH / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.fillText(`${Math.round(player.volume * 100)}%`, barX + barW + 14, barY + barH / 2 + 1);
+      this.drawAquaBar(ctx, barX, barY, barW, barH, player.volume, '#47c96b', '#1f9e42');
+    } else {
+      const dur = Math.max(1, player.duration || track.duration);
+      const frac = Math.max(0, Math.min(1, player.elapsed / dur));
+      ctx.fillStyle = '#2c313a';
+      ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.formatTime(player.elapsed), barX - 14, barY + barH / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.fillText('-' + this.formatTime(Math.max(0, dur - player.elapsed)), barX + barW + 14, barY + barH / 2 + 1);
       this.drawAquaBar(ctx, barX, barY, barW, barH, frac, '#64b8ff', '#1c68dc');
     }
   }
@@ -1020,7 +1349,7 @@ export class IpodOS {
       ['Available', '147.9 GB'],
       ['Version', '2.0.4 WebGL'],
       ['Model', 'MC297LL (6th/7th Gen)'],
-      ['Music Credits', 'Kevin MacLeod (CC BY 4.0)'],
+      ['Music Credits', 'J. Woodward · Snowflake · K. MacLeod'],
     ];
 
     rows.forEach(([k, v], i) => {

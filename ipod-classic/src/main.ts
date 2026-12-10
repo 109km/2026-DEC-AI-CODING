@@ -771,6 +771,10 @@ window.addEventListener('keydown', (e) => {
     pulseWheel('left');
     player.prevTrack();
     os.openNowPlaying();
+  } else if (e.key === 'l' || e.key === 'L') {
+    e.preventDefault();
+    pulseWheel('center');
+    os.toggleLyrics();
   } else if (e.key === 'f' || e.key === 'F') {
     rig.toggleFlip();
     btnFlip.textContent = rig.flippedToBack ? 'Flip Front' : 'Flip Back';
@@ -828,6 +832,10 @@ function animate(now: number) {
 
   if (os.render(dt)) {
     lcd.updateTexture(os.texture);
+    const nextSelectLabel = os.isNowPlaying() ? (os.isLyricsVisible() ? 'Cover Art' : 'Lyrics') : 'Select';
+    if (actSelect.textContent !== nextSelectLabel) {
+      actSelect.textContent = nextSelectLabel;
+    }
   }
 
   backdrop.updateShadow(renderer, scene);
