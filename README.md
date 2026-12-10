@@ -8,6 +8,7 @@ Interactive AI-assisted creative coding experiments, each organized in its own i
 | --- | --- | --- |
 | **iPod Classic 3D** — Photorealistic Three.js iPod Classic with real-time studio lighting, anodized color finishes, RGB subpixel LCD, Click Wheel controls, and Web Audio music playback | [`ipod-classic/`](./ipod-classic) | https://109km.github.io/2026-DEC-AI-CODING/ipod-classic/ |
 | **The Golden Line — Jeep** — Infinite 3D WebGPU off-road Jeep expedition across 5 regional biomes, 5 distinct town architectures, Red-Rock Canyon & Hydroelectric Dam, Coastal Lighthouse, dynamic weather, and 3D garage upgrades | [`golden-line-jeep/`](./golden-line-jeep) | https://109km.github.io/2026-DEC-AI-CODING/golden-line-jeep/ |
+| **GLAZE — 9-Layer Cake Studio** — Interactive Three.js patisserie cake builder across 6 colour worlds supporting up to 9 independently configurable layers, per-layer food materials, finishes, drips, crowns, and Whole / Slice Cut / Exploded inspection | [`glaze-cake/`](./glaze-cake) | https://109km.github.io/2026-DEC-AI-CODING/glaze-cake/ |
 
 ## Deployment
 
