@@ -362,6 +362,33 @@ export class MusicPlayer {
     this.onChange?.();
   }
 
+  seekTo(seconds: number) {
+    const snap = this.getSnapshot();
+    const maxT = Math.max(0, snap.duration - 0.25);
+    const target = Math.max(0, Math.min(maxT, seconds));
+    this.elapsed = target;
+    if (this.audioEl) {
+      const track = this.tracks[this.currentIndex];
+      if (track?.audioUrl) {
+        const srcUrl = this.resolveTrackAudioUrl(track.audioUrl);
+        const resolved = new URL(srcUrl, window.location.href).href;
+        if (this.audioEl.src === resolved && Number.isFinite(target)) {
+          try {
+            this.audioEl.currentTime = target;
+          } catch {
+            // ignore if audio metadata is not ready yet
+          }
+        }
+      }
+    }
+    this.onChange?.();
+  }
+
+  seekBy(deltaSeconds: number) {
+    const snap = this.getSnapshot();
+    this.seekTo(snap.elapsed + deltaSeconds);
+  }
+
   nextTrack() {
     if (this.shuffle && this.tracks.length > 1) {
       let next = this.currentIndex;
@@ -475,8 +502,22 @@ export class MusicPlayer {
       }
       const resolved = new URL(srcUrl, window.location.href).href;
       if (this.audioEl.src !== resolved) {
+        const resumeAt = resetPosition ? 0 : this.elapsed;
         this.audioEl.src = srcUrl;
-        this.audioEl.currentTime = 0;
+        if (resumeAt > 0.2) {
+          const seekOnce = () => {
+            if (this.audioEl && this.audioEl.src === resolved) {
+              try {
+                this.audioEl.currentTime = Math.min(resumeAt, Math.max(0, (this.audioEl.duration || resumeAt) - 0.25));
+              } catch {
+                // ignore
+              }
+            }
+          };
+          this.audioEl.addEventListener('loadedmetadata', seekOnce, { once: true });
+        } else {
+          this.audioEl.currentTime = 0;
+        }
       } else if (resetPosition) {
         this.audioEl.currentTime = 0;
       } else if (Math.abs(this.audioEl.currentTime - this.elapsed) > 0.5) {

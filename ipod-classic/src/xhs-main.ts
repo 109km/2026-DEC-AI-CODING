@@ -309,6 +309,7 @@ const os = new IpodOS(
     togglePlay: () => player.togglePlay(),
     nextTrack: () => player.nextTrack(),
     prevTrack: () => player.prevTrack(),
+    seekBy: (deltaSec) => player.seekBy(deltaSec),
     setVolume: (v) => player.setVolume(v),
     shuffleAndPlay: () => player.shuffleAndPlay(),
     onSettingsChange: (s) => applyAppearance(s),
@@ -558,8 +559,76 @@ if (!renderer) {
     clicker.tick();
   });
 
-  actPrev.addEventListener('click', () => {
-    pulseWheel('left');
+  function bindTransportHold(
+    btn: HTMLButtonElement,
+    zone: 'left' | 'right',
+    dir: -1 | 1,
+    onShortTap: () => void
+  ) {
+    let holdTimer: number | null = null;
+    let seekInterval: number | null = null;
+    let active = false;
+    let didSeek = false;
+    let suppressClick = false;
+    let seekTicks = 0;
+
+    const stop = (runTap: boolean) => {
+      if (holdTimer !== null) {
+        window.clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      if (seekInterval !== null) {
+        window.clearInterval(seekInterval);
+        seekInterval = null;
+      }
+      if (!active) return;
+      active = false;
+      rig.pressWheel(null);
+      os.setSeekingDir(0);
+      if (runTap && !didSeek) {
+        clicker.buttonPress();
+        onShortTap();
+      }
+      didSeek = false;
+    };
+
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      active = true;
+      didSeek = false;
+      suppressClick = true;
+      seekTicks = 0;
+      rig.pressWheel(zone);
+      holdTimer = window.setTimeout(() => {
+        holdTimer = null;
+        didSeek = true;
+        os.openNowPlaying();
+        os.setSeekingDir(dir);
+        player.seekBy(dir * 3);
+        clicker.tick();
+        seekInterval = window.setInterval(() => {
+          seekTicks++;
+          const step = Math.min(6, 2.5 + seekTicks * 0.35);
+          player.seekBy(dir * step);
+          clicker.tick();
+        }, 130);
+      }, 300);
+    });
+    btn.addEventListener('pointerup', () => stop(true));
+    btn.addEventListener('pointercancel', () => stop(false));
+    btn.addEventListener('pointerleave', () => stop(false));
+    btn.addEventListener('click', () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      pulseWheel(zone);
+      onShortTap();
+    });
+  }
+
+  bindTransportHold(actPrev, 'left', -1, () => {
     player.prevTrack();
     os.openNowPlaying();
   });
@@ -568,8 +637,7 @@ if (!renderer) {
     player.togglePlay();
     os.markDirty();
   });
-  actNext.addEventListener('click', () => {
-    pulseWheel('right');
+  bindTransportHold(actNext, 'right', 1, () => {
     player.nextTrack();
     os.openNowPlaying();
   });
@@ -667,6 +735,46 @@ if (!renderer) {
   let wheelAngleAccum = 0;
   let wheelDidScroll = false;
   let wheelDownZone: 'top' | 'bottom' | 'left' | 'right' | null = null;
+  let wheelHoldTimer: number | null = null;
+  let wheelSeekInterval: number | null = null;
+  let wheelDidSeek = false;
+  let wheelSeekTicks = 0;
+
+  function startWheelHoldSeek(dir: -1 | 1) {
+    stopWheelHoldSeek();
+    wheelDidSeek = false;
+    wheelSeekTicks = 0;
+    wheelHoldTimer = window.setTimeout(() => {
+      wheelHoldTimer = null;
+      if (mode !== 'wheel' || wheelDidScroll) return;
+      wheelDidSeek = true;
+      os.openNowPlaying();
+      os.setSeekingDir(dir);
+      player.seekBy(dir * 3);
+      clicker.tick();
+      wheelSeekInterval = window.setInterval(() => {
+        wheelSeekTicks++;
+        const step = Math.min(6, 2.5 + wheelSeekTicks * 0.35);
+        player.seekBy(dir * step);
+        clicker.tick();
+      }, 130);
+    }, 300);
+  }
+
+  function stopWheelHoldSeek(): boolean {
+    if (wheelHoldTimer !== null) {
+      window.clearTimeout(wheelHoldTimer);
+      wheelHoldTimer = null;
+    }
+    if (wheelSeekInterval !== null) {
+      window.clearInterval(wheelSeekInterval);
+      wheelSeekInterval = null;
+    }
+    const hadSeek = wheelDidSeek;
+    wheelDidSeek = false;
+    os.setSeekingDir(0);
+    return hadSeek;
+  }
 
   function setNdc(clientX: number, clientY: number) {
     const rect = canvas.getBoundingClientRect();
@@ -722,6 +830,8 @@ if (!renderer) {
       wheelDidScroll = false;
       wheelDownZone = classifyWheelZone(hit.local.x, hit.local.y);
       rig.pressWheel(wheelDownZone);
+      if (wheelDownZone === 'right') startWheelHoldSeek(1);
+      else if (wheelDownZone === 'left') startWheelHoldSeek(-1);
     } else {
       mode = 'rotate';
       rig.grab();
@@ -764,6 +874,7 @@ if (!renderer) {
             wheelAngleAccum -= dir * stepRad;
             if (!wheelDidScroll) {
               wheelDidScroll = true;
+              stopWheelHoldSeek();
               rig.pressWheel(null);
             }
             os.scroll(dir);
@@ -790,8 +901,9 @@ if (!renderer) {
       rig.pressWheel(null);
       os.select();
     } else if (mode === 'wheel') {
+      const didSeek = stopWheelHoldSeek();
       rig.pressWheel(null);
-      if (!wheelDidScroll && wheelDownZone) {
+      if (!wheelDidScroll && !didSeek && wheelDownZone) {
         clicker.buttonPress();
         if (wheelDownZone === 'top') {
           os.menuBack();
@@ -919,7 +1031,11 @@ if (!renderer) {
 
     if (os.render(dt)) {
       lcd.updateTexture(os.texture);
-      const nextSelectLabel = os.isNowPlaying() ? (os.isLyricsVisible() ? '看封面' : '看歌词') : '中键确认';
+      let nextSelectLabel = '中键确认';
+      if (os.isNowPlaying()) {
+        const m = os.getNowPlayingMode();
+        nextSelectLabel = m === 'cover' ? '进度条' : m === 'scrub' ? '看歌词' : '看封面';
+      }
       if (actSelect.textContent !== nextSelectLabel) {
         actSelect.textContent = nextSelectLabel;
       }

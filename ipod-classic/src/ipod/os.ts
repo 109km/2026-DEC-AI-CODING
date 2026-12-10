@@ -96,7 +96,8 @@ export class IpodOS {
   private coverFlowPos = 0;
   private coverFlowTarget = 0;
   private volumeOverlayTimer = 0;
-  private nowPlayingMode: 'cover' | 'lyrics' = 'cover';
+  private nowPlayingMode: 'cover' | 'scrub' | 'lyrics' = 'cover';
+  private seekingDir: -1 | 0 | 1 = 0;
   private lyricsScrollY = 0;
   private lyricsMaxScrollY = 0;
   private lyricsManualTimer = 0;
@@ -121,6 +122,7 @@ export class IpodOS {
       togglePlay: () => void;
       nextTrack: () => void;
       prevTrack: () => void;
+      seekBy: (deltaSec: number) => void;
       setVolume: (v: number) => void;
       shuffleAndPlay: () => void;
       onSettingsChange: (s: IpodSettings) => void;
@@ -182,8 +184,19 @@ export class IpodOS {
     return this.current.screen === 'nowplaying';
   }
 
+  getNowPlayingMode(): 'cover' | 'scrub' | 'lyrics' {
+    return this.nowPlayingMode;
+  }
+
   isLyricsVisible(): boolean {
     return this.current.screen === 'nowplaying' && this.nowPlayingMode === 'lyrics';
+  }
+
+  setSeekingDir(dir: -1 | 0 | 1) {
+    if (this.seekingDir !== dir) {
+      this.seekingDir = dir;
+      this.dirty = true;
+    }
   }
 
   toggleLyrics() {
@@ -194,7 +207,7 @@ export class IpodOS {
       this.push('nowplaying');
       return;
     }
-    this.nowPlayingMode = this.nowPlayingMode === 'cover' ? 'lyrics' : 'cover';
+    this.nowPlayingMode = this.nowPlayingMode === 'lyrics' ? 'cover' : 'lyrics';
     if (this.nowPlayingMode === 'lyrics') {
       this.lyricsManualTimer = 0;
     }
@@ -219,6 +232,11 @@ export class IpodOS {
 
     if (st.screen === 'nowplaying') {
       const curTrack = player.tracks[player.currentIndex] ?? player.tracks[0];
+      if (this.nowPlayingMode === 'scrub') {
+        this.actions.seekBy(deltaSteps * 3);
+        this.dirty = true;
+        return;
+      }
       if (this.nowPlayingMode === 'lyrics' && curTrack?.lyrics && curTrack.lyrics.length > 0 && this.lyricsMaxScrollY > 0) {
         this.lyricsScrollY = Math.max(0, Math.min(this.lyricsMaxScrollY, this.lyricsScrollY + deltaSteps * 34));
         this.lyricsManualTimer = 4.5;
@@ -253,9 +271,13 @@ export class IpodOS {
   select() {
     const st = this.current;
     if (st.screen === 'nowplaying') {
-      this.nowPlayingMode = this.nowPlayingMode === 'cover' ? 'lyrics' : 'cover';
-      if (this.nowPlayingMode === 'lyrics') {
+      if (this.nowPlayingMode === 'cover') {
+        this.nowPlayingMode = 'scrub';
+      } else if (this.nowPlayingMode === 'scrub') {
+        this.nowPlayingMode = 'lyrics';
         this.lyricsManualTimer = 0;
+      } else {
+        this.nowPlayingMode = 'cover';
       }
       this.dirty = true;
       return;
@@ -849,10 +871,15 @@ export class IpodOS {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${player.currentIndex + 1} of ${player.tracks.length}`, 22, TOP_H + 24);
 
-    // Shuffle / Repeat tiny pills top-right
+    // Shuffle / Repeat / FF-REW tiny pills top-right
     let rx = W - 22;
     ctx.textAlign = 'right';
-    ctx.font = '600 15px -apple-system, sans-serif';
+    ctx.font = '700 15px -apple-system, sans-serif';
+    if (this.seekingDir !== 0) {
+      ctx.fillStyle = '#1b6be0';
+      ctx.fillText(this.seekingDir > 0 ? 'FF »' : '« REW', rx, TOP_H + 24);
+      rx -= 64;
+    }
     if (this.settings.repeat !== 'Off') {
       ctx.fillStyle = '#2575e6';
       ctx.fillText(this.settings.repeat === 'One' ? 'RPT 1' : 'RPT', rx, TOP_H + 24);
@@ -926,8 +953,25 @@ export class IpodOS {
       ctx.fillRect(metaX + b * 11, artY + 210 - h, 7, h);
     }
 
-    // Authentic iPod Classic Center-button Lyrics badge when track has lyrics
-    if (track.lyrics && track.lyrics.length > 0) {
+    // Authentic iPod Classic Center-button mode pill (Scrub or Lyrics hint)
+    if (this.nowPlayingMode === 'scrub') {
+      const pillX = metaX + 74;
+      const pillY = artY + 188;
+      const pillW = 148;
+      const pillH = 26;
+      const pg = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
+      pg.addColorStop(0, '#5fb2ff');
+      pg.addColorStop(1, '#1e6de0');
+      ctx.fillStyle = pg;
+      traceRoundRect(ctx, pillX, pillY, pillW, pillH, 13);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('◆ SCRUB · WHEEL', pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    } else if (track.lyrics && track.lyrics.length > 0) {
       const pillX = metaX + 74;
       const pillY = artY + 188;
       const pillW = 112;
@@ -947,16 +991,16 @@ export class IpodOS {
       ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('● LYRICS', pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+      ctx.fillText('● SCRUB / LRC', pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
     }
 
-    // Bottom bar: Volume bar (when scrolling wheel) OR glossy Aqua Progress Scrubber
+    // Bottom bar: Volume bar, Classic iPod Diamond Scrubber, OR glossy Aqua Progress Bar
     const barY = H - 64;
     const barX = 96;
     const barW = W - 192;
     const barH = 18;
 
-    if (this.volumeOverlayTimer > 0) {
+    if (this.volumeOverlayTimer > 0 && this.nowPlayingMode !== 'scrub') {
       // Volume bar mode
       ctx.fillStyle = '#4e5662';
       ctx.font = '700 17px -apple-system, sans-serif';
@@ -977,7 +1021,11 @@ export class IpodOS {
       ctx.textAlign = 'left';
       ctx.fillText('-' + this.formatTime(Math.max(0, dur - player.elapsed)), barX + barW + 16, barY + barH / 2 + 1);
 
-      this.drawAquaBar(ctx, barX, barY, barW, barH, frac, '#64b8ff', '#1c68dc');
+      if (this.nowPlayingMode === 'scrub' || this.seekingDir !== 0) {
+        this.drawDiamondScrubber(ctx, barX, barY, barW, barH, frac);
+      } else {
+        this.drawAquaBar(ctx, barX, barY, barW, barH, frac, '#64b8ff', '#1c68dc');
+      }
     }
   }
 
@@ -1030,7 +1078,7 @@ export class IpodOS {
     ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
     ctx.fillText(this.truncateText(ctx, track.artist, maxTitleW), textX, headY + 43);
 
-    // Right-aligned Aqua "● COVER" return pill
+    // Right-aligned Aqua "● COVER" (or live FF/REW) pill
     const pillX = W - badgeW - 18;
     const pillY = headY + 17;
     const pillH = 26;
@@ -1043,7 +1091,8 @@ export class IpodOS {
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('● COVER', pillX + badgeW * 0.5, pillY + pillH * 0.5 + 0.5);
+    const badgeTxt = this.seekingDir > 0 ? 'FF »' : this.seekingDir < 0 ? '« REW' : '● COVER';
+    ctx.fillText(badgeTxt, pillX + badgeW * 0.5, pillY + pillH * 0.5 + 0.5);
 
     // Lyrics viewport area
     const viewY = headY + headH;
@@ -1253,8 +1302,58 @@ export class IpodOS {
       ctx.fillText(this.formatTime(player.elapsed), barX - 14, barY + barH / 2 + 1);
       ctx.textAlign = 'left';
       ctx.fillText('-' + this.formatTime(Math.max(0, dur - player.elapsed)), barX + barW + 14, barY + barH / 2 + 1);
-      this.drawAquaBar(ctx, barX, barY, barW, barH, frac, '#64b8ff', '#1c68dc');
+      if (this.seekingDir !== 0) {
+        this.drawDiamondScrubber(ctx, barX, barY, barW, barH, frac);
+      } else {
+        this.drawAquaBar(ctx, barX, barY, barW, barH, frac, '#64b8ff', '#1c68dc');
+      }
     }
+  }
+
+  /**
+   * Authentic iPod Classic glossy diamond scrubber bar (shown in Scrub mode or while holding FF/REW).
+   */
+  private drawDiamondScrubber(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    frac: number
+  ) {
+    this.drawAquaBar(ctx, x, y, w, h, frac, '#80c6ff', '#2b78e8');
+
+    const cx = x + Math.max(8, Math.min(w - 8, Math.round(w * frac)));
+    const cy = y + h * 0.5;
+    const r = h * 0.62;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 70, 160, 0.38)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    const dg = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+    dg.addColorStop(0, '#b8e2ff');
+    dg.addColorStop(0.45, '#3b92f6');
+    dg.addColorStop(1, '#1250b8');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r * 0.85, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r * 0.85, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r * 0.85, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r * 0.85, cy);
+    ctx.closePath();
+    ctx.stroke();
   }
 
   private drawAquaBar(
