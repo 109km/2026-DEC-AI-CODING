@@ -3,110 +3,895 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>2026 DEC AI Coding — 109km</title>
+    <title>2026 DEC AI Coding | Interactive 3D Lab by 109km</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111214'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231d4ed8'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Playable 3D WebGL and WebGPU web experiments by 109km: build a nine-layer patisserie cake, drive an endless off-road expedition, or spin a tactile 3D iPod Classic."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
+      :root {
+        --bg-page: #f5f5f2;
+        --bg-surface: #ebebe6;
+        --bg-stage: #141518;
+        --ink-primary: #111214;
+        --ink-muted: #52555e;
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --hairline: rgba(17, 18, 20, 0.12);
+        --hairline-strong: rgba(17, 18, 20, 0.24);
+
+        --font-display: "Instrument Serif", Georgia, serif;
+        --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+        /* Strict 3-size body scale below H1 and brand wordmark */
+        --text-heading: clamp(1.625rem, 2.5vw, 2.125rem);
+        --text-body: 1rem;
+        --text-sm: 0.875rem;
+
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background-color: var(--bg-page);
+      }
+
       body {
-        min-height: 100vh;
-        background: #0f1116;
-        color: #f3f4f6;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        margin: 0;
+        background-color: var(--bg-page);
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-body);
+        line-height: 1.6;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      .container {
+        width: min(1240px, 100% - 48px);
+        margin: 0 auto;
+      }
+
+      /* Single-line top navigation */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background-color: var(--bg-page);
+        border-bottom: 1px solid transparent;
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+      }
+
+      .site-header.is-scrolled {
+        background-color: rgba(245, 245, 242, 0.92);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom-color: var(--hairline);
+      }
+
+      .header-inner {
         display: flex;
         align-items: center;
-        justify-content: center;
-        padding: 32px 20px;
+        justify-content: space-between;
+        gap: 24px;
+        height: 68px;
       }
-      main {
-        width: 100%;
-        max-width: 720px;
-      }
-      header {
-        margin-bottom: 28px;
-      }
-      h1 {
-        font-size: 28px;
+
+      .brand-wordmark {
+        font-size: 1.25rem;
         font-weight: 700;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
       }
-      p.sub {
-        margin-top: 8px;
-        color: #9ca3af;
-        font-size: 14px;
+
+      .brand-wordmark span {
+        font-weight: 400;
+        color: var(--ink-muted);
       }
-      .grid {
+
+      .site-nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+      }
+
+      .site-nav a {
+        color: var(--ink-muted);
+        transition: color 160ms var(--ease-out);
+      }
+
+      .site-nav a:hover,
+      .site-nav a:focus-visible {
+        color: var(--ink-primary);
+      }
+
+      /* Opening masthead: immediate entry into the gallery, zero full-screen banner */
+      .masthead {
+        padding: 40px 0 32px;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .masthead-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+        gap: 28px 48px;
+        align-items: end;
+      }
+
+      .masthead h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: clamp(2.85rem, 6vw, 4.75rem);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--ink-primary);
+      }
+
+      .masthead-summary {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-muted);
+        max-width: 40ch;
+      }
+
+      /* Controls strip: connected segmented filter + preview playback switch */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .segmented-filter {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px;
+        border-radius: 10px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--hairline);
+      }
+
+      .filter-tab {
+        border: none;
+        background: transparent;
+        padding: 7px 14px;
+        border-radius: 7px;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+      }
+
+      .filter-tab:hover {
+        color: var(--ink-primary);
+      }
+
+      .filter-tab[aria-selected="true"] {
+        background-color: var(--ink-primary);
+        color: #ffffff;
+      }
+
+      .playback-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--ink-muted);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .switch-btn {
+        position: relative;
+        width: 40px;
+        height: 22px;
+        border-radius: 999px;
+        border: 1px solid var(--hairline-strong);
+        background-color: var(--bg-surface);
+        padding: 0;
+        cursor: pointer;
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+      }
+
+      .switch-btn[aria-checked="true"] {
+        background-color: var(--ink-primary);
+        border-color: var(--ink-primary);
+      }
+
+      .switch-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background-color: #ffffff;
+        transition: transform 180ms var(--ease-out);
+      }
+
+      .switch-btn[aria-checked="true"] .switch-thumb {
+        transform: translateX(18px);
+      }
+
+      /* Showcase project rows */
+      .showcase-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .project-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.92fr);
+        gap: 32px 52px;
+        align-items: center;
+        padding: 48px 0;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .project-row[hidden] {
+        display: none;
+      }
+
+      .project-row.is-reversed .project-media {
+        order: 2;
+      }
+
+      .project-row.is-reversed .project-details {
+        order: 1;
+      }
+
+      /* Interactive 16:9 video preview stage */
+      .project-media {
+        position: relative;
+      }
+
+      .video-frame {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 16px;
+        overflow: hidden;
+        background-color: var(--bg-stage);
+        border: 1px solid var(--hairline);
+        transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out);
+      }
+
+      .video-frame:hover {
+        transform: translateY(-3px);
+        border-color: var(--hairline-strong);
+      }
+
+      .video-frame video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 320ms var(--ease-out);
+      }
+
+      .video-frame:hover video {
+        transform: scale(1.018);
+      }
+
+      .video-control-btn {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background-color: rgba(17, 18, 20, 0.72);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: #f5f5f2;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+      }
+
+      .video-control-btn:hover {
+        background-color: rgba(17, 18, 20, 0.9);
+        transform: translateY(-1px);
+      }
+
+      /* Project copy & interactive guide */
+      .project-details {
+        display: flex;
+        flex-direction: column;
         gap: 16px;
       }
-      a.card {
-        display: block;
-        text-decoration: none;
-        color: inherit;
-        padding: 20px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+
+      .project-details h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: var(--text-heading);
+        line-height: 1.08;
+        letter-spacing: -0.02em;
       }
-      a.card:hover {
-        transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.09);
-        border-color: rgba(110, 181, 255, 0.55);
+
+      .project-name {
+        margin: 0;
+        font-size: var(--text-sm);
+        font-weight: 700;
+        color: var(--ink-primary);
       }
-      .badge {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 600;
-        color: #7cc0ff;
-        background: rgba(54, 135, 240, 0.2);
-        padding: 3px 8px;
-        border-radius: 999px;
-        margin-bottom: 10px;
+
+      .project-desc {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-muted);
+        max-width: 54ch;
       }
-      .card h2 {
-        font-size: 18px;
-        font-weight: 650;
-        margin-bottom: 6px;
+
+      .try-list {
+        margin: 4px 0 0;
+        padding: 16px 0 0;
+        list-style: none;
+        border-top: 1px solid var(--hairline);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 18px;
+        font-size: var(--text-body);
+        color: var(--ink-primary);
       }
-      .card p {
-        font-size: 13px;
+
+      .try-list li {
+        position: relative;
+        padding-left: 16px;
+        font-size: var(--text-body);
         line-height: 1.5;
-        color: #9ca3af;
+      }
+
+      .try-list li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.56em;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background-color: var(--accent);
+      }
+
+      .project-meta {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-muted);
+      }
+
+      .project-actions {
+        padding-top: 4px;
+      }
+
+      .primary-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 20px;
+        border-radius: 10px;
+        background-color: var(--accent);
+        color: #ffffff;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+      }
+
+      .primary-cta:hover,
+      .primary-cta:focus-visible {
+        background-color: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+
+      /* Visitor guide section */
+      .guide-section {
+        padding: 64px 0;
+        border-bottom: 1px solid var(--hairline);
+        scroll-margin-top: 76px;
+      }
+
+      .guide-section h2 {
+        margin: 0 0 28px;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: var(--text-heading);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+
+      .guide-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px 40px;
+      }
+
+      .guide-col h3 {
+        margin: 0 0 8px;
+        font-size: var(--text-body);
+        font-weight: 700;
+        color: var(--ink-primary);
+      }
+
+      .guide-col p {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-muted);
+        max-width: 38ch;
+      }
+
+      /* Footer */
+      .site-footer {
+        padding: 28px 0 42px;
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        font-size: var(--text-sm);
+        color: var(--ink-muted);
+      }
+
+      .footer-inner a {
+        color: var(--ink-primary);
+        font-weight: 600;
+      }
+
+      .footer-inner a:hover {
+        text-decoration: underline;
+      }
+
+      /* Responsive breakpoints */
+      @media (max-width: 960px) {
+        .masthead-grid {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+
+        .project-row {
+          grid-template-columns: 1fr;
+          gap: 24px;
+          padding: 36px 0;
+        }
+
+        .project-row.is-reversed .project-media,
+        .project-row.is-reversed .project-details {
+          order: initial;
+        }
+
+        .guide-grid {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .container {
+          width: min(1240px, 100% - 32px);
+        }
+
+        .header-inner {
+          height: 60px;
+        }
+
+        .brand-wordmark span {
+          display: none;
+        }
+
+        .site-nav {
+          gap: 16px;
+        }
+
+        .masthead {
+          padding: 28px 0 24px;
+        }
+
+        .toolbar {
+          padding: 16px 0;
+        }
+
+        .segmented-filter {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .filter-tab {
+          white-space: nowrap;
+          padding: 7px 6px;
+          text-align: center;
+        }
+
+        .try-list {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        .video-frame,
+        .video-frame video,
+        .primary-cta,
+        .video-control-btn {
+          transition: none;
+        }
       }
     </style>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>2026 DEC · AI Coding</h1>
-        <p class="sub">Interactive WebGL &amp; creative coding projects published on 109km.github.io</p>
-      </header>
-      <section class="grid">
-        <a class="card" href="./ipod-classic/">
-          <span class="badge">Three.js · Web Audio</span>
-          <h2>iPod Classic 3D</h2>
-          <p>
-            Photorealistic 3D iPod Classic with anodized aluminum finishes, mirror stainless steel back,
-            RGB subpixel LCD, tactile Click Wheel controls, studio lighting panel, and playable music.
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand-wordmark">109km <span>Interactive Lab</span></a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="#projects">Projects</a>
+          <a href="#how-to-explore">How to explore</a>
+          <a href="https://github.com/109km/2026-DEC-AI-CODING" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="masthead">
+        <div class="container masthead-grid">
+          <h1>Playable 3D worlds, built for your browser</h1>
+          <p class="masthead-summary">
+            Three interactive builds from December 2026. Watch each live preview below, then open any project to spin, drive, listen, or sculpt with nothing to install.
           </p>
-        </a>
-        <a class="card" href="./golden-line-jeep/">
-          <span class="badge">Three.js · WebGPU</span>
-          <h2>The Golden Line — Jeep</h2>
-          <p>
-            Infinite 3D WebGPU off-road Jeep expedition across 5 regional chapters, 5 architectural town
-            styles, Red-Rock Canyon &amp; Hydroelectric Dam, Coastal Lighthouse, dynamic weather, and 3D garage upgrades.
-          </p>
-        </a>
-        <a class="card" href="./glaze-cake/">
-          <span class="badge">Three.js · React · 3D Builder</span>
-          <h2>GLAZE — 9-Layer Cake Studio</h2>
-          <p>
-            Interactive 3D patisserie cake configurator across 6 colour worlds with up to 9 customizable
-            layers, per-layer food materials, finishes, drips, crowns, and Whole / Slice Cut / Exploded inspection.
-          </p>
-        </a>
+        </div>
+      </section>
+
+      <section id="projects" class="container" aria-label="Interactive 3D projects">
+        <div class="toolbar">
+          <div class="segmented-filter" role="tablist" aria-label="Filter projects by experience">
+            <button type="button" class="filter-tab" role="tab" aria-selected="true" data-filter="all">
+              All (3)
+            </button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="builder">
+              Builder
+            </button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="driving">
+              Driving
+            </button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="audio">
+              Audio
+            </button>
+          </div>
+
+          <label class="playback-toggle">
+            <span>Autoplay video previews</span>
+            <button
+              type="button"
+              class="switch-btn"
+              id="global-autoplay"
+              role="switch"
+              aria-checked="true"
+              aria-label="Toggle autoplay for all video previews"
+            >
+              <span class="switch-thumb"></span>
+            </button>
+          </label>
+        </div>
+
+        <div class="showcase-list">
+          <!-- Project 1: GLAZE Cake Studio -->
+          <article class="project-row" data-category="builder">
+            <div class="project-media">
+              <a
+                class="video-frame"
+                href="./glaze-cake/"
+                aria-label="Open GLAZE Cake Studio interactive 3D builder"
+              >
+                <video
+                  src="./media/glaze-cake.mp4"
+                  poster="./media/glaze-cake.jpg"
+                  autoplay
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                ></video>
+              </a>
+              <button type="button" class="video-control-btn" data-toggle-video aria-label="Pause GLAZE Cake Studio preview">
+                Pause
+              </button>
+            </div>
+
+            <div class="project-details">
+              <h2>Stack and slice your own nine-layer cake</h2>
+              <p class="project-name">GLAZE Cake Studio</p>
+              <p class="project-desc">
+                Build a custom patisserie tower up to nine layers tall. Swap baked sponges, piped cream rings, fruit-studded compotes, and cascading drips, then slice open the cake to inspect every interior layer.
+              </p>
+              <ul class="try-list">
+                <li>Drag anywhere to orbit the 3D cake</li>
+                <li>Click any layer to swap material or finish</li>
+                <li>Switch between Whole, Slice Cut, and Exploded</li>
+                <li>Explore six colour worlds and signature crowns</li>
+              </ul>
+              <p class="project-meta">Three.js · React · Works smoothly on desktop and mobile</p>
+              <div class="project-actions">
+                <a class="primary-cta" href="./glaze-cake/">Launch Cake Studio →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 2: The Golden Line: Jeep -->
+          <article class="project-row is-reversed" data-category="driving">
+            <div class="project-media">
+              <a
+                class="video-frame"
+                href="./golden-line-jeep/"
+                aria-label="Open The Golden Line Jeep interactive 3D driving expedition"
+              >
+                <video
+                  src="./media/golden-line-jeep.mp4"
+                  poster="./media/golden-line-jeep.jpg"
+                  autoplay
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                ></video>
+              </a>
+              <button type="button" class="video-control-btn" data-toggle-video aria-label="Pause The Golden Line Jeep preview">
+                Pause
+              </button>
+            </div>
+
+            <div class="project-details">
+              <h2>Drive an endless desert-to-coast road trip</h2>
+              <p class="project-name">The Golden Line: Jeep</p>
+              <p class="project-desc">
+                Take the wheel of an off-road Jeep across golden wheat fields, red-rock canyons, hydroelectric dams, and coastal lighthouses. Shift time of day, weather, camera angles, and 3D garage upgrades on the fly.
+              </p>
+              <ul class="try-list">
+                <li>Drive on or off-road with WASD or Arrow keys</li>
+                <li>Press C to cycle chase, hood, and cabin cameras</li>
+                <li>Press U to customize tires, racks, and paint in 3D</li>
+                <li>Press T or N to change live weather and sunset</li>
+              </ul>
+              <p class="project-meta">Three.js · WebGPU · Best experienced on desktop Chrome or Edge</p>
+              <div class="project-actions">
+                <a class="primary-cta" href="./golden-line-jeep/">Start Road Trip →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 3: iPod Classic 3D -->
+          <article class="project-row" data-category="audio">
+            <div class="project-media">
+              <a
+                class="video-frame"
+                href="./ipod-classic/"
+                aria-label="Open iPod Classic 3D interactive music player"
+              >
+                <video
+                  src="./media/ipod-classic.mp4"
+                  poster="./media/ipod-classic.jpg"
+                  autoplay
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                ></video>
+              </a>
+              <button type="button" class="video-control-btn" data-toggle-video aria-label="Pause iPod Classic 3D preview">
+                Pause
+              </button>
+            </div>
+
+            <div class="project-details">
+              <h2>Spin the click wheel and play real music</h2>
+              <p class="project-name">iPod Classic 3D</p>
+              <p class="project-desc">
+                Inspect a studio-lit 3D iPod Classic with anodized aluminum and mirror-steel surfaces. Scroll the tactile Click Wheel to browse Cover Flow albums, hold to scrub tracks, and listen through built-in Web Audio playback.
+              </p>
+              <ul class="try-list">
+                <li>Scroll or trace the Click Wheel to browse menus</li>
+                <li>Click the center button to play and scrub songs</li>
+                <li>Drag outside the body to inspect the steel back</li>
+                <li>Open Studio to switch anodized finishes and lights</li>
+              </ul>
+              <p class="project-meta">Three.js · Web Audio · Interactive sound playback included</p>
+              <div class="project-actions">
+                <a class="primary-cta" href="./ipod-classic/">Open iPod Classic →</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="how-to-explore" class="guide-section">
+        <div class="container">
+          <h2>How to get the best experience</h2>
+          <div class="guide-grid">
+            <div class="guide-col">
+              <h3>Everything runs live in your browser</h3>
+              <p>
+                Nothing needs to be downloaded or configured. Each link opens a self-contained WebGL or WebGPU scene rendered locally on your graphics chip.
+              </p>
+            </div>
+            <div class="guide-col">
+              <h3>Use mouse, touch, and keyboard</h3>
+              <p>
+                Drag to orbit 3D objects, click interactive controls directly on the model, and unmute your device when playing music on the iPod or driving the Jeep.
+              </p>
+            </div>
+            <div class="guide-col">
+              <h3>Desktop GPUs shine brightest</h3>
+              <p>
+                GLAZE and iPod Classic run comfortably across desktop and mobile browsers. The Golden Line uses WebGPU shaders designed for desktop Chrome or Edge.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>2026 DEC AI Coding by 109km · Published on GitHub Pages</span>
+        <a href="https://github.com/109km/2026-DEC-AI-CODING" target="_blank" rel="noreferrer">
+          View source repository →
+        </a>
+      </div>
+    </footer>
+
+    <script>
+      const header = document.getElementById("site-header");
+      const onScroll = () => {
+        header.classList.toggle("is-scrolled", window.scrollY > 12);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      const videos = Array.from(document.querySelectorAll(".project-media video"));
+      const globalSwitch = document.getElementById("global-autoplay");
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function syncButtonLabel(video) {
+        const btn = video.closest(".project-media")?.querySelector("[data-toggle-video]");
+        if (!btn) return;
+        btn.textContent = video.paused ? "Play preview" : "Pause";
+      }
+
+      if (prefersReduced) {
+        globalSwitch.setAttribute("aria-checked", "false");
+        videos.forEach((v) => {
+          v.pause();
+          syncButtonLabel(v);
+        });
+      }
+
+      // Per-video Play / Pause toggle
+      document.querySelectorAll("[data-toggle-video]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const video = btn.closest(".project-media")?.querySelector("video");
+          if (!video) return;
+          if (video.paused) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+          syncButtonLabel(video);
+        });
+      });
+
+      videos.forEach((video) => {
+        video.addEventListener("play", () => syncButtonLabel(video));
+        video.addEventListener("pause", () => syncButtonLabel(video));
+      });
+
+      // Automatically play videos when scrolled into view while autoplay is enabled
+      if ("IntersectionObserver" in window) {
+        const videoObserver = new IntersectionObserver(
+          (entries) => {
+            const autoOn = globalSwitch.getAttribute("aria-checked") === "true";
+            entries.forEach((entry) => {
+              const vid = entry.target;
+              if (entry.isIntersecting && autoOn && !vid.dataset.userPaused) {
+                vid.play().catch(() => {});
+              } else if (!entry.isIntersecting && !vid.paused) {
+                vid.pause();
+              }
+            });
+          },
+          { threshold: 0.25 }
+        );
+        videos.forEach((v) => videoObserver.observe(v));
+      }
+
+      // Per-video manual pause flag so observer respects explicit user choice
+      document.querySelectorAll("[data-toggle-video]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const vid = btn.closest(".project-media")?.querySelector("video");
+          if (!vid) return;
+          if (vid.paused) {
+            vid.dataset.userPaused = "true";
+          } else {
+            delete vid.dataset.userPaused;
+          }
+        });
+      });
+
+      // Global autoplay switch
+      globalSwitch.addEventListener("click", () => {
+        const nextOn = globalSwitch.getAttribute("aria-checked") !== "true";
+        globalSwitch.setAttribute("aria-checked", String(nextOn));
+        videos.forEach((v) => {
+          delete v.dataset.userPaused;
+          if (nextOn) {
+            v.play().catch(() => {});
+          } else {
+            v.pause();
+          }
+          syncButtonLabel(v);
+        });
+      });
+
+      // Connected segmented filter
+      const filterTabs = Array.from(document.querySelectorAll(".filter-tab"));
+      const rows = Array.from(document.querySelectorAll(".project-row"));
+
+      filterTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.filter;
+          filterTabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          rows.forEach((row) => {
+            const match = target === "all" || row.dataset.category === target;
+            row.hidden = !match;
+          });
+        });
+      });
+    </script>
   </body>
 </html>

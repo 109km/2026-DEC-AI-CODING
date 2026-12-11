@@ -31,10 +31,13 @@ jobs:
           if [ -f index.html ]; then
             cp index.html _site/index.html
           fi
+          if [ -d media ]; then
+            cp -r media _site/media
+          fi
           for dir in */; do
             name="${dir%/}"
             case "$name" in
-              _site|.git|.github|node_modules) continue ;;
+              _site|.git|.github|node_modules|media) continue ;;
             esac
             if [ -f "$name/package.json" ]; then
               echo "Building $name..."
