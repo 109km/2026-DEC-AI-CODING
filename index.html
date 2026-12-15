@@ -298,7 +298,8 @@
         border-color: var(--hairline-strong);
       }
 
-      .video-frame video {
+      .video-frame video,
+      .video-frame img {
         display: block;
         width: 100%;
         height: 100%;
@@ -306,7 +307,8 @@
         transition: transform 320ms var(--ease-out);
       }
 
-      .video-frame:hover video {
+      .video-frame:hover video,
+      .video-frame:hover img {
         transform: scale(1.018);
       }
 
@@ -582,7 +584,7 @@
         <div class="container masthead-grid">
           <h1>Playable 3D worlds, built for your browser</h1>
           <p class="masthead-summary">
-            Three interactive builds from December 2026. Watch each live preview below, then open any project to spin, drive, listen, or sculpt with nothing to install.
+            Four interactive builds from December 2026. Watch each live preview below, then open any project to spin, drive, listen, bonk, or sculpt with nothing to install.
           </p>
         </div>
       </section>
@@ -591,7 +593,7 @@
         <div class="toolbar">
           <div class="segmented-filter" role="tablist" aria-label="Filter projects by experience">
             <button type="button" class="filter-tab" role="tab" aria-selected="true" data-filter="all">
-              All (3)
+              All (4)
             </button>
             <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="builder">
               Builder
@@ -742,6 +744,41 @@
               <p class="project-meta">Three.js · Web Audio · Interactive sound playback included</p>
               <div class="project-actions">
                 <a class="primary-cta" href="./ipod-classic/">Open iPod Classic →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 4: Meowkugyo · 猫猫木鱼 -->
+          <article class="project-row is-reversed" data-category="audio">
+            <div class="project-media">
+              <a
+                class="video-frame"
+                href="./cat-mokugyo/"
+                aria-label="Open Meowkugyo cozy 3D cat wooden fish sanctuary"
+              >
+                <img
+                  src="./media/cat-mokugyo.jpg"
+                  alt="Meowkugyo cozy 3D cat room with 15 world decorations"
+                  loading="lazy"
+                />
+              </a>
+            </div>
+
+            <div class="project-details">
+              <h2>Bonk wooden fish with a seven-cat band</h2>
+              <p class="project-name">Meowkugyo · 猫猫木鱼</p>
+              <p class="project-desc">
+                Tap wooden fish with seven cozy 3D cats, jam in a two-row musical band where each wooden fish plays Do through Ti, travel across twelve global cultural scenes, and decorate your Cozy Cat Home with fifteen sculpted collectibles.
+              </p>
+              <ul class="try-list">
+                <li>Tap anywhere to bonk wooden fish or rub the cat to purr</li>
+                <li>Open Band Mode to play keys 1–7 or auto-play world songs</li>
+                <li>Visit 12 travel scenes from Kyoto &amp; Giza to Route 66</li>
+                <li>Mix 19 hats, 7 pitched wooden fish &amp; 15 Home decorations</li>
+              </ul>
+              <p class="project-meta">Three.js · Web Audio · Works smoothly on desktop and mobile</p>
+              <div class="project-actions">
+                <a class="primary-cta" href="./cat-mokugyo/">Open Meowkugyo →</a>
               </div>
             </div>
           </article>
