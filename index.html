@@ -319,7 +319,18 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform 280ms var(--ease-out);
+        transition: transform 280ms var(--ease-out), opacity 220ms var(--ease-out);
+      }
+
+      .row-thumb .thumb-video {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .row-thumb.is-playing .thumb-video {
+        opacity: 1;
       }
 
       .project-row:hover .row-thumb img,
@@ -690,14 +701,14 @@
 
           <div class="toolbar-right">
             <label class="playback-toggle">
-              <span>Live previews</span>
+              <span>Autoplay all</span>
               <button
                 type="button"
                 class="switch-btn"
                 id="global-autoplay"
                 role="switch"
-                aria-checked="true"
-                aria-label="Toggle live video previews"
+                aria-checked="false"
+                aria-label="Toggle autoplay for all preview videos"
               >
                 <span class="switch-thumb"></span>
               </button>
@@ -714,11 +725,20 @@
               aria-label="Open 五味工坊 · Wuwei Atelier Chinese culinary showcase"
             >
               <img
+                class="thumb-poster"
                 src="./media/chinese-culinary-atelier.jpg"
                 alt="五味工坊 · Wuwei Atelier minimalist bamboo steamer opening cover on travertine stone"
                 width="1280"
                 height="720"
               />
+              <video
+                class="thumb-video"
+                data-src="./media/chinese-culinary-atelier.mp4?v=3"
+                muted
+                loop
+                playsinline
+                preload="none"
+              ></video>
             </a>
 
             <div class="row-body">
@@ -726,7 +746,7 @@
                 <a href="./chinese-culinary-atelier/">五味工坊 · Wuwei Atelier</a>
               </h2>
               <p class="row-desc">
-                Scroll through five classic Chinese dishes step by step — Peking Roast Duck, Xiaolongbao, Mapo Tofu, Dongpo Pork, and Har Gow — built from 197 layered RGBA culinary frames with beginner recipes.
+                Scroll step by step through five classic Chinese dishes: Peking Roast Duck, Xiaolongbao, Mapo Tofu, Dongpo Pork, and Har Gow, built from 197 layered RGBA culinary frames with beginner recipes.
               </p>
               <div class="row-meta-line">
                 <span>2.5D Canvas · 4K/QHD WebP · Bilingual EN/中文 &amp; Auto-Play</span>
@@ -754,14 +774,20 @@
               href="./solea-anklets/"
               aria-label="Open SOLÉA Fine Anklet Atelier"
             >
+              <img
+                class="thumb-poster"
+                src="./media/solea-anklets.jpg"
+                alt="SOLÉA Fine Anklet Atelier showcasing six gold, diamond, and Akoya pearl anklets"
+                width="1280"
+                height="720"
+              />
               <video
-                src="./media/solea-anklets.mp4"
-                poster="./media/solea-anklets.jpg"
-                autoplay
+                class="thumb-video"
+                data-src="./media/solea-anklets.mp4?v=3"
                 muted
                 loop
                 playsinline
-                preload="metadata"
+                preload="none"
               ></video>
             </a>
 
@@ -798,14 +824,21 @@
               href="./cat-mokugyo/"
               aria-label="Open Meowkugyo cozy 3D cat sanctuary"
             >
+              <img
+                class="thumb-poster"
+                src="./media/cat-mokugyo.jpg"
+                alt="Meowkugyo cozy 3D cat sanctuary with wooden fish and collectibles"
+                width="1280"
+                height="720"
+                loading="lazy"
+              />
               <video
-                src="./media/cat-mokugyo.mp4"
-                poster="./media/cat-mokugyo.jpg"
-                autoplay
+                class="thumb-video"
+                data-src="./media/cat-mokugyo.mp4?v=3"
                 muted
                 loop
                 playsinline
-                preload="metadata"
+                preload="none"
               ></video>
             </a>
 
@@ -842,14 +875,21 @@
               href="./glaze-cake/"
               aria-label="Open GLAZE Cake Studio 3D builder"
             >
+              <img
+                class="thumb-poster"
+                src="./media/glaze-cake.jpg"
+                alt="GLAZE Cake Studio interactive nine-layer 3D cake builder"
+                width="960"
+                height="540"
+                loading="lazy"
+              />
               <video
-                src="./media/glaze-cake.mp4"
-                poster="./media/glaze-cake.jpg"
-                autoplay
+                class="thumb-video"
+                data-src="./media/glaze-cake.mp4?v=3"
                 muted
                 loop
                 playsinline
-                preload="metadata"
+                preload="none"
               ></video>
             </a>
 
@@ -886,14 +926,21 @@
               href="./golden-line-jeep/"
               aria-label="Open The Golden Line Jeep driving expedition"
             >
+              <img
+                class="thumb-poster"
+                src="./media/golden-line-jeep.jpg?v=2"
+                alt="The Golden Line off-road Jeep driving across golden wheat fields"
+                width="960"
+                height="540"
+                loading="lazy"
+              />
               <video
-                src="./media/golden-line-jeep.mp4?v=2"
-                poster="./media/golden-line-jeep.jpg?v=2"
-                autoplay
+                class="thumb-video"
+                data-src="./media/golden-line-jeep.mp4?v=3"
                 muted
                 loop
                 playsinline
-                preload="metadata"
+                preload="none"
               ></video>
             </a>
 
@@ -930,14 +977,21 @@
               href="./ipod-classic/"
               aria-label="Open iPod Classic 3D interactive music player"
             >
+              <img
+                class="thumb-poster"
+                src="./media/ipod-classic.jpg"
+                alt="iPod Classic 3D interactive studio music player"
+                width="960"
+                height="540"
+                loading="lazy"
+              />
               <video
-                src="./media/ipod-classic.mp4"
-                poster="./media/ipod-classic.jpg"
-                autoplay
+                class="thumb-video"
+                data-src="./media/ipod-classic.mp4?v=3"
                 muted
                 loop
                 playsinline
-                preload="metadata"
+                preload="none"
               ></video>
             </a>
 
@@ -1012,26 +1066,74 @@
       window.addEventListener("scroll", onScroll, { passive: true });
       onScroll();
 
-      const videos = Array.from(document.querySelectorAll(".row-thumb video"));
+      const videos = Array.from(document.querySelectorAll(".row-thumb .thumb-video"));
       const globalSwitch = document.getElementById("global-autoplay");
       const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      if (prefersReduced) {
-        globalSwitch.setAttribute("aria-checked", "false");
-        videos.forEach((v) => v.pause());
+      function ensureVideoSrc(vid) {
+        if (!vid.src && vid.dataset.src) {
+          vid.src = vid.dataset.src;
+        }
       }
 
-      // Play video previews only while visible in viewport and switch is enabled
+      function startPreview(vid) {
+        if (!vid || prefersReduced) return;
+        ensureVideoSrc(vid);
+        const thumb = vid.closest(".row-thumb");
+        vid.play().then(() => {
+          thumb?.classList.add("is-playing");
+        }).catch(() => {});
+      }
+
+      function stopPreview(vid) {
+        if (!vid) return;
+        const thumb = vid.closest(".row-thumb");
+        vid.pause();
+        thumb?.classList.remove("is-playing");
+      }
+
+      // Default: calm static poster images; play smoothly only when hovered or focused
+      document.querySelectorAll(".project-row").forEach((row) => {
+        const vid = row.querySelector(".thumb-video");
+        if (!vid) return;
+
+        row.addEventListener("pointerenter", () => {
+          if (globalSwitch.getAttribute("aria-checked") === "false") {
+            startPreview(vid);
+          }
+        });
+        row.addEventListener("pointerleave", () => {
+          if (globalSwitch.getAttribute("aria-checked") === "false") {
+            stopPreview(vid);
+          }
+        });
+        row.addEventListener("focusin", () => {
+          if (globalSwitch.getAttribute("aria-checked") === "false") {
+            startPreview(vid);
+          }
+        });
+        row.addEventListener("focusout", (e) => {
+          if (
+            globalSwitch.getAttribute("aria-checked") === "false" &&
+            !row.contains(e.relatedTarget)
+          ) {
+            stopPreview(vid);
+          }
+        });
+      });
+
+      // Optional "Autoplay all" toggle: plays visible videos lazily when turned on
       if ("IntersectionObserver" in window) {
         const videoObserver = new IntersectionObserver(
           (entries) => {
             const autoOn = globalSwitch.getAttribute("aria-checked") === "true";
+            if (!autoOn) return;
             entries.forEach((entry) => {
               const vid = entry.target;
-              if (entry.isIntersecting && autoOn) {
-                vid.play().catch(() => {});
-              } else if (!entry.isIntersecting && !vid.paused) {
-                vid.pause();
+              if (entry.isIntersecting) {
+                startPreview(vid);
+              } else {
+                stopPreview(vid);
               }
             });
           },
@@ -1040,30 +1142,14 @@
         videos.forEach((v) => videoObserver.observe(v));
       }
 
-      // Also allow hovering a row to play its video when autoplay is paused
-      document.querySelectorAll(".project-row").forEach((row) => {
-        const vid = row.querySelector("video");
-        if (!vid) return;
-        row.addEventListener("pointerenter", () => {
-          if (globalSwitch.getAttribute("aria-checked") === "false" && !prefersReduced) {
-            vid.play().catch(() => {});
-          }
-        });
-        row.addEventListener("pointerleave", () => {
-          if (globalSwitch.getAttribute("aria-checked") === "false") {
-            vid.pause();
-          }
-        });
-      });
-
       globalSwitch.addEventListener("click", () => {
         const nextOn = globalSwitch.getAttribute("aria-checked") !== "true";
         globalSwitch.setAttribute("aria-checked", String(nextOn));
         videos.forEach((v) => {
           if (nextOn) {
-            v.play().catch(() => {});
+            startPreview(v);
           } else {
-            v.pause();
+            stopPreview(v);
           }
         });
       });
