@@ -1024,8 +1024,9 @@ export class DioramaScene {
 
         // Right Paw: Wooden Fish strike (awake or drowsy sleep knock)
         if (fishActive) {
-          this.bonkAnim = Math.min(1, this.bonkAnim + dt * 5.8);
-          const strike = Math.sin(this.bonkAnim * Math.PI);
+          this.bonkAnim = Math.min(1, this.bonkAnim + dt * 3.4);
+          const u = this.bonkAnim;
+          const strike = u < 0.34 ? Math.sin((u / 0.34) * (Math.PI / 2)) : Math.cos(((u - 0.34) / 0.66) * (Math.PI / 2));
           const catId = this.currentCatConfig?.id || 'mikan';
 
           let p = 0.08 * strike;
@@ -1081,7 +1082,7 @@ export class DioramaScene {
 
         // Left Paw: Alms Bowl strike (awake serene bell-strike or drowsy sleep chime)
         if (bowlActive) {
-          this.bowlAnim = Math.min(1, this.bowlAnim + dt * 4.6);
+          this.bowlAnim = Math.min(1, this.bowlAnim + dt * 2.8);
           const u = this.bowlAnim;
           const strike = u < 0.35 ? Math.sin((u / 0.35) * (Math.PI / 2)) : Math.cos(((u - 0.35) / 0.65) * (Math.PI / 2));
           targetPitch += 0.10 * strike;
@@ -1112,7 +1113,7 @@ export class DioramaScene {
           leftPawPivot.rotation.z = THREE.MathUtils.lerp(leftPawPivot.rotation.z, 0, dt * 8);
         }
 
-        const bodyLerp = fishActive || bowlActive ? 14 : 8;
+        const bodyLerp = fishActive || bowlActive ? 10 : 8;
         bodyPivot.rotation.x = THREE.MathUtils.lerp(bodyPivot.rotation.x, targetPitch, dt * bodyLerp);
         bodyPivot.rotation.y = THREE.MathUtils.lerp(bodyPivot.rotation.y, targetYaw, dt * bodyLerp);
         bodyPivot.rotation.z = THREE.MathUtils.lerp(bodyPivot.rotation.z, targetRoll, dt * bodyLerp);
@@ -1287,7 +1288,7 @@ export class DioramaScene {
 
     if ((this.mode === 'solo' || this.mode === 'sleep') && this.mokugyoRig) {
       if (this.fishSquash > 0.001) {
-        this.fishSquash = Math.max(0, this.fishSquash - dt * 5.2);
+        this.fishSquash = Math.max(0, this.fishSquash - dt * 3.5);
         const s = Math.sin(this.fishSquash * Math.PI);
         this.mokugyoRig.fishPivot.scale.set(1 + s * 0.16, 1 - s * 0.22, 1 + s * 0.16);
         this.mokugyoRig.bodyMat.emissiveIntensity = s * 0.38;
