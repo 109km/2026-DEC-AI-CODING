@@ -27,8 +27,20 @@ function haptic(ms = 12) {
   }
 }
 
+const MIN_FISH_KNOCK_MS = 350; // Calm max knocking speed (~2.85 knocks/s, ~1/2 of full mallet cycle)
+const MIN_SLEEP_KNOCK_MS = 480;
+const MIN_BOWL_STRIKE_MS = 560; // Calm max bowl strike speed (~1.8 strikes/s)
+let lastManualFishMs = 0;
+let lastManualBowlMs = 0;
+
 function handleBonk(clientX = null, clientY = null, { isAuto = false, velocity = 1.0 } = {}) {
   if (store.state.mode === 'band') return;
+  if (!isAuto) {
+    const now = performance.now();
+    const minGap = store.state.mode === 'sleep' ? MIN_SLEEP_KNOCK_MS : MIN_FISH_KNOCK_MS;
+    if (now - lastManualFishMs < minGap) return;
+    lastManualFishMs = now;
+  }
   if (store.state.mode === 'sleep') {
     ui.hideTapHint();
     asmr.triggerManualSoftKnock();
@@ -73,6 +85,11 @@ function handleBonk(clientX = null, clientY = null, { isAuto = false, velocity =
 
 function handleBowlStrike(clientX = null, clientY = null, { isAuto = false, velocity = 0.95 } = {}) {
   if (store.state.mode === 'band') return;
+  if (!isAuto) {
+    const now = performance.now();
+    if (now - lastManualBowlMs < MIN_BOWL_STRIKE_MS) return;
+    lastManualBowlMs = now;
+  }
   ui.hideTapHint();
   const bowl = store.getBowl();
 
