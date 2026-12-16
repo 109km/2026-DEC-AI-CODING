@@ -679,8 +679,8 @@ body {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 2px 18px 12px;
+  gap: 6px;
+  padding: 2px 16px 12px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -692,7 +692,7 @@ body {
 
 .subtab-btn {
   flex: 1 0 auto;
-  padding: 9px 13px;
+  padding: 9px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: rgba(138, 96, 62, 0.055);
