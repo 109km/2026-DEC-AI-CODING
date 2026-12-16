@@ -16,8 +16,8 @@ import {
   getSceneById,
 } from '../data/catalog.js';
 
-const STORAGE_KEY = 'meowkugyo_save_v1';
-const UNLOCK_ALL_SHOWCASE = true; // Set to false to restore normal Merit progression
+const STORAGE_KEY = 'meowkugyo_save_v2';
+const UNLOCK_ALL_SHOWCASE = false; // Normal Merit progression from the beginning
 
 function applyShowcaseUnlocks(state) {
   if (!UNLOCK_ALL_SHOWCASE) return state;
