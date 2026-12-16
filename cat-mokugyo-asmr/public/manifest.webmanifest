@@ -1,0 +1,10 @@
+{
+  "name": "Meowkugyo · 猫猫木鱼",
+  "short_name": "Meowkugyo",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6ead8",
+  "theme_color": "#f6ead8",
+  "description": "Cozy 3D cat wooden fish prayer game"
+}
