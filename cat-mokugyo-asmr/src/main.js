@@ -1,5 +1,5 @@
 import './style.css';
-import { BAND_SCALE_NOTES, BOWL_SKINS, CATS, FISH_SKINS, formatNoteLabel } from './data/catalog.js';
+import { BAND_SCALE_NOTES, BOWL_SKINS, CATS, FISH_SKINS, HOME_SCENE, formatNoteLabel } from './data/catalog.js';
 import { GameStore } from './state/store.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { AsmrSleepEngine } from './audio/asmrEngine.js';
@@ -32,6 +32,7 @@ const MIN_SLEEP_KNOCK_MS = 480;
 const MIN_BOWL_STRIKE_MS = 560; // Calm max bowl strike speed (~1.8 strikes/s)
 let lastManualFishMs = 0;
 let lastManualBowlMs = 0;
+let activePreview = null; // { type: 'cat'|'hat'|'fish'|'bowl'|'decor'|'scene', id, item, returnSheet, returnSubtab }
 
 function handleBonk(clientX = null, clientY = null, { isAuto = false, velocity = 1.0 } = {}) {
   if (store.state.mode === 'band') return;
@@ -48,7 +49,7 @@ function handleBonk(clientX = null, clientY = null, { isAuto = false, velocity =
   }
   ui.hideTapHint();
   const cat = store.getCat();
-  const fish = store.getFish();
+  const fish = activePreview?.type === 'fish' ? activePreview.item : store.getFish();
   const withSakura = store.isAtHome() && store.state.placedDecor.includes('sakura');
 
   const emitBonkFeedback = () => {
@@ -91,7 +92,7 @@ function handleBowlStrike(clientX = null, clientY = null, { isAuto = false, velo
     lastManualBowlMs = now;
   }
   ui.hideTapHint();
-  const bowl = store.getBowl();
+  const bowl = activePreview?.type === 'bowl' ? activePreview.item : store.getBowl();
 
   if (store.state.mode === 'sleep') {
     asmr.triggerManualSoftBowl();
@@ -260,10 +261,108 @@ const ui = new AppUI(store, {
       sound.playBowlScalePreview(bowl.soundProfile);
     }, 90);
   },
+  onStartPreview: (preview) => startItemPreview(preview),
+  onExitPreview: () => stopItemPreview({ reopenSheet: false }),
+  onPreviewBack: () => stopItemPreview({ reopenSheet: true }),
+  onPreviewUnlock: () => unlockPreviewedItem(),
   onSleepDimChange: (dimmed) => {
     diorama.setSleepDimmed(dimmed);
   },
 });
+
+function restoreFromStore() {
+  diorama.setSceneTheme(store.getActiveScene());
+  diorama.setAtmosphere(store.getAtmosphere());
+  diorama.setCat(store.getCat(), store.state.equippedHat);
+  diorama.setMokugyo(store.getFish());
+  diorama.setAlmsBowl(store.getBowl());
+  diorama.setPlacedDecor(store.state.placedDecor);
+}
+
+function startItemPreview(preview) {
+  if (!preview || !preview.item) return;
+  if (store.state.mode !== 'solo') {
+    store.setMode('solo');
+  }
+  restoreFromStore();
+  activePreview = preview;
+
+  const { type, item } = preview;
+  if (type === 'cat') {
+    diorama.setCat(item, store.state.equippedHat);
+    diorama.triggerPetEffect();
+    sound.playPurr();
+  } else if (type === 'hat') {
+    diorama.setHat(item.id);
+    diorama.triggerPetEffect();
+    sound.playChime([659.25, 880]);
+  } else if (type === 'fish') {
+    diorama.setMokugyo(item);
+    diorama.triggerBonk({ isDouble: false, withSakura: false });
+    sound.playScalePreview(item.soundProfile);
+  } else if (type === 'bowl') {
+    diorama.setAlmsBowl(item);
+    diorama.triggerBowlStrike({ withSakura: false });
+    sound.playBowlScalePreview(item.soundProfile);
+  } else if (type === 'decor') {
+    if (!store.isAtHome()) {
+      diorama.setSceneTheme(HOME_SCENE);
+      diorama.setAtmosphere(store.getAtmosphere());
+    }
+    const previewDecor = Array.from(new Set([...store.state.placedDecor, item.id]));
+    diorama.setPlacedDecor(previewDecor);
+    sound.playChime([587.33, 880]);
+  } else if (type === 'scene') {
+    diorama.setSceneTheme(item);
+    if (item.env) {
+      diorama.setAtmosphere({
+        id: `scene_${item.id}`,
+        emoji: item.emoji,
+        name: item.name,
+        ...item.env,
+      });
+    }
+    sound.playChime([523.25, 659.25, 783.99]);
+  }
+
+  ui.closeSheet();
+  ui.setPreviewBanner(activePreview);
+}
+
+function stopItemPreview({ reopenSheet = false } = {}) {
+  const prev = activePreview;
+  if (!prev) return;
+  activePreview = null;
+  restoreFromStore();
+  ui.setPreviewBanner(null);
+  if (reopenSheet && prev.returnSheet) {
+    if (prev.returnSubtab) ui.styleSubtab = prev.returnSubtab;
+    ui.openSheet(prev.returnSheet);
+  }
+}
+
+function unlockPreviewedItem() {
+  const prev = activePreview;
+  if (!prev) return;
+  const { type, id } = prev;
+  let res = null;
+  if (type === 'cat') res = store.unlockOrEquipCat(id);
+  else if (type === 'hat') res = store.unlockOrEquipHat(id);
+  else if (type === 'fish') res = store.unlockOrEquipFish(id);
+  else if (type === 'bowl') res = store.unlockOrEquipBowl(id);
+  else if (type === 'decor') res = store.unlockOrToggleDecor(id);
+  else if (type === 'scene') res = store.unlockOrEnterScene(id);
+
+  if (res?.ok) {
+    activePreview = null;
+    ui.setPreviewBanner(null);
+    restoreFromStore();
+    sound.playChime([587.33, 739.99, 880, 1174.66]);
+    haptic([14, 35, 18]);
+    if (type === 'fish') sound.playScalePreview(prev.item.soundProfile);
+    if (type === 'bowl') sound.playBowlScalePreview(prev.item.soundProfile);
+  }
+}
 
 const monkRhythm = new MonkRhythmSequencer({
   onStrike: ({ instrument, velocity }) => {
@@ -477,7 +576,15 @@ sequencer.setSong(store.getSelectedSong());
 // React to store updates
 let lastMode = store.state.mode;
 store.subscribe((state, event, payload) => {
+  if (activePreview && ['cat', 'hat', 'fish', 'bowl', 'decor', 'scene', 'mode'].includes(event)) {
+    activePreview = null;
+    ui.setPreviewBanner(null);
+    restoreFromStore();
+  }
   ui.renderAll(event);
+  if (activePreview && event === 'tap') {
+    ui.setPreviewBanner(activePreview);
+  }
 
   if (event === 'cat') {
     diorama.setCat(store.getCat(), state.equippedHat);

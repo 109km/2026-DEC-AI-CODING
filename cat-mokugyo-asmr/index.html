@@ -234,6 +234,29 @@
         </div>
       </footer>
 
+      <!-- Live 3D Try-On / Preview Controls (shown while previewing an unowned cat, prop, or scene) -->
+      <footer class="preview-dock-wrap hidden" id="preview-dock-wrap">
+        <div class="preview-badge-pill">
+          <span class="preview-eye">👁️</span>
+          <span id="preview-title">Previewing</span>
+          <span class="preview-hint-sep">·</span>
+          <span id="preview-hint" class="preview-hint-text">Drag to inspect</span>
+        </div>
+        <div class="preview-bar">
+          <button class="quick-pill preview-back-btn" id="btn-preview-back" type="button">
+            <span>←</span>
+            <span data-i18n="previewBack">Back</span>
+          </button>
+          <button class="quick-pill preview-unlock-btn hidden" id="btn-preview-unlock" type="button">
+            <span id="preview-unlock-label">Unlock</span>
+          </button>
+          <button class="quick-pill preview-exit-btn" id="btn-preview-exit" type="button">
+            <span>✕</span>
+            <span data-i18n="previewExit">Exit Preview</span>
+          </button>
+        </div>
+      </footer>
+
       <!-- OLED-Friendly Bedside Dimmer Veil (keeps audio running all night in a dark bedroom) -->
       <div class="sleep-dim-veil hidden" id="sleep-dim-veil" role="button" tabindex="0" aria-label="Brighten screen">
         <div class="sleep-dim-content">

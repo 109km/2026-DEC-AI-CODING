@@ -38,6 +38,7 @@ export class AppUI {
     this.comboHideTimer = null;
     this.padTimers = new Map();
     this.sleepDimmed = false;
+    this.activePreview = null;
     this._sleepReadout = { clockText: '23:00', timerText: '', dreamMerit: 0 };
 
     this.el = {
@@ -118,6 +119,14 @@ export class AppUI {
       sleepDimClock: document.getElementById('sleep-dim-clock'),
       sleepDimMeta: document.getElementById('sleep-dim-meta'),
       sleepDimTimer: document.getElementById('sleep-dim-timer'),
+      // Live 3D Preview controls
+      previewDockWrap: document.getElementById('preview-dock-wrap'),
+      previewTitle: document.getElementById('preview-title'),
+      previewHint: document.getElementById('preview-hint'),
+      btnPreviewBack: document.getElementById('btn-preview-back'),
+      btnPreviewUnlock: document.getElementById('btn-preview-unlock'),
+      previewUnlockLabel: document.getElementById('preview-unlock-label'),
+      btnPreviewExit: document.getElementById('btn-preview-exit'),
       // Drawer & Modals
       sheetBackdrop: document.getElementById('sheet-backdrop'),
       bottomSheet: document.getElementById('bottom-sheet'),
@@ -188,6 +197,17 @@ export class AppUI {
     });
     this.el.sleepDimVeil?.addEventListener('click', () => {
       this.setSleepDimmed(false);
+    });
+
+    // Live 3D Preview Bar controls
+    this.el.btnPreviewBack?.addEventListener('click', () => {
+      this.cb.onPreviewBack?.();
+    });
+    this.el.btnPreviewExit?.addEventListener('click', () => {
+      this.cb.onExitPreview?.();
+    });
+    this.el.btnPreviewUnlock?.addEventListener('click', () => {
+      this.cb.onPreviewUnlock?.();
     });
     this.el.sleepDimVeil?.addEventListener('keydown', (e) => {
       if (e.code === 'Space' || e.code === 'Enter') {
@@ -484,12 +504,17 @@ export class AppUI {
           : this.t('tapHint');
     }
 
-    // Solo vs Band vs Sleep Dock visibility
+    // Solo vs Band vs Sleep vs Preview Dock visibility
     this.el.app.classList.toggle('is-band', isBand);
     this.el.app.classList.toggle('is-sleep', isSleep);
-    this.el.soloDockWrap.classList.toggle('hidden', isBand || isSleep);
+    const inPreview = !isBand && !isSleep && Boolean(this.activePreview);
+    this.el.soloDockWrap.classList.toggle('hidden', isBand || isSleep || inPreview);
     this.el.bandDockWrap.classList.toggle('hidden', !isBand);
     this.el.sleepDockWrap?.classList.toggle('hidden', !isSleep);
+    this.el.previewDockWrap?.classList.toggle('hidden', !inPreview);
+    if (inPreview) {
+      this._refreshPreviewBanner();
+    }
     if (!isSleep && this.sleepDimmed) {
       this.setSleepDimmed(false);
     }
@@ -931,6 +956,42 @@ export class AppUI {
     this.el.sheetBody.appendChild(wrap);
   }
 
+  setPreviewBanner(preview) {
+    this.activePreview = preview || null;
+    const isSolo = this.store.state.mode === 'solo';
+    const show = isSolo && Boolean(this.activePreview);
+    this.el.soloDockWrap?.classList.toggle('hidden', !isSolo || show);
+    this.el.previewDockWrap?.classList.toggle('hidden', !show);
+    if (show) {
+      this._refreshPreviewBanner();
+    }
+  }
+
+  _refreshPreviewBanner() {
+    const p = this.activePreview;
+    if (!p || !p.item) return;
+    const s = this.store.state;
+    const lang = s.lang;
+    const item = p.item;
+
+    if (this.el.previewTitle) {
+      this.el.previewTitle.textContent = `${this.t('previewing')} · ${item.emoji || ''} ${item.name[lang]}`;
+    }
+    if (this.el.previewHint) {
+      const isSoundItem = p.type === 'fish' || p.type === 'bowl';
+      this.el.previewHint.textContent = isSoundItem ? this.t('previewSoundHint') : this.t('previewLookHint');
+    }
+
+    const sceneOk = p.type === 'cat' || p.type === 'scene' || !item.sceneId || this.store.isSceneUnlocked(item.sceneId);
+    const canUnlockNow = sceneOk && s.merit >= (item.cost || 0);
+    if (this.el.btnPreviewUnlock) {
+      this.el.btnPreviewUnlock.classList.toggle('hidden', !canUnlockNow);
+      if (canUnlockNow && this.el.previewUnlockLabel) {
+        this.el.previewUnlockLabel.textContent = `✨ ${this.t('unlock')} · 🪷 ${item.cost}`;
+      }
+    }
+  }
+
   renderWorldSheet() {
     const s = this.store.state;
     const lang = s.lang;
@@ -1041,7 +1102,27 @@ export class AppUI {
         }
       });
 
-      head.appendChild(actionBtn);
+      const headActions = document.createElement('div');
+      headActions.className = 'scene-actions-group';
+
+      if (!isUnlocked) {
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'scene-preview-btn';
+        previewBtn.textContent = `👁️ ${this.t('preview')}`;
+        previewBtn.addEventListener('click', () => {
+          this.cb.onStartPreview?.({
+            type: 'scene',
+            id: scene.id,
+            item: scene,
+            returnSheet: 'world',
+          });
+        });
+        headActions.appendChild(previewBtn);
+      }
+
+      headActions.appendChild(actionBtn);
+      head.appendChild(headActions);
       card.appendChild(head);
 
       // Scene-Gated Cultural Properties right inside each scene card!
@@ -1090,7 +1171,7 @@ export class AppUI {
 
           let tagHtml = '';
           if (!isUnlocked) {
-            tagHtml = `<span class="scene-prop-tag">🔒</span>`;
+            tagHtml = `<span class="scene-prop-tag">👁️ ${this.t('preview')}</span>`;
           } else if (isEquipped) {
             tagHtml = `<span class="scene-prop-tag ok">✓</span>`;
           } else if (isOwned) {
@@ -1098,7 +1179,7 @@ export class AppUI {
           } else if (affordable) {
             tagHtml = `<span class="scene-prop-tag buy">🪷 ${item.cost}</span>`;
           } else {
-            tagHtml = `<span class="scene-prop-tag">🪷 ${item.cost}</span>`;
+            tagHtml = `<span class="scene-prop-tag">👁️ 🪷 ${item.cost}</span>`;
           }
 
           chip.innerHTML = `
@@ -1109,28 +1190,35 @@ export class AppUI {
             ${tagHtml}
           `;
 
-          if (isUnlocked) {
-            chip.addEventListener('click', () => {
-              let res;
-              if (type === 'hat') res = this.store.unlockOrEquipHat(item.id);
-              else if (type === 'decor') res = this.store.unlockOrToggleDecor(item.id);
-              else if (type === 'bowl') res = this.store.unlockOrEquipBowl(item.id);
-              else res = this.store.unlockOrEquipFish(item.id);
-              if (res?.ok) {
-                this.cb.onUnlockOrEquip?.(res.action);
-                if (type === 'fish') this.cb.onPreviewFish?.(item.id);
-                if (type === 'bowl') this.cb.onPreviewBowl?.(item.id);
-                if (type === 'decor' && !this.store.isAtHome()) {
-                  this.spawnFloatingText(
-                    this.t('homeDecorSaved'),
-                    window.innerWidth * 0.5,
-                    window.innerHeight * 0.34,
-                    'is-double'
-                  );
-                }
+          chip.addEventListener('click', () => {
+            if (!isUnlocked || (!isOwned && !affordable)) {
+              this.cb.onStartPreview?.({
+                type,
+                id: item.id,
+                item,
+                returnSheet: 'world',
+              });
+              return;
+            }
+            let res;
+            if (type === 'hat') res = this.store.unlockOrEquipHat(item.id);
+            else if (type === 'decor') res = this.store.unlockOrToggleDecor(item.id);
+            else if (type === 'bowl') res = this.store.unlockOrEquipBowl(item.id);
+            else res = this.store.unlockOrEquipFish(item.id);
+            if (res?.ok) {
+              this.cb.onUnlockOrEquip?.(res.action);
+              if (type === 'fish') this.cb.onPreviewFish?.(item.id);
+              if (type === 'bowl') this.cb.onPreviewBowl?.(item.id);
+              if (type === 'decor' && !this.store.isAtHome()) {
+                this.spawnFloatingText(
+                  this.t('homeDecorSaved'),
+                  window.innerWidth * 0.5,
+                  window.innerHeight * 0.34,
+                  'is-double'
+                );
               }
-            });
-          }
+            }
+          });
           chips.appendChild(chip);
         });
 
@@ -1188,7 +1276,27 @@ export class AppUI {
         const res = this.store.unlockOrEquipCat(cat.id);
         if (res.ok) this.cb.onUnlockOrEquip?.(res.action);
       });
-      card.appendChild(btn);
+      if (!unlocked) {
+        const actions = document.createElement('div');
+        actions.className = 'card-actions-row';
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'card-preview-btn';
+        previewBtn.textContent = `👁️ ${this.t('preview')}`;
+        previewBtn.addEventListener('click', () => {
+          this.cb.onStartPreview?.({
+            type: 'cat',
+            id: cat.id,
+            item: cat,
+            returnSheet: 'cats',
+          });
+        });
+        actions.appendChild(previewBtn);
+        actions.appendChild(btn);
+        card.appendChild(actions);
+      } else {
+        card.appendChild(btn);
+      }
       grid.appendChild(card);
     });
     this.el.sheetBody.appendChild(grid);
@@ -1275,26 +1383,44 @@ export class AppUI {
     const lang = s.lang;
 
     if (this.styleSubtab === 'hats') {
-      this.renderUnlockGrid(HATS, s.unlockedHats, s.equippedHat, (id) => {
-        const res = this.store.unlockOrEquipHat(id);
-        if (res.ok) this.cb.onUnlockOrEquip?.(res.action);
-      });
+      this.renderUnlockGrid(
+        HATS,
+        s.unlockedHats,
+        s.equippedHat,
+        (id) => {
+          const res = this.store.unlockOrEquipHat(id);
+          if (res.ok) this.cb.onUnlockOrEquip?.(res.action);
+        },
+        'hat'
+      );
     } else if (this.styleSubtab === 'fish') {
-      this.renderUnlockGrid(FISH_SKINS, s.unlockedFish, s.equippedFish, (id) => {
-        const res = this.store.unlockOrEquipFish(id);
-        if (res.ok) {
-          this.cb.onUnlockOrEquip?.(res.action);
-          this.cb.onPreviewFish?.(id);
-        }
-      });
+      this.renderUnlockGrid(
+        FISH_SKINS,
+        s.unlockedFish,
+        s.equippedFish,
+        (id) => {
+          const res = this.store.unlockOrEquipFish(id);
+          if (res.ok) {
+            this.cb.onUnlockOrEquip?.(res.action);
+            this.cb.onPreviewFish?.(id);
+          }
+        },
+        'fish'
+      );
     } else if (this.styleSubtab === 'bowls') {
-      this.renderUnlockGrid(BOWL_SKINS, s.unlockedBowls, s.equippedBowl, (id) => {
-        const res = this.store.unlockOrEquipBowl(id);
-        if (res.ok) {
-          this.cb.onUnlockOrEquip?.(res.action);
-          this.cb.onPreviewBowl?.(id);
-        }
-      });
+      this.renderUnlockGrid(
+        BOWL_SKINS,
+        s.unlockedBowls,
+        s.equippedBowl,
+        (id) => {
+          const res = this.store.unlockOrEquipBowl(id);
+          if (res.ok) {
+            this.cb.onUnlockOrEquip?.(res.action);
+            this.cb.onPreviewBowl?.(id);
+          }
+        },
+        'bowl'
+      );
     } else if (this.styleSubtab === 'decor') {
       if (!this.store.isAtHome()) {
         const notice = document.createElement('div');
@@ -1367,7 +1493,28 @@ export class AppUI {
           btn.className = 'card-action-btn locked';
           btn.textContent = `🔒 🪷 ${item.cost}`;
         }
-        card.appendChild(btn);
+        if (!unlocked) {
+          const actions = document.createElement('div');
+          actions.className = 'card-actions-row';
+          const previewBtn = document.createElement('button');
+          previewBtn.type = 'button';
+          previewBtn.className = 'card-preview-btn';
+          previewBtn.textContent = `👁️ ${this.t('preview')}`;
+          previewBtn.addEventListener('click', () => {
+            this.cb.onStartPreview?.({
+              type: 'decor',
+              id: item.id,
+              item,
+              returnSheet: 'style',
+              returnSubtab: 'decor',
+            });
+          });
+          actions.appendChild(previewBtn);
+          actions.appendChild(btn);
+          card.appendChild(actions);
+        } else {
+          card.appendChild(btn);
+        }
         grid.appendChild(card);
       });
       this.el.sheetBody.appendChild(grid);
@@ -1391,7 +1538,28 @@ export class AppUI {
         btn.className = `card-action-btn ${active ? 'equipped' : 'equip'}`;
         btn.textContent = active ? `✓ ${this.t('active')}` : this.t('use');
         btn.addEventListener('click', () => this.store.setAtmosphere(atmo.id));
-        card.appendChild(btn);
+        if (!unlocked) {
+          const actions = document.createElement('div');
+          actions.className = 'card-actions-row';
+          const previewBtn = document.createElement('button');
+          previewBtn.type = 'button';
+          previewBtn.className = 'card-preview-btn';
+          previewBtn.textContent = `👁️ ${this.t('preview')}`;
+          previewBtn.addEventListener('click', () => {
+            this.cb.onStartPreview?.({
+              type: 'decor',
+              id: item.id,
+              item,
+              returnSheet: 'style',
+              returnSubtab: 'decor',
+            });
+          });
+          actions.appendChild(previewBtn);
+          actions.appendChild(btn);
+          card.appendChild(actions);
+        } else {
+          card.appendChild(btn);
+        }
         grid.appendChild(card);
       });
       this.el.sheetBody.appendChild(grid);
@@ -1431,7 +1599,7 @@ export class AppUI {
     this.el.sheetBody.appendChild(grid);
   }
 
-  renderUnlockGrid(list, unlockedIds, equippedId, onClickItem) {
+  renderUnlockGrid(list, unlockedIds, equippedId, onClickItem, itemType = null) {
     const s = this.store.state;
     const lang = s.lang;
     const grid = document.createElement('div');
@@ -1483,7 +1651,28 @@ export class AppUI {
         btn.textContent = `🔒 🪷 ${item.cost}`;
       }
 
-      card.appendChild(btn);
+      if (!unlocked && itemType) {
+        const actions = document.createElement('div');
+        actions.className = 'card-actions-row';
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'card-preview-btn';
+        previewBtn.textContent = `👁️ ${this.t('preview')}`;
+        previewBtn.addEventListener('click', () => {
+          this.cb.onStartPreview?.({
+            type: itemType,
+            id: item.id,
+            item,
+            returnSheet: 'style',
+            returnSubtab: this.styleSubtab,
+          });
+        });
+        actions.appendChild(previewBtn);
+        actions.appendChild(btn);
+        card.appendChild(actions);
+      } else {
+        card.appendChild(btn);
+      }
       grid.appendChild(card);
     });
 
