@@ -2216,3 +2216,152 @@ body {
   font-size: 0.74rem;
   color: rgba(200, 192, 232, 0.36);
 }
+
+/* ======================== SIMPLE ZEN MOBILE UI (< 760px) ======================== */
+@media (max-width: 759px) {
+  .top-hud {
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 6px;
+    gap: 8px;
+  }
+
+  /* Compact single-line Merit pill (tap to edit Wish text) */
+  .merit-pill {
+    height: 36px;
+    padding: 0 12px 0 9px;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .merit-icon {
+    font-size: 1rem;
+  }
+
+  .merit-label {
+    display: none;
+  }
+
+  .merit-value {
+    font-size: 0.94rem;
+  }
+
+  /* Hide duplicate Fortune meter & Rain icon in top bar on mobile */
+  .fortune-meter-btn,
+  #btn-rain {
+    display: none !important;
+  }
+
+  .top-actions {
+    padding: 2px;
+  }
+
+  .icon-pill {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 9px;
+    font-size: 0.76rem;
+  }
+
+  /* Keep upper sky & cat clear: hide extra location/wish chips (keep Home shortcut & Combo) */
+  .wish-strip {
+    top: calc(env(safe-area-inset-top, 0px) + 54px);
+    padding: 0 14px;
+  }
+
+  .location-chip,
+  .wish-chip {
+    display: none !important;
+  }
+
+  .tap-hint {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
+    font-size: 0.7rem;
+    padding: 5px 12px;
+  }
+
+  /* Bottom Controls: 2 clean calm pills + 1 sleek 4-tab dock (zero wrapping!) */
+  .bottom-dock-wrap {
+    gap: 8px;
+    padding: 6px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+
+  .quick-bar {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  /* Hide redundant quick pills on mobile (tap 3D bowl directly, rub cat to pet, pick Sky in Style) */
+  #btn-bowl,
+  #btn-pet,
+  #btn-weather {
+    display: none !important;
+  }
+
+  .quick-pill {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 0.8rem;
+  }
+
+  .main-dock {
+    max-width: 360px;
+    padding: 5px;
+    gap: 4px;
+    border-radius: 22px;
+  }
+
+  .dock-btn {
+    padding: 6px 2px 5px;
+    gap: 2px;
+    border-radius: 17px;
+  }
+
+  .dock-emoji {
+    font-size: 1.18rem;
+  }
+
+  .dock-label {
+    font-size: 0.68rem;
+  }
+
+  /* Hide noisy counter pills on mobile dock */
+  .dock-count {
+    display: none !important;
+  }
+
+  .dock-btn.is-fortune-ready {
+    background: linear-gradient(135deg, rgba(255, 240, 200, 0.7), rgba(250, 218, 152, 0.55));
+    border-color: rgba(216, 151, 52, 0.45);
+  }
+
+  /* Sleep / ASMR Mode on Mobile: single clean 4-button bedside bar */
+  .sleep-dock-wrap {
+    padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    gap: 6px;
+  }
+
+  .sleep-status-pill {
+    display: none !important;
+  }
+
+  #btn-sleep-fish-toggle {
+    display: none !important;
+  }
+
+  .sleep-bar {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 360px;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .sleep-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 8px;
+    font-size: 0.74rem;
+    gap: 4px;
+    white-space: nowrap;
+  }
+}

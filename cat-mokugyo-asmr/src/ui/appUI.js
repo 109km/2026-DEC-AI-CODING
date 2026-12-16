@@ -274,8 +274,11 @@ export class AppUI {
     this.el.sheetClose.addEventListener('click', () => this.closeSheet());
     this.el.sheetBackdrop.addEventListener('click', () => this.closeSheet());
 
-    // Wish customizer modal
+    // Wish customizer modal (also accessible by tapping Merit pill on mobile!)
     this.el.btnWish.addEventListener('click', () => this.openWishModal());
+    this.el.meritPill?.addEventListener('click', () => {
+      if (this.store.state.mode === 'solo') this.openWishModal();
+    });
     this.el.wishModalClose.addEventListener('click', () => this.closeWishModal());
     this.el.wishModalBackdrop.addEventListener('click', (e) => {
       if (e.target === this.el.wishModalBackdrop) this.closeWishModal();
@@ -452,6 +455,9 @@ export class AppUI {
     this.el.fortuneRingFill.style.strokeDashoffset = `${offset}`;
     const ready = this.store.canDrawFortune();
     this.el.fortuneMeterBtn.classList.toggle('ready', ready);
+    this.el.dockBtns
+      .find((b) => b.dataset.sheet === 'fortunes')
+      ?.classList.toggle('is-fortune-ready', ready);
     this.el.fortuneMeterTitle.textContent = ready ? this.t('drawFortune') : this.t('fortune');
     this.el.fortuneMeterSub.textContent = `${s.fortuneCharge} / ${FORTUNE_GOAL}`;
 
