@@ -27,20 +27,20 @@ export class DioramaScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.92;
     container.appendChild(this.renderer.domElement);
 
     // Lightweight procedural studio environment map so gold, chrome, lacquered piano & rippling water gleam!
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRenderTarget.texture;
-    this.scene.environmentIntensity = 0.52;
+    this.scene.environmentIntensity = 0.34;
     pmrem.dispose();
 
-    this.hemiLight = new THREE.HemisphereLight(0xfff4e6, 0xc9a88c, 0.95);
+    this.hemiLight = new THREE.HemisphereLight(0xf6ead9, 0xb89578, 0.74);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xffd6a5, 1.5);
+    this.keyLight = new THREE.DirectionalLight(0xffd6a5, 1.15);
     this.keyLight.position.set(3.4, 5.8, 4.2);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -241,12 +241,12 @@ export class DioramaScene {
         this.stickState = 'puttingDown';
         this.stickPhaseTime = 0;
       }
-      this.renderer.toneMappingExposure = 0.88;
+      this.renderer.toneMappingExposure = 0.78;
       this.shrine.fireflyGroup.visible = true;
     } else if (prevMode === 'sleep') {
       this.sleepDimmed = false;
       this.sleepBonkAnim = 1;
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMappingExposure = 0.92;
       if (this.isSleeping || this.stickState === 'aside' || this.stickState === 'puttingDown') {
         this.startWakeCatch(null);
       }
@@ -577,19 +577,20 @@ export class DioramaScene {
   }
 
   setAtmosphere(atmo) {
+    const indoorMul = this.isHomeScene && !atmo.isDark ? 0.90 : 1.0;
     this.hemiLight.color.setHex(atmo.ambientColor);
-    this.hemiLight.intensity = atmo.ambientIntensity;
+    this.hemiLight.intensity = atmo.ambientIntensity * indoorMul;
     this.keyLight.color.setHex(atmo.keyColor);
-    this.keyLight.intensity = atmo.keyIntensity;
+    this.keyLight.intensity = atmo.keyIntensity * indoorMul;
     this.rimLight.color.setHex(atmo.rimColor);
-    this.rimLight.intensity = atmo.rimIntensity;
+    this.rimLight.intensity = atmo.rimIntensity * indoorMul;
 
     this.shrine.lanternMat.emissiveIntensity = atmo.lanternGlow;
     this.shrine.lanternLights.forEach((l) => (l.intensity = atmo.lanternGlow * 1.45));
     this.shrine.paperMat.emissiveIntensity = atmo.isDark ? 0.35 : 0.14;
     this.shrine.rainGroup.visible = !!atmo.rain;
     this.shrine.fireflyGroup.visible = !!atmo.fireflies || this.mode === 'sleep';
-    this.scene.environmentIntensity = atmo.isDark ? 0.34 : 0.58;
+    this.scene.environmentIntensity = atmo.isDark ? 0.24 : this.isHomeScene ? 0.30 : 0.38;
 
     // Soft atmospheric perspective fog on outside worlds blends distant mountains & horizon seamlessly into the sky
     if (!this.isHomeScene && atmo.bgBottom) {

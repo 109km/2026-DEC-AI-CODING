@@ -2275,12 +2275,12 @@ function getCozyRugTexture() {
   c.height = S;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#f6ebd6';
+  ctx.fillStyle = '#e5d5bc';
   ctx.fillRect(0, 0, S, S);
 
   // Subtle woven concentric texture
   for (let r = 24; r < 245; r += 16) {
-    ctx.strokeStyle = r % 32 === 0 ? 'rgba(186, 154, 112, 0.22)' : 'rgba(255, 252, 244, 0.35)';
+    ctx.strokeStyle = r % 32 === 0 ? 'rgba(166, 134, 96, 0.24)' : 'rgba(246, 236, 218, 0.28)';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(256, 256, r, 0, Math.PI * 2);
@@ -2321,11 +2321,11 @@ export function buildHomeRoom() {
     roughness: 0.72,
     metalness: 0.02,
   });
-  const wallMat = makeMat(0xfff4e2, { roughness: 0.88 });
-  const wainscotMat = makeMat(0xdfbf97, { roughness: 0.74 });
+  const wallMat = makeMat(0xe8d9c4, { roughness: 0.90 });
+  const wainscotMat = makeMat(0xd3b289, { roughness: 0.76 });
   const oakMat = makeMat(0x9a643b, { roughness: 0.62 });
   const darkOakMat = makeMat(0x6e4427, { roughness: 0.68 });
-  const curtainMat = makeMat(0xf5d6b8, { roughness: 0.86 });
+  const curtainMat = makeMat(0xe3c3a2, { roughness: 0.88 });
   const sageMat = makeMat(0x749e78, { roughness: 0.78 });
 
   // 1. Hardwood Floor Slab + Cozy Architectural Base
