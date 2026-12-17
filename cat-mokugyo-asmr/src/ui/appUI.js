@@ -32,7 +32,7 @@ export class AppUI {
     this.activeSheet = null; // 'world' | 'cats' | 'band' | 'style' | 'fortunes' | 'songbook' | 'sleep_mixer' | null
     const initCountry = this.store.getActiveScene().countryId;
     this.selectedCountryId = initCountry === 'home' ? 'japan' : (initCountry || 'japan');
-    this.styleSubtab = 'hats'; // 'hats' | 'fish' | 'decor' | 'mood'
+    this.styleSubtab = 'fish'; // 'fish' | 'bowls'
     this.hasTappedOnce = false;
     this.comboHideTimer = null;
     this.padTimers = new Map();
@@ -534,7 +534,6 @@ export class AppUI {
     this.el.dockBandBtn.classList.toggle('band-ready', bandUnlocked);
 
     const canBuyStyle =
-      this.store.hasAffordableIn(HATS, s.unlockedHats) ||
       this.store.hasAffordableIn(FISH_SKINS, s.unlockedFish) ||
       this.store.hasAffordableIn(BOWL_SKINS, s.unlockedBowls);
     this.el.dotStyle.classList.toggle('hidden', !canBuyStyle);
@@ -699,14 +698,14 @@ export class AppUI {
 
     // Subtabs
     if (this.activeSheet === 'style') {
-      if (this.styleSubtab === 'decor') this.styleSubtab = 'hats';
+      if (this.styleSubtab !== 'fish' && this.styleSubtab !== 'bowls') {
+        this.styleSubtab = 'fish';
+      }
       this.el.sheetSubtabs.classList.remove('hidden');
       this.el.sheetSubtabs.innerHTML = '';
       [
-        { id: 'hats', label: `🎩 ${this.t('subHats')}` },
         { id: 'fish', label: `🪵 ${this.t('subFish')}` },
         { id: 'bowls', label: `🔔 ${this.t('subBowls')}` },
-        { id: 'mood', label: `🌅 ${this.t('subMood')}` },
       ].forEach((tab) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1103,9 +1102,8 @@ export class AppUI {
       head.appendChild(headActions);
       card.appendChild(head);
 
-      // Scene-Associated Hats, Wooden Fish & Alms Bowls (decorations hidden!)
+      // Scene-Associated Wooden Fish & Alms Bowls only
       const allProps = [
-        ...catalog.hats.map((item) => ({ type: 'hat', item })),
         ...catalog.fish.map((item) => ({ type: 'fish', item })),
         ...(catalog.bowls || []).map((item) => ({ type: 'bowl', item })),
       ];
