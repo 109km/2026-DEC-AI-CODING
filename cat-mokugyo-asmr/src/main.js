@@ -265,6 +265,7 @@ const ui = new AppUI(store, {
   onExitPreview: () => stopItemPreview({ reopenSheet: false }),
   onPreviewBack: () => stopItemPreview({ reopenSheet: true }),
   onPreviewUnlock: () => unlockPreviewedItem(),
+  getCatPortrait: (cat) => diorama.getCatPortraitUrl(cat),
   onSleepDimChange: (dimmed) => {
     diorama.setSleepDimmed(dimmed);
   },

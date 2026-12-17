@@ -66,6 +66,7 @@ export class DioramaScene {
     this.worldGroup.add(this.shrine.root);
 
     this.catRig = null;
+    this.catPortraitCache = new Map();
     this.mokugyoRig = null;
     this.bowlRig = null;
     this.currentCatConfig = null;
@@ -161,6 +162,137 @@ export class DioramaScene {
     this.stickPhaseTime = 0;
     this.stickRestBlend = this.mode === 'sleep' && !this.sleepFishActive ? 1 : 0;
     this.pendingBonkOpts = null;
+  }
+
+  // Render a crisp studio-lit 3D headshot of each cat's actual face (cached once per cat, 0 KB bundle cost!)
+  getCatPortraitUrl(catConfig) {
+    if (!catConfig?.id || !this.renderer) return null;
+    if (this.catPortraitCache.has(catConfig.id)) {
+      return this.catPortraitCache.get(catConfig.id);
+    }
+
+    const S = 256;
+    if (!this._portraitRT) {
+      this._portraitRT = new THREE.WebGLRenderTarget(S, S, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type: THREE.UnsignedByteType,
+      });
+      this._portraitScene = new THREE.Scene();
+      if (this.envRenderTarget) {
+        this._portraitScene.environment = this.envRenderTarget.texture;
+        this._portraitScene.environmentIntensity = 0.28;
+      }
+      this._portraitScene.add(new THREE.HemisphereLight(0xfef3e4, 0xc9a88c, 0.95));
+      const pKey = new THREE.DirectionalLight(0xffebd2, 1.18);
+      pKey.position.set(1.6, 2.2, 3.4);
+      this._portraitScene.add(pKey);
+      const pRim = new THREE.DirectionalLight(0xfff1dc, 0.42);
+      pRim.position.set(-2.0, 1.5, -2.0);
+      this._portraitScene.add(pRim);
+      this._portraitCam = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
+    }
+
+    const rig = createCatRig(catConfig, 'none');
+    if (rig.malletGroup) rig.malletGroup.visible = false;
+    if (rig.bowlMalletGroup) rig.bowlMalletGroup.visible = false;
+    rig.root.rotation.y = 0.12;
+    this._portraitScene.add(rig.root);
+    rig.root.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(rig.headPivot);
+    if (catConfig.id === 'mainecoon') {
+      // Include Maine Coon's iconic fluffy white lion mane around its face
+      box.min.y -= 0.08;
+      box.min.x -= 0.09;
+      box.max.x += 0.09;
+    }
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+
+    const maxSpan = Math.max(size.x, size.y) * 0.47;
+    const fovRad = THREE.MathUtils.degToRad(this._portraitCam.fov * 0.5);
+    const dist = maxSpan / Math.tan(fovRad) + size.z * 0.36;
+    const targetY = center.y - size.y * 0.01;
+    this._portraitCam.position.set(center.x, targetY + size.y * 0.03, center.z + dist);
+    this._portraitCam.lookAt(center.x, targetY, center.z);
+    this._portraitCam.updateMatrixWorld(true);
+
+    const prevTarget = this.renderer.getRenderTarget();
+    const prevClearColor = new THREE.Color();
+    this.renderer.getClearColor(prevClearColor);
+    const prevClearAlpha = this.renderer.getClearAlpha();
+
+    this.renderer.setRenderTarget(this._portraitRT);
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.clear(true, true, true);
+    this.renderer.render(this._portraitScene, this._portraitCam);
+
+    const pixels = new Uint8Array(S * S * 4);
+    this.renderer.readRenderTargetPixels(this._portraitRT, 0, 0, S, S, pixels);
+
+    this.renderer.setRenderTarget(prevTarget);
+    this.renderer.setClearColor(prevClearColor, prevClearAlpha);
+
+    this._portraitScene.remove(rig.root);
+    rig.root.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => m.dispose());
+      }
+    });
+
+    // Convert linear render-target pixels -> ACES Filmic sRGB + flip Y + 2x SSAA downscale to 128x128
+    const rawCanvas = document.createElement('canvas');
+    rawCanvas.width = S;
+    rawCanvas.height = S;
+    const rctx = rawCanvas.getContext('2d');
+    const imgData = rctx.createImageData(S, S);
+    const dst = imgData.data;
+    const aces = (v) => {
+      const x = v * 0.94;
+      const y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      const clamped = Math.max(0, Math.min(1, y));
+      return clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+    };
+
+    for (let y = 0; y < S; y++) {
+      const srcRow = (S - 1 - y) * S * 4;
+      const dstRow = y * S * 4;
+      for (let x = 0; x < S; x++) {
+        const si = srcRow + x * 4;
+        const di = dstRow + x * 4;
+        const a = pixels[si + 3];
+        if (a === 0) {
+          dst[di] = 0;
+          dst[di + 1] = 0;
+          dst[di + 2] = 0;
+          dst[di + 3] = 0;
+        } else {
+          dst[di] = Math.round(aces(pixels[si] / 255) * 255);
+          dst[di + 1] = Math.round(aces(pixels[si + 1] / 255) * 255);
+          dst[di + 2] = Math.round(aces(pixels[si + 2] / 255) * 255);
+          dst[di + 3] = a;
+        }
+      }
+    }
+    rctx.putImageData(imgData, 0, 0);
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = 128;
+    outCanvas.height = 128;
+    const octx = outCanvas.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(rawCanvas, 0, 0, 128, 128);
+
+    const url = outCanvas.toDataURL('image/png');
+    this.catPortraitCache.set(catConfig.id, url);
+    return url;
   }
 
   setHat(hatId) {

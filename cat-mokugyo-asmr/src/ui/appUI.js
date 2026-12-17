@@ -1328,12 +1328,17 @@ export class AppUI {
       const equipped = s.equippedCat === cat.id;
       const canAfford = s.merit >= cat.cost;
 
+      const portraitUrl = this.cb.getCatPortrait?.(cat);
+      const avatarHtml = portraitUrl
+        ? `<div class="item-avatar cat-portrait-avatar" style="background:${cat.swatch}2b;border-color:${cat.swatch}88"><img class="cat-face-thumb" src="${portraitUrl}" alt="${cat.name[lang]}" /></div>`
+        : `<div class="item-avatar" style="background:${cat.swatch}33;border-color:${cat.swatch}">${cat.emoji}</div>`;
+
       const card = document.createElement('div');
       card.className = `item-card ${equipped ? 'selected' : ''}`;
       card.innerHTML = `
         <div>
           <div class="item-top">
-            <div class="item-avatar" style="background:${cat.swatch}33;border-color:${cat.swatch}">${cat.emoji}</div>
+            ${avatarHtml}
             <div class="item-meta">
               <div class="item-name">${cat.name[lang]}</div>
               <div class="item-sub">${cat.title[lang]}</div>
