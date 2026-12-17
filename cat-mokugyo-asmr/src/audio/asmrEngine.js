@@ -371,15 +371,15 @@ export const SCENE_ASMR_PROFILES = {
   usa_diner: {
     emoji: '🪩',
     name: { en: 'Route 66 Neon Diner', zh: '66号公路霓虹' },
-    desc: { en: 'Lo-fi diner Rhodes piano, vintage vinyl crackle, coffee cups & distant thunder', zh: '复古电钢和弦、黑胶噼啪、咖啡杯轻碰与远方闷雷' },
+    desc: { en: 'Passing Route 66 cars, vintage vinyl crackle, coffee cups & distant thunder', zh: '66号公路夜车、黑胶噼啪、咖啡杯轻碰与远方闷雷' },
     layers: [
       {
-        id: 'diner_rhodes',
-        emoji: '🎹',
-        name: { en: 'Late-Night Lo-Fi Rhodes', zh: '深夜复古电钢' },
-        desc: { en: 'Warm dusty jazz seventh chords drifting from the jukebox', zh: '复古点唱机流淌出的慵懒爵士电钢慢和弦' },
-        defaultVol: 0.66,
-        synth: { kind: 'rhodes', rate: 0.56, gain: 0.14 },
+        id: 'diner_highway',
+        emoji: '🚗',
+        name: { en: 'Highway Night Cruisers', zh: '公路夜车驶过' },
+        desc: { en: 'Distant midnight cars gliding softly past the neon diner', zh: '窗外66号公路偶尔温柔驶过的远方夜车声' },
+        defaultVol: 0.58,
+        synth: { kind: 'highway_pass', scale: 0, passRate: 0.42, passGain: 0.30 },
       },
       {
         id: 'diner_vinyl',
@@ -851,8 +851,8 @@ export class AsmrSleepEngine {
           this._playPluckedPhrase(s.timbre, s.notes, vol * (s.gain || 0.16));
           break;
         }
-        if (s.kind === 'rhodes') {
-          this._playRhodesChord(vol * (s.gain || 0.14));
+        if (s.kind === 'highway_pass') {
+          this._playHighwayPassBy(vol * (s.passGain || 0.30));
           break;
         }
         if (s.kind === 'chimes') {
@@ -1218,8 +1218,8 @@ export class AsmrSleepEngine {
           if (s.kind === 'plucked' && Math.random() < (s.rate || 0.65)) {
             this._playPluckedPhrase(s.timbre, s.notes, vol * (s.gain || 0.16));
           }
-          if (s.kind === 'rhodes' && Math.random() < (s.rate || 0.52)) {
-            this._playRhodesChord(vol * (s.gain || 0.14));
+          if (s.kind === 'highway_pass' && Math.random() < (s.passRate || 0.42)) {
+            this._playHighwayPassBy(vol * (s.passGain || 0.30));
           }
           if (s.chimeRate && Math.random() < s.chimeRate) {
             this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.3, s.chimeCluster, s.material || 'bronze');
@@ -1447,75 +1447,65 @@ export class AsmrSleepEngine {
     });
   }
 
-  _playRhodesChord(vol) {
+  // Distant midnight Route 66 cruiser passing outside the diner window (stereo Doppler tire roll + muted low engine hum)
+  _playHighwayPassBy(vol = 0.30) {
     const ctx = this.soundEngine.ctx;
-    if (!ctx || !this.busGain) return;
+    if (!ctx || !this.busGain || !this.noiseBuffer || !this.brownBuffer) return;
     const now = ctx.currentTime;
-    // Dusty warm Route 66 late-night Major-7 / Minor-9 voicings
-    const chords = [
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [146.83, 220.0, 261.63, 329.63], // Dm9
-      [196.0, 246.94, 293.66, 349.23], // G7
-      [130.81, 196.0, 246.94, 329.63], // Cmaj7
-    ];
-    const chord = chords[Math.floor(Math.random() * chords.length)];
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1180;
+    const dur = 4.2 + Math.random() * 1.4;
+    const peakT = dur * 0.46;
+    const dir = Math.random() < 0.5 ? 1 : -1;
 
-    // Classic gentle Rhodes stereo tremolo
-    const trem = ctx.createOscillator();
-    trem.type = 'sine';
-    trem.frequency.value = 3.2;
-    const tremG = ctx.createGain();
-    tremG.gain.value = 0.09;
-    const tremAmp = ctx.createGain();
-    tremAmp.gain.value = 0.91;
-    trem.connect(tremG);
-    tremG.connect(tremAmp.gain);
+    // Shared stereo Doppler panner sweeping smoothly across the diner window
+    const outGain = ctx.createGain();
+    outGain.gain.setValueAtTime(0.0004, now);
+    outGain.gain.linearRampToValueAtTime(vol, now + peakT);
+    outGain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0004, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0003, now + 3.2);
+    if (ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(-0.68 * dir, now);
+      panner.pan.linearRampToValueAtTime(0.68 * dir, now + dur);
+      outGain.connect(panner);
+      panner.connect(this.busGain);
+    } else {
+      outGain.connect(this.busGain);
+    }
 
-    lp.connect(tremAmp);
-    tremAmp.connect(g);
-    this._connectStereo(g, (Math.random() - 0.5) * 0.4, true);
-    trem.start(now);
-    trem.stop(now + 3.35);
+    // 1) Muted tire-on-asphalt whisper with natural Doppler downward pitch glide (heard through diner glass)
+    const tireSrc = ctx.createBufferSource();
+    tireSrc.buffer = this.noiseBuffer;
+    tireSrc.loop = true;
+    const tireBp = ctx.createBiquadFilter();
+    tireBp.type = 'bandpass';
+    tireBp.frequency.setValueAtTime(640, now);
+    tireBp.frequency.exponentialRampToValueAtTime(490, now + peakT);
+    tireBp.frequency.exponentialRampToValueAtTime(310, now + dur);
+    tireBp.Q.value = 1.1;
+    const tireG = ctx.createGain();
+    tireG.gain.value = 0.58;
+    tireSrc.connect(tireBp);
+    tireBp.connect(tireG);
+    tireG.connect(outGain);
+    tireSrc.start(now, Math.random() * 2.0);
+    tireSrc.stop(now + dur + 0.1);
 
-    chord.forEach((f, i) => {
-      const t = now + i * 0.045;
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = f;
-      // Characteristic Rhodes tine bell chime (decays quickly into warm fundamental)
-      const tine = ctx.createOscillator();
-      tine.type = 'sine';
-      tine.frequency.value = f * 2.001;
-      const bell = ctx.createOscillator();
-      bell.type = 'sine';
-      bell.frequency.value = f * 6.98;
-      const tg = ctx.createGain();
-      tg.gain.setValueAtTime(0.20, t);
-      tg.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-      const bg = ctx.createGain();
-      bg.gain.setValueAtTime(0.055, t);
-      bg.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
-
-      osc.connect(lp);
-      tine.connect(tg);
-      tg.connect(lp);
-      bell.connect(bg);
-      bg.connect(lp);
-      osc.start(t);
-      tine.start(t);
-      bell.start(t);
-      osc.stop(now + 3.3);
-      tine.stop(now + 0.6);
-      bell.stop(now + 0.25);
-    });
+    // 2) Warm distant cruiser low-end body rumble (Doppler 125 Hz -> 72 Hz, zero harsh buzz)
+    const engSrc = ctx.createBufferSource();
+    engSrc.buffer = this.brownBuffer;
+    engSrc.loop = true;
+    const engLp = ctx.createBiquadFilter();
+    engLp.type = 'lowpass';
+    engLp.frequency.setValueAtTime(125, now);
+    engLp.frequency.exponentialRampToValueAtTime(98, now + peakT);
+    engLp.frequency.exponentialRampToValueAtTime(68, now + dur);
+    const engG = ctx.createGain();
+    engG.gain.value = 0.72;
+    engSrc.connect(engLp);
+    engLp.connect(engG);
+    engG.connect(outGain);
+    engSrc.start(now, Math.random() * 2.0);
+    engSrc.stop(now + dur + 0.1);
   }
 
   _playChimeEvent(notes, vol, decay = 2.3, cluster = false, material = 'bronze') {
