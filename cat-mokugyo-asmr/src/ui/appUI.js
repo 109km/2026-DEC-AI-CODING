@@ -160,7 +160,14 @@ export class AppUI {
   bindEvents() {
     this.el.btnLang.addEventListener('click', () => this.store.toggleLanguage());
     this.el.btnSound.addEventListener('click', () => this.store.toggleSound());
-    this.el.btnRain.addEventListener('click', () => this.store.toggleAmbient());
+    this.el.btnRain.addEventListener('click', () => {
+      const targetSheet = this.store.state.mode === 'sleep' ? 'sleep_mixer' : 'scene_audio';
+      if (this.activeSheet === targetSheet) {
+        this.closeSheet();
+      } else {
+        this.openSheet(targetSheet);
+      }
+    });
     this.el.btnBowl?.addEventListener('click', () => this.cb.onBowlButton?.());
     this.el.btnAuto.addEventListener('click', () => this.store.toggleAutoChant());
     this.el.btnPet.addEventListener('click', () => this.cb.onPetButton?.());
@@ -425,9 +432,11 @@ export class AppUI {
 
   closeSheet() {
     this.activeSheet = null;
+    this._returnToSceneAudio = false;
     this.el.sheetBackdrop.classList.add('hidden');
     this.el.bottomSheet.classList.add('hidden');
     this.el.dockBtns.forEach((b) => b.classList.remove('active'));
+    this.el.btnRain?.classList.toggle('active', Boolean(this.store.state.ambientOn));
   }
 
   setSleepDimmed(dimmed) {
@@ -482,7 +491,10 @@ export class AppUI {
 
     this.el.langLabel.textContent = this.t('languageSwitch');
     this.el.soundIcon.textContent = s.soundOn ? '🔊' : '🔇';
-    this.el.btnRain.classList.toggle('active', s.ambientOn);
+    this.el.btnRain.classList.toggle(
+      'active',
+      s.ambientOn || this.activeSheet === 'scene_audio' || this.activeSheet === 'sleep_mixer'
+    );
 
     // Location, Home Return & Wish chips
     const activeScene = this.store.getActiveScene();
@@ -546,8 +558,11 @@ export class AppUI {
     }
 
     if (this.activeSheet) {
-      // Keep slider inputs intact while adjusting ASMR mix values
-      if (this.activeSheet === 'sleep_mixer' && event === 'sleepConfig') {
+      // Keep slider inputs intact while adjusting ASMR / Scene Sound mix values
+      if (
+        (this.activeSheet === 'sleep_mixer' || this.activeSheet === 'scene_audio') &&
+        (event === 'sleepConfig' || event === 'ambient')
+      ) {
         this.syncSleepMixerValues();
       } else {
         this.renderSheet();
@@ -692,6 +707,7 @@ export class AppUI {
       fortunes: `${this.t('tabFortunes')} (${s.collectedFortunes.length}/${FORTUNES.length})`,
       songbook: `🎼 ${this.t('bandAutoPlay')}`,
       sleep_mixer: `🎧 ${this.t('sleepMixer')}`,
+      scene_audio: `🎧 ${this.t('sceneAudioTitle')}`,
     };
     this.el.sheetTitle.textContent = titles[this.activeSheet] || '';
     this.el.sheetMeritValue.textContent = s.merit.toLocaleString();
@@ -738,6 +754,8 @@ export class AppUI {
       this.renderFortunesSheet();
     } else if (this.activeSheet === 'sleep_mixer') {
       this.renderSleepMixerSheet();
+    } else if (this.activeSheet === 'scene_audio') {
+      this.renderSceneAudioSheet();
     }
   }
 
@@ -776,6 +794,12 @@ export class AppUI {
 
     const sceneId = this.store.state.activeScene;
     const profile = getSceneAsmrProfile(sceneId);
+    const ambientToggleBtn = this.el.sheetBody.querySelector('[data-scene-audio-toggle]');
+    if (ambientToggleBtn) {
+      const on = Boolean(this.store.state.ambientOn);
+      ambientToggleBtn.classList.toggle('on', on);
+      ambientToggleBtn.textContent = on ? this.t('sceneAudioOn') : this.t('sceneAudioOff');
+    }
     profile.layers.forEach((layer) => {
       const el = this.el.sheetBody.querySelector(`[data-asmr-layer-val="${layer.id}"]`);
       if (el) {
@@ -783,6 +807,86 @@ export class AppUI {
         el.textContent = `${Math.round(vol * 100)}%`;
       }
     });
+  }
+
+  renderSceneAudioSheet() {
+    const s = this.store.state;
+    const lang = s.lang;
+    const sceneId = s.activeScene;
+    const profile = getSceneAsmrProfile(sceneId);
+    const ambientOn = Boolean(s.ambientOn);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'scene-audio-wrap';
+
+    const card = document.createElement('div');
+    card.className = 'scene-audio-section';
+    card.innerHTML = `
+      <div class="sleep-section-head">
+        <div>
+          <div class="sleep-section-title">${profile.emoji} ${profile.name[lang]}</div>
+          <div class="sleep-section-sub">${profile.desc[lang]}</div>
+        </div>
+        <div class="scene-audio-head-actions">
+          <button type="button" class="asmr-toggle-btn ${ambientOn ? 'on' : ''}" data-scene-audio-toggle>
+            ${ambientOn ? this.t('sceneAudioOn') : this.t('sceneAudioOff')}
+          </button>
+          <button type="button" class="asmr-switch-scene-btn" data-scene-audio-switch>
+            🌍 ${this.t('sleepSceneSwitch')}
+          </button>
+        </div>
+      </div>
+      <div class="scene-audio-hint">${this.t('sceneAudioHint')}</div>
+    `;
+
+    card.querySelector('[data-scene-audio-toggle]').addEventListener('click', () => {
+      this.store.toggleAmbient();
+    });
+    card.querySelector('[data-scene-audio-switch]').addEventListener('click', () => {
+      this._returnToSceneAudio = true;
+      const cid = this.store.getActiveScene().countryId;
+      if (cid && cid !== 'home') this.selectedCountryId = cid;
+      this.openSheet('world');
+    });
+
+    profile.layers.forEach((layer) => {
+      const vol = Math.round(this.store.getSceneLayerVolume(sceneId, layer.id, layer.defaultVol) * 100);
+      const row = document.createElement('div');
+      row.className = 'asmr-row';
+      row.innerHTML = `
+        <div class="asmr-row-top">
+          <div>
+            <div class="asmr-row-label">
+              <span>${layer.emoji}</span>
+              <span>${layer.name[lang]}</span>
+            </div>
+            <div class="asmr-row-source">${layer.desc[lang]}</div>
+          </div>
+          <span class="asmr-row-val" data-asmr-layer-val="${layer.id}">${vol}%</span>
+        </div>
+      `;
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'asmr-slider';
+      slider.min = '0';
+      slider.max = '100';
+      slider.step = '1';
+      slider.value = String(vol);
+      slider.setAttribute('data-asmr-layer-slider', layer.id);
+      slider.addEventListener('input', (e) => {
+        const nextVol = Number(e.target.value) / 100;
+        if (!this.store.state.ambientOn && nextVol > 0) {
+          this.store.setAmbientOn(true);
+        }
+        this.store.setSceneLayerVolume(sceneId, layer.id, nextVol);
+      });
+      row.appendChild(slider);
+      card.appendChild(row);
+    });
+
+    wrap.appendChild(card);
+    this.el.sheetBody.appendChild(wrap);
   }
 
   renderSleepMixerSheet() {
@@ -992,6 +1096,9 @@ export class AppUI {
       }
       if (this.store.state.mode === 'sleep') {
         this.openSheet('sleep_mixer');
+      } else if (this._returnToSceneAudio) {
+        this._returnToSceneAudio = false;
+        this.openSheet('scene_audio');
       } else {
         this.closeSheet();
       }
@@ -1075,6 +1182,9 @@ export class AppUI {
           this.cb.onUnlockOrEquip?.(res.action === 'unlocked' ? 'unlocked' : 'equipped');
           if (this.store.state.mode === 'sleep') {
             this.openSheet('sleep_mixer');
+          } else if (this._returnToSceneAudio) {
+            this._returnToSceneAudio = false;
+            this.openSheet('scene_audio');
           }
         }
       });

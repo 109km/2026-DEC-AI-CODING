@@ -525,6 +525,8 @@ export class AsmrSleepEngine {
     this.onBowlPulse = onBowlPulse;
 
     this.active = false;
+    this.ambientActive = false;
+    this.rhythmActive = false;
     this.busGain = null;
     this.noiseBuffer = null;
     this.brownBuffer = null;
@@ -626,12 +628,47 @@ export class AsmrSleepEngine {
     return layer.defaultVol ?? 0.4;
   }
 
+  setAmbientActive(on, config = {}) {
+    this.syncConfig(config);
+    if (on) {
+      const ctx = this._ensureCtx();
+      if (!ctx) return;
+      this.ambientActive = true;
+      this.active = true;
+      const now = ctx.currentTime;
+      const targetMaster = this.soundEngine.soundOn ? 0.95 * this.fadeMultiplier : 0.0001;
+      this.busGain.gain.cancelScheduledValues(now);
+      this.busGain.gain.setTargetAtTime(Math.max(0.0001, targetMaster), now, 0.28);
+      this._syncSceneLayers({ forceRebuild: true });
+      if (this.eventTimers.length === 0) {
+        this._startEventLoops();
+      }
+    } else {
+      this.ambientActive = false;
+      this._clearEventLoops();
+      const oldLayers = Array.from(this.layerGroups.values());
+      this.layerGroups.clear();
+      oldLayers.forEach((g) => this._disposeGroup(g));
+      if (!this.rhythmActive) {
+        this.active = false;
+        const ctx = this.soundEngine.ctx;
+        if (this.busGain && ctx) {
+          const now = ctx.currentTime;
+          this.busGain.gain.cancelScheduledValues(now);
+          this.busGain.gain.setTargetAtTime(0.0001, now, 0.18);
+        }
+      }
+    }
+  }
+
   start(config = {}) {
     this.syncConfig(config);
     const ctx = this._ensureCtx();
     if (!ctx) return;
 
     this.active = true;
+    this.ambientActive = true;
+    this.rhythmActive = true;
     this.fadeMultiplier = 1.0;
     this.effectiveBpm = this.fishBpm;
     this.fishBeatsSinceBowl = 0;
@@ -647,9 +684,23 @@ export class AsmrSleepEngine {
     this._scheduleNextSleepBeat(true);
   }
 
-  stop() {
-    this.active = false;
+  stop({ keepAmbient = false } = {}) {
+    this.rhythmActive = false;
     this._clearFishTimer();
+
+    if (keepAmbient && this.ambientActive) {
+      this.fadeMultiplier = 1.0;
+      const ctx = this.soundEngine.ctx;
+      if (this.busGain && ctx) {
+        const target = this.soundEngine.soundOn ? 0.95 : 0.0001;
+        this.busGain.gain.cancelScheduledValues(ctx.currentTime);
+        this.busGain.gain.setTargetAtTime(target, ctx.currentTime, 0.2);
+      }
+      return;
+    }
+
+    this.active = false;
+    this.ambientActive = false;
     this._clearEventLoops();
 
     const ctx = this.soundEngine.ctx;
@@ -743,15 +794,19 @@ export class AsmrSleepEngine {
 
     if (!this.active) return;
 
-    this._syncSceneLayers({ forceRebuild: sceneChanged, rebuildPurr: catChanged });
+    if (this.ambientActive) {
+      this._syncSceneLayers({ forceRebuild: sceneChanged, rebuildPurr: catChanged });
+    }
 
-    const anyRhythm = this.fishEnabled || this.bowlEnabled;
-    if (bpmChanged || instrumentToggleChanged || !anyRhythm) {
-      this._clearFishTimer();
-      this.fishBeatsSinceBowl = 0;
-      if (anyRhythm) this._scheduleNextSleepBeat(false);
-    } else if (anyRhythm && !this.fishTimer) {
-      this._scheduleNextSleepBeat(false);
+    if (this.rhythmActive) {
+      const anyRhythm = this.fishEnabled || this.bowlEnabled;
+      if (bpmChanged || instrumentToggleChanged || !anyRhythm) {
+        this._clearFishTimer();
+        this.fishBeatsSinceBowl = 0;
+        if (anyRhythm) this._scheduleNextSleepBeat(false);
+      } else if (anyRhythm && !this.fishTimer) {
+        this._scheduleNextSleepBeat(false);
+      }
     }
   }
 
@@ -765,7 +820,7 @@ export class AsmrSleepEngine {
 
   _scheduleNextSleepBeat(isFirst = false, customDelayMs = null) {
     this._clearFishTimer();
-    if (!this.active || (!this.fishEnabled && !this.bowlEnabled)) return;
+    if (!this.rhythmActive || (!this.fishEnabled && !this.bowlEnabled)) return;
 
     const bpm = Math.max(20, Math.min(56, this.effectiveBpm));
     const baseMs = (60 / bpm) * 1000;
@@ -778,7 +833,7 @@ export class AsmrSleepEngine {
           : Math.round(baseMs * jitter);
 
     this.fishTimer = window.setTimeout(() => {
-      if (!this.active || (!this.fishEnabled && !this.bowlEnabled)) return;
+      if (!this.rhythmActive || (!this.fishEnabled && !this.bowlEnabled)) return;
 
       const curBpm = Math.max(20, Math.min(56, this.effectiveBpm));
       const curBaseMs = (60 / curBpm) * 1000;
@@ -1020,7 +1075,7 @@ export class AsmrSleepEngine {
     // 1) Fast micro-textures: fireplace crackles & vinyl dust pops (~220ms)
     this.eventTimers.push(
       window.setInterval(() => {
-        if (!this.active || !this.soundEngine.soundOn) return;
+        if (!this.ambientActive || !this.soundEngine.soundOn) return;
         const prof = getSceneAsmrProfile(this.sceneId);
         for (const layer of prof.layers) {
           const vol = this._getLayerVol(layer);
@@ -1039,7 +1094,7 @@ export class AsmrSleepEngine {
     // 2) Medium nature textures: rain drips, water drops, night crickets (~1.4s)
     this.eventTimers.push(
       window.setInterval(() => {
-        if (!this.active || !this.soundEngine.soundOn) return;
+        if (!this.ambientActive || !this.soundEngine.soundOn) return;
         const prof = getSceneAsmrProfile(this.sceneId);
         for (const layer of prof.layers) {
           const vol = this._getLayerVol(layer);
@@ -1058,7 +1113,7 @@ export class AsmrSleepEngine {
     // 3) Rare atmospheric accents: wind chimes, bamboo shishi-odoshi, distant thunder, mist songbird (~5.2s)
     this.eventTimers.push(
       window.setInterval(() => {
-        if (!this.active || !this.soundEngine.soundOn) return;
+        if (!this.ambientActive || !this.soundEngine.soundOn) return;
         const prof = getSceneAsmrProfile(this.sceneId);
         for (const layer of prof.layers) {
           const vol = this._getLayerVol(layer);

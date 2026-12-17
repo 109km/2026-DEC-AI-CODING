@@ -471,7 +471,6 @@ function pushSleepReadout() {
 }
 
 function enterSleepMode() {
-  // Pause solo ambient rain so Scene ASMR white noise has a clean stage
   sound.setAmbientOn(false);
   const cfg = store.getSleepConfig();
   sleepElapsedSec = 0;
@@ -511,14 +510,14 @@ function enterSleepMode() {
 }
 
 function exitSleepMode() {
-  asmr.stop();
+  asmr.stop({ keepAmbient: store.state.ambientOn });
   if (sleepTickTimer) {
     clearInterval(sleepTickTimer);
     sleepTickTimer = null;
   }
   releaseWakeLock();
   ui.setSleepDimmed(false);
-  sound.setAmbientOn(store.state.ambientOn);
+  sound.setAmbientOn(false);
 
   if (dreamMeritEarned > 0) {
     const earned = dreamMeritEarned;
@@ -568,8 +567,17 @@ diorama.setAlmsBowl(store.getBowl());
 diorama.setPlacedDecor(store.state.placedDecor);
 diorama.setAtmosphere(store.getAtmosphere());
 sound.setSoundOn(store.state.soundOn);
-sound.setAmbientOn(store.state.ambientOn);
+sound.setAmbientOn(false);
 sequencer.setSong(store.getSelectedSong());
+
+// Resume saved scene background soundscape smoothly on first user interaction
+const resumeSceneAudioOnce = () => {
+  if (store.state.mode === 'solo' && store.state.ambientOn && !asmr.ambientActive) {
+    asmr.setAmbientActive(true, buildAsmrConfig());
+  }
+};
+window.addEventListener('pointerdown', resumeSceneAudioOnce, { once: true });
+window.addEventListener('keydown', resumeSceneAudioOnce, { once: true });
 
 // React to store updates
 let lastMode = store.state.mode;
@@ -586,7 +594,7 @@ store.subscribe((state, event, payload) => {
 
   if (event === 'cat') {
     diorama.setCat(store.getCat(), state.equippedHat);
-    if (state.mode === 'sleep') asmr.syncConfig(buildAsmrConfig());
+    if (state.mode === 'sleep' || state.ambientOn) asmr.syncConfig(buildAsmrConfig());
   } else if (event === 'hat') {
     diorama.setHat(state.equippedHat);
     diorama.syncBandHats(state.equippedHat, state.unlockedHats);
@@ -598,7 +606,6 @@ store.subscribe((state, event, payload) => {
     if (state.mode === 'sleep') asmr.syncConfig(buildAsmrConfig());
   } else if (event === 'decor') {
     diorama.setPlacedDecor(state.placedDecor);
-    if (state.mode === 'sleep') asmr.syncConfig(buildAsmrConfig());
   } else if (event === 'atmosphere') {
     diorama.setAtmosphere(store.getAtmosphere());
   } else if (event === 'scene') {
@@ -607,6 +614,8 @@ store.subscribe((state, event, payload) => {
     if (state.mode === 'sleep') {
       asmr.syncConfig(buildAsmrConfig());
       pushSleepReadout();
+    } else if (state.ambientOn) {
+      asmr.setAmbientActive(true, buildAsmrConfig());
     }
   } else if (event === 'mode') {
     const prevMode = lastMode;
@@ -643,6 +652,8 @@ store.subscribe((state, event, payload) => {
       }
       asmr.syncConfig(buildAsmrConfig());
       pushSleepReadout();
+    } else if (state.ambientOn) {
+      asmr.syncConfig(buildAsmrConfig());
     }
   } else if (event === 'bandSeats') {
     diorama.syncBandSeats(CATS, state.bandSeatOrder, state.equippedHat, state.unlockedHats);
@@ -651,10 +662,10 @@ store.subscribe((state, event, payload) => {
     syncSequencer();
   } else if (event === 'sound') {
     sound.setSoundOn(state.soundOn);
-    if (state.mode === 'sleep') asmr.syncSoundEnabled(state.soundOn);
+    asmr.syncSoundEnabled(state.soundOn);
   } else if (event === 'ambient') {
     if (state.mode !== 'sleep') {
-      sound.setAmbientOn(state.ambientOn);
+      asmr.setAmbientActive(state.ambientOn, buildAsmrConfig());
     }
   } else if (event === 'auto') {
     syncAutoChant();

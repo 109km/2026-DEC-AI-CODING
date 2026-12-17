@@ -428,6 +428,13 @@ export class GameStore {
     this.emit('ambient');
   }
 
+  setAmbientOn(on) {
+    const next = Boolean(on);
+    if (this.state.ambientOn === next) return;
+    this.state.ambientOn = next;
+    this.emit('ambient');
+  }
+
   toggleAutoChant() {
     this.state.autoChant = !this.state.autoChant;
     this.emit('auto');

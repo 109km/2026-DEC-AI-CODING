@@ -2244,9 +2244,8 @@ body {
     font-size: 0.94rem;
   }
 
-  /* Hide duplicate Fortune meter & Rain icon in top bar on mobile */
-  .fortune-meter-btn,
-  #btn-rain {
+  /* Hide duplicate Fortune meter in top bar on mobile (keep 🎧 scene audio controller!) */
+  .fortune-meter-btn {
     display: none !important;
   }
 
@@ -2508,4 +2507,90 @@ body {
   .preview-hint-text {
     display: none;
   }
+}
+
+/* ======================== DAYTIME SCENE AUDIO CONTROLLER SHEET ======================== */
+.scene-audio-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.scene-audio-section {
+  background: rgba(255, 252, 246, 0.92);
+  border: 1px solid rgba(162, 114, 72, 0.18);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: 0 4px 14px rgba(84, 52, 28, 0.06);
+}
+
+.scene-audio-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scene-audio-hint {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  margin: -2px 0 8px;
+  line-height: 1.35;
+}
+
+.scene-audio-section .sleep-section-title {
+  color: var(--ink);
+}
+
+.scene-audio-section .sleep-section-sub {
+  color: var(--ink-soft);
+}
+
+.scene-audio-section .asmr-row {
+  border-top-color: rgba(138, 96, 62, 0.12);
+}
+
+.scene-audio-section .asmr-row-label {
+  color: var(--ink);
+}
+
+.scene-audio-section .asmr-row-source {
+  color: var(--ink-soft);
+}
+
+.scene-audio-section .asmr-row-val {
+  color: #b46422;
+}
+
+.scene-audio-section .asmr-slider {
+  background: rgba(162, 114, 72, 0.2);
+}
+
+.scene-audio-section .asmr-slider::-webkit-slider-thumb {
+  border-color: #fffaf2;
+  box-shadow: 0 2px 6px rgba(96, 54, 22, 0.28);
+}
+
+.scene-audio-section .asmr-slider::-moz-range-thumb {
+  border-color: #fffaf2;
+  box-shadow: 0 2px 6px rgba(96, 54, 22, 0.28);
+}
+
+.scene-audio-section .asmr-toggle-btn {
+  background: rgba(138, 96, 62, 0.08);
+  border-color: rgba(138, 96, 62, 0.22);
+  color: var(--ink);
+}
+
+.scene-audio-section .asmr-toggle-btn.on {
+  background: linear-gradient(135deg, #f3b864, #d98642);
+  border-color: #d98642;
+  color: #2b1708;
+}
+
+.scene-audio-section .asmr-switch-scene-btn {
+  background: rgba(214, 142, 68, 0.14);
+  border-color: rgba(214, 142, 68, 0.34);
+  color: #6b3c10;
 }
