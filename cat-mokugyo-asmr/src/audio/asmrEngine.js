@@ -1,5 +1,4 @@
 import {
-  createKarplusPluckBuffer,
   createRealisticCatPurrBuffer,
   createRealisticFireBuffer,
   createRealisticRainBuffer,
@@ -12,9 +11,8 @@ import {
 // Pure Web Audio Studio-Grade Physically-Modeled Scene Foley & ASMR Engine (0 KB audio assets, Xiaohongshu-safe!)
 // Architecture:
 //   - Main Lullaby (Sleep Mode): Equipped Wooden Fish + Long-Sustain Alms Bowl at a slow sleepy pace (32 -> 22 BPM).
-//   - 13 Unmistakable Per-Scene Soundscapes: Every sound uses realistic physical modeling (bioacoustic laryngeal
-//     cat purr, 4-layer wood combustion fireplace, Karplus-Strong plucked strings, Minnaert rain/brook bubbles,
-//     anchor-escapement wooden clocks, 48Hz wing-stridulation crickets, vocal-sac pond frogs, breathy night owls).
+//   - 13 Unmistakable Per-Scene Soundscapes: 100% pure non-musical environmental foley (ZERO competing background
+//     music, keyboards, or melodies!) so the Wooden Fish & Alms Bowl are always the sole musical voices.
 
 export const SCENE_ASMR_PROFILES = {
   home: {
@@ -74,8 +72,8 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🎐',
         name: { en: 'Kyoto Glass Wind Chimes', zh: '玻璃风铃' },
         desc: { en: 'Sparkling Japanese pentatonic glass furin bells', zh: '清澈透亮的日式玻璃风铃轻鸣' },
-        defaultVol: 0.64,
-        synth: { kind: 'chimes', material: 'glass', scale: 0, chimeRate: 0.72, chimeGain: 0.13, chimeDecay: 2.2, chimeCluster: true, chimeNotes: [1046.5, 1174.66, 1318.5, 1567.98, 1760.0] },
+        defaultVol: 0.44,
+        synth: { kind: 'chimes', material: 'glass', scale: 0, chimeRate: 0.34, chimeGain: 0.085, chimeDecay: 1.8, chimeCluster: false, chimeNotes: [1480, 1790, 2140] },
       },
       {
         id: 'zen_warbler',
@@ -98,62 +96,62 @@ export const SCENE_ASMR_PROFILES = {
   jp_festival: {
     emoji: '🌸',
     name: { en: 'Lantern Sakura River', zh: '樱花灯笼祭' },
-    desc: { en: 'Japanese koto plucks, wooden boat oar ripples, lantern bells & night frogs', zh: '古筝樱花拨弦、画舫桨声、花灯小铃与河畔蛙鸣' },
+    desc: { en: 'Wooden boat hull creaks, river oar ripples, soft shrine wind-bell & night frogs', zh: '画舫木舟轻吱、夜河桨波、微风小铜铃与河畔蛙鸣' },
     layers: [
       {
-        id: 'koto_plucks',
-        emoji: '🎶',
-        name: { en: 'Sakura Koto Strings', zh: '夜樱古筝' },
-        desc: { en: 'Delicate Japanese Hirajoshi-scale koto plucks across the river', zh: '河面飘来的柔美日式平调子古筝拨弦' },
-        defaultVol: 0.66,
-        synth: { kind: 'plucked', timbre: 'koto', rate: 0.68, gain: 0.15, notes: [293.66, 329.63, 349.23, 440.0, 466.16, 587.33, 659.25] },
+        id: 'boat_creak',
+        emoji: '🪵',
+        name: { en: 'Wooden Boat Hull', zh: '木舟船身轻吱' },
+        desc: { en: 'Cozy cedar riverboat planks creaking gently on calm water', zh: '木质画舫随夜河水波轻摇的温润木船声' },
+        defaultVol: 0.56,
+        synth: { kind: 'wood_creak', scale: 0, creakRate: 0.46, creakGain: 0.24 },
       },
       {
         id: 'boat_oar',
         emoji: '🚣',
         name: { en: 'River Boat & Oar', zh: '画舫水桨' },
         desc: { en: 'Gentle rhythmic wooden oar splashes & lantern-lit ripples', zh: '木舟慢划夜河的温柔水波与桨声' },
-        defaultVol: 0.58,
-        synth: { kind: 'water_lap', scale: 0.24, dripRate: 0.36, dripGain: 0.10 },
+        defaultVol: 0.62,
+        synth: { kind: 'water_lap', scale: 0.25, dripRate: 0.36, dripGain: 0.10 },
       },
       {
         id: 'lantern_bells',
         emoji: '🏮',
-        name: { en: 'Festival Brass Bells', zh: '花灯清铃' },
-        desc: { en: 'Warm tiny shrine bells tinkling beside paper lanterns', zh: '樱花灯笼旁清甜晃动的祭典铜铃' },
-        defaultVol: 0.46,
-        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.58, chimeGain: 0.11, chimeDecay: 1.7, chimeNotes: [783.99, 880.0, 1046.5, 1318.5] },
+        name: { en: 'Lantern Breeze Bell', zh: '花灯风铃' },
+        desc: { en: 'Occasional soft brass bell swayed gently by the river breeze', zh: '河风拂过灯笼时偶尔轻响的一声小铜铃' },
+        defaultVol: 0.38,
+        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.30, chimeGain: 0.08, chimeDecay: 1.5, chimeCluster: false, chimeNotes: [980, 1180] },
       },
       {
         id: 'river_frogs',
         emoji: '🐸',
         name: { en: 'Riverside Frogs & Crickets', zh: '河畔蛙虫' },
         desc: { en: 'Peaceful spring evening frogs & soft riverbank crickets', zh: '春夜水岸间舒缓起伏的蛙声与虫鸣' },
-        defaultVol: 0.48,
-        synth: { kind: 'frog_crickets', frogRate: 0.44, frogGain: 0.14, cricketRate: 0.52, cricketGain: 0.075, cricketFreq: 4200 },
+        defaultVol: 0.52,
+        synth: { kind: 'frog_crickets', frogRate: 0.48, frogGain: 0.14, cricketRate: 0.54, cricketGain: 0.075, cricketFreq: 4200 },
       },
     ],
   },
   cn_teahouse: {
     emoji: '🏞️',
     name: { en: 'Jiangnan Misty Lake', zh: '江南青花茶亭' },
-    desc: { en: 'Serene Guqin harmonics, bubbling tea kettle, lake birdsong & bamboo rain', zh: '幽远古琴泛音、烹茶微沸、烟雨清啼与竹篷细雨' },
+    desc: { en: 'Hot tea pouring, simmering teapot & celadon cups, misty birds & bamboo rain', zh: '清泉注茶、煮茶微沸盏响、烟雨山鸟与乌篷细雨' },
     layers: [
       {
-        id: 'guqin_strings',
-        emoji: '🎵',
-        name: { en: 'Jiangnan Guqin', zh: '江南古琴' },
-        desc: { en: 'Deep meditative Chinese pentatonic Guqin notes & harmonics', zh: '空灵深远的古琴散音与清越泛音' },
-        defaultVol: 0.68,
-        synth: { kind: 'plucked', timbre: 'guqin', rate: 0.64, gain: 0.18, notes: [196.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25] },
+        id: 'tea_pour',
+        emoji: '🫖',
+        name: { en: 'Hot Tea Pouring', zh: '清泉注茶' },
+        desc: { en: 'Soothing stream of warm oolong tea filling a celadon cup', zh: '温润乌龙茶水缓缓注入青花茶盏的治愈水声' },
+        defaultVol: 0.64,
+        synth: { kind: 'tea_pour', scale: 0, pourRate: 0.44, pourGain: 0.28 },
       },
       {
         id: 'oolong_tea',
         emoji: '🍵',
-        name: { en: 'Tea Pour & Porcelain', zh: '烹茶盏响' },
+        name: { en: 'Kettle Simmer & Cups', zh: '烹茶盏响' },
         desc: { en: 'Soft simmering teapot & gentle celadon teacup clinks', zh: '细密煮茶声与清脆青花茶盏轻碰' },
-        defaultVol: 0.54,
-        synth: { kind: 'cup_clink', steamFreq: 2150, scale: 0.15, clinkRate: 0.45, clinkGain: 0.14, clinkFreq: 2150 },
+        defaultVol: 0.56,
+        synth: { kind: 'cup_clink', steamFreq: 2150, scale: 0.16, clinkRate: 0.48, clinkGain: 0.14, clinkFreq: 2150 },
       },
       {
         id: 'lake_birdsong',
@@ -168,85 +166,85 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🌧️',
         name: { en: 'Bamboo Canopy Rain', zh: '乌篷细雨' },
         desc: { en: 'Fine raindrops pattering gently on a bamboo raft awning', zh: '细雨轻点乌篷竹顶的温润水滴声' },
-        defaultVol: 0.42,
-        synth: { kind: 'rain', surface: 'bamboo', scale: 0.18, dripRate: 0.44, dripGain: 0.11 },
+        defaultVol: 0.46,
+        synth: { kind: 'rain', surface: 'bamboo', scale: 0.19, dripRate: 0.44, dripGain: 0.11 },
       },
     ],
   },
   cn_lantern: {
     emoji: '🏮',
     name: { en: 'Imperial Lantern Courtyard', zh: '金檐宫灯夜' },
-    desc: { en: 'Bronze eave bells, midnight courtyard owl, lantern candle & stone drips', zh: '飞檐铜铃、子夜林鸮、宫灯烛火与青石雨滴' },
+    desc: { en: 'Soft bronze eave bell, midnight courtyard owl, lantern candle & stone drips', zh: '飞檐微风铜铃、子夜林鸮、宫灯烛火与青石雨滴' },
     layers: [
       {
         id: 'bronze_eave_bells',
         emoji: '🔔',
-        name: { en: 'Copper Eave Bells', zh: '檐角铜铃' },
-        desc: { en: 'Resonant low Chinese bronze bells swaying on palace corners', zh: '红墙金檐四角悠然低鸣的古铜惊鸟铃' },
-        defaultVol: 0.70,
-        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.66, chimeGain: 0.14, chimeDecay: 3.1, chimeCluster: true, chimeNotes: [392.0, 440.0, 523.25, 587.33, 659.25] },
+        name: { en: 'Copper Eave Bell', zh: '檐角微风铜铃' },
+        desc: { en: 'Occasional gentle bronze bell swayed by midnight courtyard air', zh: '红墙金檐四角随夜风偶尔轻响的古铜惊鸟铃' },
+        defaultVol: 0.44,
+        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.30, chimeGain: 0.09, chimeDecay: 2.3, chimeCluster: false, chimeNotes: [465, 555] },
       },
       {
         id: 'midnight_owl',
         emoji: '🦉',
         name: { en: 'Courtyard Night Owl', zh: '古松夜鸮' },
         desc: { en: 'Calm hollow owl calls from ancient cypress trees at midnight', zh: '子夜古松间沉静悠远的猫头鹰轻啼' },
-        defaultVol: 0.58,
-        synth: { kind: 'owl', owlRate: 0.42, owlGain: 0.14, owlFreq: 375 },
+        defaultVol: 0.62,
+        synth: { kind: 'owl', owlRate: 0.46, owlGain: 0.14, owlFreq: 375 },
       },
       {
         id: 'lantern_candle',
         emoji: '🕯️',
         name: { en: 'Silk Lantern Candle', zh: '宫灯烛火' },
         desc: { en: 'Soft warm candlelight crackles inside red palace lanterns', zh: '红绸宫灯内柔和噼啪的暖烛微响' },
-        defaultVol: 0.48,
-        synth: { kind: 'hearth', fireVariant: 'candle', scale: 0.28 },
+        defaultVol: 0.54,
+        synth: { kind: 'hearth', fireVariant: 'candle', scale: 0.30 },
       },
       {
         id: 'stone_drips',
         emoji: '🌧️',
         name: { en: 'Courtyard Stone Drips', zh: '青石檐滴' },
         desc: { en: 'Sparse peaceful droplets falling onto quiet flagstones', zh: '深院青石阶上清疏安静的滴水声' },
-        defaultVol: 0.36,
-        synth: { kind: 'rain', surface: 'eaves', scale: 0.13, dripRate: 0.46, dripGain: 0.11 },
+        defaultVol: 0.42,
+        synth: { kind: 'rain', surface: 'eaves', scale: 0.14, dripRate: 0.48, dripGain: 0.12 },
       },
     ],
   },
   eg_temple: {
     emoji: '🏜️',
     name: { en: 'Giza Pyramid Sanctuary', zh: '吉萨金字塔圣殿' },
-    desc: { en: 'Desert Hijaz oud plucks, crackling braziers, golden sand shimmer & temple drone', zh: '沙漠乌德琴、圣殿火盆噼啪、金沙轻流与神殿和声' },
+    desc: { en: 'Cascading fine desert sand, crackling braziers, cavern drips & drifting sand', zh: '沙漏细沙滑落、圣殿火盆噼啪、石室水滴与流沙轻响' },
     layers: [
       {
-        id: 'desert_oud',
-        emoji: '🎵',
-        name: { en: 'Desert Oud Strings', zh: '沙漠乌德琴' },
-        desc: { en: 'Unmistakable warm Hijaz-scale plucked desert melodies', zh: '充满古埃及韵味的希贾兹调式乌德琴拨弦' },
-        defaultVol: 0.70,
-        synth: { kind: 'plucked', timbre: 'oud', rate: 0.66, gain: 0.17, notes: [220.0, 233.08, 277.18, 293.66, 329.63, 349.23, 415.30, 440.0] },
+        id: 'cascading_sand',
+        emoji: '⏳',
+        name: { en: 'Cascading Fine Sand', zh: '石阶细沙流淌' },
+        desc: { en: 'Crisp ASMR trickle of fine dry desert sand sliding down sandstone', zh: '干燥细腻的金色沙粒轻柔滑过古石阶的沙沙声' },
+        defaultVol: 0.64,
+        synth: { kind: 'sand_cascade', scale: 0, cascadeRate: 0.48, cascadeGain: 0.24 },
       },
       {
         id: 'temple_braziers',
         emoji: '🔥',
         name: { en: 'Sanctuary Braziers', zh: '圣殿火盆' },
         desc: { en: 'Warm crackling oil-bowl flames illuminating sandstone pillars', zh: '金字塔殿堂青铜火盆清晰温暖的火焰噼啪' },
-        defaultVol: 0.60,
-        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.36, logPopRate: 0.22, logPopGain: 0.26 },
+        defaultVol: 0.64,
+        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.36, logPopRate: 0.24, logPopGain: 0.26 },
       },
       {
-        id: 'sacred_drone',
-        emoji: '🌌',
-        name: { en: 'Temple Fifth Resonance', zh: '神殿圣音' },
-        desc: { en: 'Soft warm harmonic fifth hum echoing in the stone sanctuary', zh: '砂岩神殿中沉静庄严的五度暖和声' },
-        defaultVol: 0.44,
-        synth: { kind: 'harmonic_pad', f1: 110.0, f2: 164.81, scale: 0.12 },
+        id: 'desert_crickets',
+        emoji: '🦗',
+        name: { en: 'Desert Dusk Crickets', zh: '大漠暮虫' },
+        desc: { en: 'Quiet dry desert evening insects & echoing chamber drips', zh: '静谧沙漠暮色中的微弱虫鸣与深邃石室水滴' },
+        defaultVol: 0.46,
+        synth: { kind: 'frog_crickets', frogRate: 0, cricketRate: 0.46, cricketGain: 0.065, cricketFreq: 4450, dripRate: 0.34, dripGain: 0.11 },
       },
       {
         id: 'drifting_sand',
         emoji: '✨',
         name: { en: 'Golden Sand Whisper', zh: '流沙轻响' },
         desc: { en: 'Delicate silky sand grains shifting softly (whisper-light)', zh: '微风拂过金沙表层的细腻轻沙声' },
-        defaultVol: 0.32,
+        defaultVol: 0.36,
         synth: { kind: 'sand_whisper', freq: 2100, scale: 0.17 },
       },
     ],
@@ -254,15 +252,15 @@ export const SCENE_ASMR_PROFILES = {
   eg_oasis: {
     emoji: '🌙',
     name: { en: 'Starry Nile Oasis', zh: '尼罗星夜绿洲' },
-    desc: { en: 'Arabian starlight harp, Nile water laps, oasis frogs & warm night crickets', zh: '星夜竖琴、尼罗河波、绿洲蛙鸣与沙岸夜虫' },
+    desc: { en: 'Bubbling oasis spring, Nile water laps, frogs & crickets, palm leaf swish', zh: '绿洲清泉涌动、尼罗河波、水岸蛙虫与棕榈轻摇' },
     layers: [
       {
-        id: 'oasis_harp',
-        emoji: '✨',
-        name: { en: 'Starlit Oasis Harp', zh: '星夜绿洲竖琴' },
-        desc: { en: 'Dreamy shimmering desert-night harp arpeggios', zh: '尼罗星空下空灵流淌的竖琴泛音' },
-        defaultVol: 0.64,
-        synth: { kind: 'plucked', timbre: 'harp', rate: 0.64, gain: 0.14, notes: [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 587.33] },
+        id: 'oasis_spring',
+        emoji: '💧',
+        name: { en: 'Oasis Spring Trickle', zh: '绿洲清泉' },
+        desc: { en: 'Cool desert spring gently bubbling into the starlit pool', zh: '星空绿洲中清澈汩汩涌出的微凉泉水声' },
+        defaultVol: 0.60,
+        synth: { kind: 'water_brook', scale: 0.22, dripRate: 0.42, dripGain: 0.11 },
       },
       {
         id: 'nile_ripples',
@@ -270,7 +268,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Nile River Waves', zh: '尼罗水波' },
         desc: { en: 'Slow calm river swells lapping gently against reed banks', zh: '温柔拍打芦苇水岸的尼罗河夜波' },
         defaultVol: 0.56,
-        synth: { kind: 'water_lap', scale: 0.24, dripRate: 0.32, dripGain: 0.10 },
+        synth: { kind: 'water_lap', scale: 0.24, dripRate: 0.26, dripGain: 0.09 },
       },
       {
         id: 'oasis_frogs',
@@ -285,7 +283,7 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🌴',
         name: { en: 'Palm Leaf Swish', zh: '棕榈轻摇' },
         desc: { en: 'Feather-light desert breeze rustling palm fronds', zh: '轻拂棕榈叶梢的柔和夜风' },
-        defaultVol: 0.30,
+        defaultVol: 0.34,
         synth: { kind: 'sand_whisper', freq: 1250, scale: 0.16 },
       },
     ],
@@ -293,61 +291,61 @@ export const SCENE_ASMR_PROFILES = {
   mx_plaza: {
     emoji: '🛶',
     name: { en: 'Xochimilco Fiesta Canal', zh: '霍奇米尔科花船' },
-    desc: { en: 'Warm nylon guitar, canal boat ripples, distant mission bells & garden birds', zh: '尼龙吉他拨弦、运河水波、远城钟声与花田鸟鸣' },
+    desc: { en: 'Wooden trajinera boat creak, canal oar ripples, distant bell & garden birds', zh: '彩绘花船木吱、运河桨波、老城远钟与花田鸟鸣' },
     layers: [
       {
-        id: 'nylon_guitar',
-        emoji: '🎸',
-        name: { en: 'Canal Nylon Guitar', zh: '花船尼龙吉他' },
-        desc: { en: 'Warm sleepy Mexican acoustic guitar arpeggio plucks', zh: '彩绘花船上温暖惬意的拉丁吉他慢拨' },
-        defaultVol: 0.68,
-        synth: { kind: 'plucked', timbre: 'guitar', rate: 0.72, gain: 0.17, notes: [196.0, 246.94, 293.66, 329.63, 392.0, 493.88, 587.33] },
+        id: 'canal_boat',
+        emoji: '🪵',
+        name: { en: 'Trajinera Wood Creak', zh: '花船木桨轻吱' },
+        desc: { en: 'Warm wooden boat planks & punt pole gliding down the canal', zh: '彩绘木船轻摇与竹篙点水的温润木声' },
+        defaultVol: 0.56,
+        synth: { kind: 'wood_creak', scale: 0, creakRate: 0.46, creakGain: 0.24 },
       },
       {
         id: 'canal_ripples',
         emoji: '🛶',
         name: { en: 'Canal Water & Oar', zh: '运河桨波' },
         desc: { en: 'Gentle flower-boat ripples and soft canal splashes', zh: '划过水上花园运河的清澈细浪声' },
-        defaultVol: 0.54,
-        synth: { kind: 'water_lap', scale: 0.23, dripRate: 0.36, dripGain: 0.10 },
+        defaultVol: 0.60,
+        synth: { kind: 'water_lap', scale: 0.24, dripRate: 0.38, dripGain: 0.10 },
       },
       {
         id: 'mission_bells',
         emoji: '🔔',
-        name: { en: 'Distant Plaza Bells', zh: '老城远钟' },
-        desc: { en: 'Warm nostalgic bronze bell chimes across the twilight town', zh: '老城广场傍晚悠扬飘来的温柔钟鸣' },
-        defaultVol: 0.44,
-        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.44, chimeGain: 0.12, chimeDecay: 3.4, chimeNotes: [329.63, 392.0, 440.0, 523.25] },
+        name: { en: 'Distant Plaza Bell', zh: '老城远钟' },
+        desc: { en: 'Single warm distant church bell across the twilight town', zh: '老城广场傍晚偶尔遥远飘来的一声温柔钟鸣' },
+        defaultVol: 0.34,
+        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.24, chimeGain: 0.08, chimeDecay: 2.6, chimeCluster: false, chimeNotes: [348, 415] },
       },
       {
         id: 'chinampa_birds',
         emoji: '🐦',
         name: { en: 'Floating Garden Birds', zh: '花田雀鸣' },
         desc: { en: 'Cheerful gentle dusk songbirds nesting in willow banks', zh: '运河花田柳树间清甜灵动的鸟啼' },
-        defaultVol: 0.46,
-        synth: { kind: 'bird', birdStyle: 'tropical', birdRate: 0.54, birdGain: 0.11 },
+        defaultVol: 0.52,
+        synth: { kind: 'bird', birdStyle: 'tropical', birdRate: 0.56, birdGain: 0.11 },
       },
     ],
   },
   mx_fiesta: {
     emoji: '🌼',
     name: { en: 'Marigold Dusk Fiesta', zh: '万寿菊花夜' },
-    desc: { en: 'Warm wooden marimba, twilight crickets, altar candles & papel picado', zh: '温暖木琴、暮色虫鸣、万寿菊烛火与彩纸轻摇' },
+    desc: { en: 'Copal incense ember sizzle, twilight crickets, altar candles & papel picado', zh: '柯巴树脂焚香、暮色虫鸣、万寿菊烛火与彩纸轻摇' },
     layers: [
       {
-        id: 'fiesta_marimba',
-        emoji: '🎵',
-        name: { en: 'Wooden Marimba', zh: '温暖木琴' },
-        desc: { en: 'Mellow woody Mexican marimba notes glowing in dusk light', zh: '圆润柔和的墨西哥木质马林巴慢板音符' },
-        defaultVol: 0.68,
-        synth: { kind: 'plucked', timbre: 'marimba', rate: 0.72, gain: 0.18, notes: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33] },
+        id: 'copal_incense',
+        emoji: '🪔',
+        name: { en: 'Copal Resin Incense', zh: '柯巴炭火焚香' },
+        desc: { en: 'Delicate aromatic copal resin sizzling softly on warm charcoal', zh: '祭坛暖炭上树脂轻滋噼啪的温暖焚香微响' },
+        defaultVol: 0.62,
+        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.30, logPopRate: 0.28, logPopGain: 0.22 },
       },
       {
         id: 'fiesta_crickets',
         emoji: '🦗',
         name: { en: 'Dusk Plaza Crickets', zh: '花夜虫鸣' },
         desc: { en: 'Vivid peaceful chorus of warm evening crickets', zh: '万寿菊花海间清脆欢快的夏夜虫鸣' },
-        defaultVol: 0.60,
+        defaultVol: 0.62,
         synth: { kind: 'frog_crickets', frogRate: 0, cricketRate: 0.74, cricketGain: 0.085, cricketFreq: 4320 },
       },
       {
@@ -355,7 +353,7 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🕯️',
         name: { en: 'Altar Candlelight', zh: '烛火微光' },
         desc: { en: 'Cozy popping beeswax candles around marigold petals', zh: '金色花瓣旁温暖轻爆的蜂蜡烛火声' },
-        defaultVol: 0.48,
+        defaultVol: 0.50,
         synth: { kind: 'hearth', fireVariant: 'candle', scale: 0.28 },
       },
       {
@@ -363,7 +361,7 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🎐',
         name: { en: 'Papel Picado Flutter', zh: '剪纸轻摇' },
         desc: { en: 'Soft papery banners fluttering overhead in warm air', zh: '头顶彩色剪纸旗轻柔沙沙摇曳' },
-        defaultVol: 0.32,
+        defaultVol: 0.36,
         synth: { kind: 'sand_whisper', freq: 1680, scale: 0.16 },
       },
     ],
@@ -410,7 +408,7 @@ export const SCENE_ASMR_PROFILES = {
   usa_canyon: {
     emoji: '🌌',
     name: { en: 'Starlight Canyon Camp', zh: '星光峡谷营地' },
-    desc: { en: 'Crackling campfire logs, canyon owl & crickets, campfire guitar & cat purr', zh: '峡谷篝火噼啪、夜鸮虫鸣、营地吉他与猫呼噜' },
+    desc: { en: 'Crackling campfire logs, canyon owl & crickets, mountain creek & cat purr', zh: '峡谷篝火噼啪、夜鸮虫鸣、山涧溪流与营地猫呼噜' },
     layers: [
       {
         id: 'canyon_campfire',
@@ -429,19 +427,19 @@ export const SCENE_ASMR_PROFILES = {
         synth: { kind: 'owl_crickets', owlRate: 0.42, owlGain: 0.14, owlFreq: 340, cricketRate: 0.64, cricketGain: 0.08, cricketFreq: 4380 },
       },
       {
-        id: 'camp_guitar',
-        emoji: '🎸',
-        name: { en: 'Fireside Acoustic Guitar', zh: '篝火民谣吉他' },
-        desc: { en: 'Slow dreamy Americana open-chord guitar plucks by the fire', zh: '篝火旁缓慢温柔的乡村民谣吉他分解和弦' },
-        defaultVol: 0.54,
-        synth: { kind: 'plucked', timbre: 'guitar', rate: 0.58, gain: 0.15, notes: [164.81, 220.0, 246.94, 329.63, 392.0, 440.0] },
+        id: 'canyon_creek',
+        emoji: '💧',
+        name: { en: 'Starlight Canyon Creek', zh: '峡谷溪流' },
+        desc: { en: 'Cool desert mountain stream bubbling softly past the camp', zh: '营地旁静静流淌的清澈山谷溪水声' },
+        defaultVol: 0.50,
+        synth: { kind: 'water_brook', scale: 0.21, dripRate: 0.28, dripGain: 0.09 },
       },
       {
         id: 'camp_cat_purr',
         emoji: '🐱',
         name: { en: 'Fireside Cat Purr', zh: '营地猫呼噜' },
         desc: { en: 'Sleepy companion cat purring warmly beside the embers', zh: '依偎在篝火暖意旁的猫咪安稳呼噜声' },
-        defaultVol: 0.48,
+        defaultVol: 0.52,
         synth: { kind: 'cat_purr', scale: 0.40 },
       },
     ],
@@ -449,61 +447,61 @@ export const SCENE_ASMR_PROFILES = {
   eu_cafe: {
     emoji: '🥐',
     name: { en: 'Montmartre Rainy Café', zh: '蒙马特雨夜咖啡馆' },
-    desc: { en: 'Parisian café piano, porcelain cup clinks, French vinyl & awning raindrops', zh: '巴黎夜雨钢琴、瓷杯轻碰、法式黑胶与雨篷水滴' },
+    desc: { en: 'Fountain pen & sketchbook, porcelain cups, French vinyl & awning raindrops', zh: '钢笔手账翻页、瓷杯浓缩蒸汽、法式黑胶与雨篷水滴' },
     layers: [
       {
-        id: 'paris_piano',
-        emoji: '🎹',
-        name: { en: 'Parisian Café Piano', zh: '巴黎夜色钢琴' },
-        desc: { en: 'Soft romantic Montmartre music-box piano waltz notes', zh: '蒙马特咖啡馆中温柔流淌的法式慢板钢琴' },
-        defaultVol: 0.66,
-        synth: { kind: 'plucked', timbre: 'piano', rate: 0.68, gain: 0.16, notes: [261.63, 329.63, 392.0, 493.88, 523.25, 659.25, 783.99] },
+        id: 'cafe_journal',
+        emoji: '✍️',
+        name: { en: 'Fountain Pen & Pages', zh: '钢笔手账翻页' },
+        desc: { en: 'Soft nib writing on cream paper & gentle notebook page turns', zh: '咖啡馆木桌上沙沙钢笔书写与轻柔纸张翻页声' },
+        defaultVol: 0.62,
+        synth: { kind: 'pen_pages', style: 'fountain', scale: 0, pageRate: 0.52, pageGain: 0.28 },
       },
       {
         id: 'cafe_cups',
         emoji: '☕',
         name: { en: 'Porcelain Cups & Steam', zh: '瓷杯与浓缩蒸汽' },
         desc: { en: 'Delicate espresso saucer clinks & soft bistro steam murmur', zh: '清脆雅致的咖啡杯碟轻响与微弱浓缩蒸汽' },
-        defaultVol: 0.56,
-        synth: { kind: 'cup_clink', steamFreq: 2450, scale: 0.14, clinkRate: 0.52, clinkGain: 0.14, clinkFreq: 2450 },
+        defaultVol: 0.58,
+        synth: { kind: 'cup_clink', steamFreq: 2450, scale: 0.15, clinkRate: 0.52, clinkGain: 0.14, clinkFreq: 2450 },
       },
       {
         id: 'paris_vinyl',
         emoji: '📻',
         name: { en: 'Bistro Vinyl Warmth', zh: '法式黑胶底噪' },
         desc: { en: 'Cozy analog turntable pops inside the candlelit café', zh: '老唱片机轻转时的细腻暖噪与轻爆音' },
-        defaultVol: 0.48,
-        synth: { kind: 'vinyl', scale: 0.21 },
+        defaultVol: 0.50,
+        synth: { kind: 'vinyl', scale: 0.22 },
       },
       {
         id: 'awning_rain',
         emoji: '🌧️',
         name: { en: 'Café Awning Raindrops', zh: '露台雨篷雨滴' },
         desc: { en: 'Light crisp raindrops pattering on the striped awning', zh: '轻快细碎的巴黎小雨敲打咖啡馆雨篷' },
-        defaultVol: 0.42,
-        synth: { kind: 'rain', surface: 'eaves', scale: 0.18, dripRate: 0.46, dripGain: 0.11 },
+        defaultVol: 0.46,
+        synth: { kind: 'rain', surface: 'eaves', scale: 0.19, dripRate: 0.46, dripGain: 0.11 },
       },
     ],
   },
   eu_palace: {
     emoji: '👑',
     name: { en: 'Royal Velvet Salon', zh: '凡尔赛丝绒镜厅' },
-    desc: { en: 'Baroque chamber harp, ornate grandfather clock, marble hearth & crystal chimes', zh: '巴洛克宫廷竖琴、古董座钟、大理石壁炉与水晶吊灯' },
+    desc: { en: 'Parchment book pages, ornate grandfather clock, marble hearth & crystal glass', zh: '古籍羊皮翻页、古董座钟、大理石壁炉与水晶微响' },
     layers: [
       {
-        id: 'baroque_harp',
-        emoji: '🎻',
-        name: { en: 'Baroque Chamber Harp', zh: '宫廷巴洛克竖琴' },
-        desc: { en: 'Crystalline royal harp arpeggios resonating in the mirror hall', zh: '凡尔赛镜厅中优雅清澈的宫廷竖琴分解音' },
-        defaultVol: 0.68,
-        synth: { kind: 'plucked', timbre: 'harp', rate: 0.68, gain: 0.16, notes: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 659.25, 783.99] },
+        id: 'royal_pages',
+        emoji: '📖',
+        name: { en: 'Antique Library Pages', zh: '古籍羊皮翻页' },
+        desc: { en: 'Slow stately turns of heavy parchment pages & feather quill', zh: '丝绒镜厅书案间缓慢优雅的古书翻页与羽毛笔轻写' },
+        defaultVol: 0.58,
+        synth: { kind: 'pen_pages', style: 'parchment', scale: 0, pageRate: 0.48, pageGain: 0.26 },
       },
       {
         id: 'grandfather_clock',
         emoji: '🕰️',
         name: { en: 'Palace Grandfather Clock', zh: '古董落地座钟' },
         desc: { en: 'Deep, stately slow pendulum tick-tock in a quiet velvet salon', zh: '沉稳浑厚的宫廷古董座钟慢摆滴答声' },
-        defaultVol: 0.60,
+        defaultVol: 0.64,
         synth: { kind: 'clock', intervalMs: 1250, tickFreq: 760, tockFreq: 600, bodyFreq: 290, scale: 0.28 },
       },
       {
@@ -511,16 +509,16 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🔥',
         name: { en: 'Marble Fireplace', zh: '大理石壁炉' },
         desc: { en: 'Rich aristocratic hearth logs crackling softly in candlelight', zh: '大理石壁炉中深沉温暖的炉火木柴噼啪声' },
-        defaultVol: 0.52,
+        defaultVol: 0.56,
         synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.34, logPopRate: 0.22, logPopGain: 0.25 },
       },
       {
         id: 'chandelier_crystal',
         emoji: '✨',
-        name: { en: 'Crystal Chandelier Tinkle', zh: '水晶吊灯清响' },
-        desc: { en: 'Delicate glassy high harmonics sparkling from tall chandeliers', zh: '高悬水晶吊灯微颤时清灵细碎的琉璃声' },
-        defaultVol: 0.44,
-        synth: { kind: 'chimes', material: 'glass', scale: 0, chimeRate: 0.54, chimeGain: 0.10, chimeDecay: 2.0, chimeCluster: true, chimeNotes: [1318.5, 1567.98, 1760.0, 2093.0] },
+        name: { en: 'Crystal Glass Micro-Clink', zh: '水晶吊灯微响' },
+        desc: { en: 'Occasional delicate glass crystal touch in warm hall draft', zh: '高悬水晶吊灯微颤时偶尔清灵的一声琉璃轻触' },
+        defaultVol: 0.34,
+        synth: { kind: 'chimes', material: 'glass', scale: 0, chimeRate: 0.26, chimeGain: 0.065, chimeDecay: 1.5, chimeCluster: false, chimeNotes: [1920, 2340] },
       },
     ],
   },
@@ -847,20 +845,32 @@ export class AsmrSleepEngine {
         const vol = this._getLayerVol(layer);
         if (vol <= 0.04) continue;
         const s = layer.synth || {};
-        if (s.kind === 'plucked') {
-          this._playPluckedPhrase(s.timbre, s.notes, vol * (s.gain || 0.16));
+        if (s.kind === 'tea_pour') {
+          this._playTeaPour(vol * (s.pourGain || 0.28));
+          break;
+        }
+        if (s.kind === 'wood_creak') {
+          this._playWoodCreak(vol * (s.creakGain || 0.24));
+          break;
+        }
+        if (s.kind === 'sand_cascade') {
+          this._playSandCascade(vol * (s.cascadeGain || 0.24));
+          break;
+        }
+        if (s.kind === 'pen_pages') {
+          this._playPenAndPage(s.style || 'fountain', vol * (s.pageGain || 0.26));
           break;
         }
         if (s.kind === 'highway_pass') {
           this._playHighwayPassBy(vol * (s.passGain || 0.30));
           break;
         }
-        if (s.kind === 'chimes') {
-          this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.2, s.chimeCluster, s.material || 'bronze');
-          break;
-        }
         if (s.bambooRate) {
           this._playBambooClack(vol * (s.bambooGain || 0.30));
+          break;
+        }
+        if (s.kind === 'chimes') {
+          this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.085), s.chimeDecay || 1.8, false, s.material || 'bronze');
           break;
         }
       }
@@ -1072,45 +1082,6 @@ export class AsmrSleepEngine {
       src.connect(gain);
       src.start(ctx.currentTime, Math.random() * 2.0);
       nodes.push(src);
-    } else if (kind === 'harmonic_pad') {
-      // Warm meditative temple fifth drone
-      const o1 = ctx.createOscillator();
-      o1.type = 'sine';
-      o1.frequency.value = s.f1 || 110;
-      const o2 = ctx.createOscillator();
-      o2.type = 'sine';
-      o2.frequency.value = s.f2 || 164.81;
-      const o3 = ctx.createOscillator();
-      o3.type = 'sine';
-      o3.frequency.value = (s.f1 || 110) * 2.003;
-
-      const g2 = ctx.createGain();
-      g2.gain.value = 0.55;
-      const g3 = ctx.createGain();
-      g3.gain.value = 0.25;
-
-      const lfo = ctx.createOscillator();
-      lfo.type = 'sine';
-      lfo.frequency.value = 0.12;
-      const lg = ctx.createGain();
-      lg.gain.value = 0.22;
-      const amp = ctx.createGain();
-      amp.gain.value = 0.72;
-      lfo.connect(lg);
-      lg.connect(amp.gain);
-
-      o1.connect(amp);
-      o2.connect(g2);
-      g2.connect(amp);
-      o3.connect(g3);
-      g3.connect(amp);
-      amp.connect(gain);
-
-      o1.start();
-      o2.start();
-      o3.start();
-      lfo.start();
-      nodes.push(o1, o2, o3, lfo);
     } else {
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
@@ -1206,7 +1177,7 @@ export class AsmrSleepEngine {
       }, 1350)
     );
 
-    // 2) Recognizable scene signatures: koto/guqin/oud/guitar/marimba/harp/piano, Rhodes, chimes, bamboo, birds, owl, thunder (~2.85s)
+    // 2) Pure non-musical environmental scene foley: tea pour, boat creak, sand cascade, pen/pages, highway pass, bamboo, birds, owl, thunder (~2.85s)
     this.eventTimers.push(
       window.setInterval(() => {
         if (!this.ambientActive || !this.soundEngine.soundOn) return;
@@ -1215,14 +1186,23 @@ export class AsmrSleepEngine {
           const vol = this._getLayerVol(layer);
           if (vol <= 0.03) continue;
           const s = layer.synth || {};
-          if (s.kind === 'plucked' && Math.random() < (s.rate || 0.65)) {
-            this._playPluckedPhrase(s.timbre, s.notes, vol * (s.gain || 0.16));
+          if (s.kind === 'tea_pour' && Math.random() < (s.pourRate || 0.44)) {
+            this._playTeaPour(vol * (s.pourGain || 0.28));
+          }
+          if (s.kind === 'wood_creak' && Math.random() < (s.creakRate || 0.46)) {
+            this._playWoodCreak(vol * (s.creakGain || 0.24));
+          }
+          if (s.kind === 'sand_cascade' && Math.random() < (s.cascadeRate || 0.48)) {
+            this._playSandCascade(vol * (s.cascadeGain || 0.24));
+          }
+          if (s.kind === 'pen_pages' && Math.random() < (s.pageRate || 0.50)) {
+            this._playPenAndPage(s.style || 'fountain', vol * (s.pageGain || 0.26));
           }
           if (s.kind === 'highway_pass' && Math.random() < (s.passRate || 0.42)) {
             this._playHighwayPassBy(vol * (s.passGain || 0.30));
           }
           if (s.chimeRate && Math.random() < s.chimeRate) {
-            this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.3, s.chimeCluster, s.material || 'bronze');
+            this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.085), s.chimeDecay || 1.8, false, s.material || 'bronze');
           }
           if (s.bambooRate && Math.random() < s.bambooRate) {
             this._playBambooClack(vol * (s.bambooGain || 0.30));
@@ -1359,92 +1339,233 @@ export class AsmrSleepEngine {
     }
   }
 
-  _playPluckedPhrase(timbre = 'harp', notes = [261.63, 329.63, 392.0], vol = 0.16) {
+  // Hot oolong tea pouring into a celadon teacup: rising cup-cavity resonance + rapid Minnaert micro-bubbles!
+  _playTeaPour(vol = 0.28) {
     const ctx = this.soundEngine.ctx;
-    if (!ctx || !this.busGain || !notes?.length) return;
+    if (!ctx || !this.busGain || !this.noiseBuffer) return;
     const now = ctx.currentTime;
-    const count = timbre === 'guqin' ? 1 + (Math.random() < 0.45 ? 1 : 0) : 2 + Math.floor(Math.random() * 2);
-    const stepSec = timbre === 'harp' ? 0.23 : timbre === 'guqin' ? 0.68 : timbre === 'marimba' ? 0.30 : 0.36;
-    const baseIdx = Math.floor(Math.random() * notes.length);
-    const pan = (Math.random() - 0.5) * 0.78;
+    const dur = 1.9 + Math.random() * 0.8;
+    const pan = (Math.random() - 0.5) * 0.65;
 
-    for (let i = 0; i < count; i++) {
-      const idx = Math.max(0, Math.min(notes.length - 1, baseIdx + (Math.random() < 0.65 ? i : -i)));
-      const freq = notes[idx];
-      const t = now + i * stepSec;
-      this._playSinglePluck(timbre, freq, vol * (1 - i * 0.12), t, pan + i * 0.08);
+    // 1) Continuous liquid stream with rising teacup air-column resonance (480 -> 1320 Hz as cup fills!)
+    const stream = ctx.createBufferSource();
+    stream.buffer = this.noiseBuffer;
+    stream.loop = true;
+
+    const cavity = ctx.createBiquadFilter();
+    cavity.type = 'bandpass';
+    cavity.frequency.setValueAtTime(480 + Math.random() * 60, now);
+    cavity.frequency.exponentialRampToValueAtTime(1280 + Math.random() * 140, now + dur);
+    cavity.Q.value = 3.6;
+
+    const splash = ctx.createBiquadFilter();
+    splash.type = 'bandpass';
+    splash.frequency.value = 2850;
+    splash.Q.value = 1.2;
+
+    const gCav = ctx.createGain();
+    gCav.gain.setValueAtTime(0.0004, now);
+    gCav.gain.linearRampToValueAtTime(vol * 0.55, now + 0.18);
+    gCav.gain.setValueAtTime(vol * 0.48, now + dur - 0.24);
+    gCav.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+    const gSpl = ctx.createGain();
+    gSpl.gain.setValueAtTime(0.0004, now);
+    gSpl.gain.linearRampToValueAtTime(vol * 0.22, now + 0.15);
+    gSpl.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+    stream.connect(cavity);
+    stream.connect(splash);
+    cavity.connect(gCav);
+    splash.connect(gSpl);
+    this._connectStereo(gCav, pan, true);
+    this._connectStereo(gSpl, pan, true);
+    stream.start(now, Math.random() * 2.0);
+    stream.stop(now + dur + 0.08);
+
+    // 2) Tiny rapid pouring bubbles rising in pitch as the cup fills
+    const bubCount = 16 + Math.floor(Math.random() * 10);
+    for (let i = 0; i < bubCount; i++) {
+      const u = i / bubCount;
+      const t = now + 0.08 + u * (dur - 0.18) + (Math.random() - 0.5) * 0.04;
+      const f0 = (560 + u * 860) * (0.85 + Math.random() * 0.30);
+      const bDur = 0.014 + Math.random() * 0.012;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 1.32, t + bDur);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.0003, t);
+      bg.gain.linearRampToValueAtTime(vol * (0.14 + Math.random() * 0.16), t + 0.003);
+      bg.gain.exponentialRampToValueAtTime(0.0003, t + bDur + 0.006);
+      osc.connect(bg);
+      this._connectStereo(bg, pan + (Math.random() - 0.5) * 0.12, true);
+      osc.start(t);
+      osc.stop(t + bDur + 0.012);
     }
   }
 
-  _playSinglePluck(timbre, freq, vol, t, pan) {
+  // Real wooden riverboat hull creak: stick-slip pulse train slowing down through cedar plank formants + soft oar dip
+  _playWoodCreak(vol = 0.24) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
+    const now = ctx.currentTime;
+    const sr = ctx.sampleRate;
+    const pan = (Math.random() - 0.5) * 0.8;
+    const dur = 0.42 + Math.random() * 0.34;
+    const len = Math.floor(sr * dur);
+    const buf = ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
 
-    // Karplus-Strong physical waveguide strings for Koto, Guqin, Oud, Guitar, and Harp!
-    if (timbre === 'koto' || timbre === 'guqin' || timbre === 'oud' || timbre === 'guitar' || timbre === 'harp') {
-      const key = `${timbre}:${Math.round(freq * 10)}`;
-      let buf = this.pluckCache.get(key);
-      if (!buf) {
-        buf = createKarplusPluckBuffer(ctx, freq, timbre);
-        if (this.pluckCache.size > 96) this.pluckCache.clear();
-        this.pluckCache.set(key, buf);
+    // Stick-slip cedar wood creak pulses (starts faster ~34 Hz, slows organically to ~14 Hz as plank settles)
+    let t = 0.01;
+    const startRate = 28 + Math.random() * 14;
+    const endRate = 11 + Math.random() * 6;
+    while (t < dur - 0.02) {
+      const u = t / dur;
+      const env = Math.sin(u * Math.PI) * (0.65 + Math.random() * 0.35);
+      const pos = Math.floor(t * sr);
+      const pw = Math.floor(sr * 0.0045);
+      for (let j = 0; j < pw && pos + j < len; j++) {
+        const pu = j / pw;
+        d[pos + j] += Math.sin(pu * Math.PI) * (1 - 0.55 * pu) * env;
       }
+      const curRate = startRate * (1 - u) + endRate * u;
+      t += (1 / curRate) * (0.88 + Math.random() * 0.24);
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const f1 = ctx.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.frequency.value = 215 + Math.random() * 55;
+    f1.Q.value = 4.2;
+
+    const f2 = ctx.createBiquadFilter();
+    f2.type = 'bandpass';
+    f2.frequency.value = 580 + Math.random() * 140;
+    f2.Q.value = 3.8;
+
+    const g1 = ctx.createGain();
+    g1.gain.value = vol * 1.45;
+    const g2 = ctx.createGain();
+    g2.gain.value = vol * 0.65;
+
+    src.connect(f1);
+    src.connect(f2);
+    f1.connect(g1);
+    f2.connect(g2);
+    this._connectStereo(g1, pan, true);
+    this._connectStereo(g2, pan, true);
+    src.start(now);
+  }
+
+  // Real fine dry desert sand cascading down ancient sandstone (crisp ASMR granular stream)
+  _playSandCascade(vol = 0.24) {
+    const ctx = this.soundEngine.ctx;
+    if (!ctx || !this.busGain) return;
+    const now = ctx.currentTime;
+    const sr = ctx.sampleRate;
+    const pan = (Math.random() - 0.5) * 0.9;
+    const dur = 1.5 + Math.random() * 0.9;
+    const len = Math.floor(sr * dur);
+    const buf = ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
+
+    // Dense micro-grain impacts shaped by a smooth pouring swell
+    let prev = 0;
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      const swell = Math.sin(u * Math.PI);
+      const grainMask = Math.random() < 0.28 + 0.35 * swell ? Math.pow(Math.random(), 1.6) : 0.08;
+      const raw = (Math.random() * 2 - 1) * grainMask * swell;
+      // 1-pole highpass differentiator -> silky crisp dry sand grains
+      d[i] = (raw - 0.72 * prev) * 0.85;
+      prev = raw;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(3400, now);
+    bp.frequency.linearRampToValueAtTime(4800, now + dur * 0.5);
+    bp.frequency.linearRampToValueAtTime(3100, now + dur);
+    bp.Q.value = 0.9;
+
+    const g = ctx.createGain();
+    g.gain.value = vol * 0.65;
+    src.connect(bp);
+    bp.connect(g);
+    this._connectStereo(g, pan, true);
+    src.start(now);
+  }
+
+  // Real ASMR fountain pen / parchment page turn (zero music — cozy café & antique salon ambience!)
+  _playPenAndPage(style = 'fountain', vol = 0.26) {
+    const ctx = this.soundEngine.ctx;
+    if (!ctx || !this.busGain || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const pan = (Math.random() - 0.5) * 0.7;
+
+    // 42% chance of a crisp book/sketchbook page turn; 58% chance of rhythmic pen/quill writing strokes
+    if (Math.random() < 0.44) {
+      const dur = style === 'parchment' ? 0.46 : 0.34;
       const src = ctx.createBufferSource();
-      src.buffer = buf;
-      // Subtle organic pitch/velocity micro-variation
-      src.playbackRate.value = 0.9985 + Math.random() * 0.003;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(vol * 0.95, t);
-      src.connect(g);
-      this._connectStereo(g, pan, true);
-      src.start(t);
-      return;
-    }
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
 
-    if (timbre === 'marimba') {
-      // Realistic rubber-mallet rosewood bar: soft mallet thump + tuned fundamental + fast-decaying 4x arch overtone
-      this._spawnDryImpulse(t, 0.008, 180, 1400, vol * 0.42, pan, true);
-      [
-        { ratio: 1.0, amp: 0.92, dec: 0.58 },
-        { ratio: 3.98, amp: 0.24, dec: 0.15 },
-        { ratio: 9.2, amp: 0.06, dec: 0.045 },
-      ].forEach(({ ratio, amp, dec }) => {
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = freq * ratio;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      const baseF = style === 'parchment' ? 1150 : 1550;
+      bp.frequency.setValueAtTime(baseF, now);
+      bp.frequency.exponentialRampToValueAtTime(baseF * 1.95, now + dur * 0.48);
+      bp.frequency.exponentialRampToValueAtTime(baseF * 0.85, now + dur);
+      bp.Q.value = 1.3;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0004, now);
+      g.gain.linearRampToValueAtTime(vol * 0.58, now + dur * 0.28);
+      g.gain.linearRampToValueAtTime(vol * 0.72, now + dur * 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+      src.connect(bp);
+      bp.connect(g);
+      this._connectStereo(g, pan, true);
+      src.start(now, Math.random() * 2.0);
+      src.stop(now + dur + 0.05);
+
+      // Soft paper settle pat at the end of the turn
+      this._spawnDryImpulse(now + dur * 0.86, 0.012, 480, 2600, vol * 0.28, pan + 0.12, true);
+    } else {
+      // 4-6 delicate organic handwriting strokes on paper
+      const strokes = 4 + Math.floor(Math.random() * 3);
+      let cursor = now;
+      for (let i = 0; i < strokes; i++) {
+        const sDur = 0.075 + Math.random() * 0.09;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime((style === 'parchment' ? 2100 : 2850) + Math.random() * 900, cursor);
+        bp.Q.value = 2.1;
+
         const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0004, t);
-        g.gain.linearRampToValueAtTime(vol * amp, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0003, t + dec);
-        osc.connect(g);
-        this._connectStereo(g, pan, true);
-        osc.start(t);
-        osc.stop(t + dec + 0.03);
-      });
-      return;
-    }
+        g.gain.setValueAtTime(0.0003, cursor);
+        g.gain.linearRampToValueAtTime(vol * (0.28 + Math.random() * 0.16), cursor + sDur * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0003, cursor + sDur);
 
-    // Warm felt-hammer upright Parisian piano: soft hammer thump + 4 piano partials with realistic inharmonicity & decay
-    this._spawnDryImpulse(t, 0.010, 140, 1100, vol * 0.26, pan, true);
-    const partials = [
-      { ratio: 1.0, amp: 0.72, dec: 2.3 },
-      { ratio: 2.0014, amp: 0.34, dec: 1.45 },
-      { ratio: 3.004, amp: 0.15, dec: 0.85 },
-      { ratio: 4.009, amp: 0.06, dec: 0.42 },
-    ];
-    partials.forEach(({ ratio, amp, dec }) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq * ratio;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0004, t);
-      g.gain.linearRampToValueAtTime(vol * amp, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0003, t + dec);
-      osc.connect(g);
-      this._connectStereo(g, pan, true);
-      osc.start(t);
-      osc.stop(t + dec + 0.04);
-    });
+        src.connect(bp);
+        bp.connect(g);
+        this._connectStereo(g, pan + (i - 2) * 0.03, true);
+        src.start(cursor, Math.random() * 2.0);
+        src.stop(cursor + sDur + 0.03);
+        cursor += sDur + 0.045 + Math.random() * 0.07;
+      }
+    }
   }
 
   // Distant midnight Route 66 cruiser passing outside the diner window (stereo Doppler tire roll + muted low engine hum)
@@ -1508,15 +1629,16 @@ export class AsmrSleepEngine {
     engSrc.stop(now + dur + 0.1);
   }
 
-  _playChimeEvent(notes, vol, decay = 2.3, cluster = false, material = 'bronze') {
-    const list = notes || [587.33, 659.25, 880.0, 1046.5];
-    const count = cluster ? 2 + Math.floor(Math.random() * 2) : 1;
+  _playChimeEvent(notes, vol, decay = 2.0, cluster = false, material = 'bronze') {
+    const list = notes || [980, 1180];
+    const count = cluster ? 2 : 1;
     const now = this.soundEngine.ctx?.currentTime;
     if (now === undefined) return;
     const basePan = (Math.random() - 0.5) * 0.9;
     for (let i = 0; i < count; i++) {
-      const f = list[Math.floor(Math.random() * list.length)];
-      this._playWhisperChime(f, vol * (1 - i * 0.18), decay, now + i * (0.14 + Math.random() * 0.14), basePan + i * 0.1, material);
+      // Natural ±4% physical bell pitch variation so breeze chimes never sound like a musical melody
+      const f = list[Math.floor(Math.random() * list.length)] * (0.96 + Math.random() * 0.08);
+      this._playWhisperChime(f, vol * (1 - i * 0.25), decay, now + i * (0.18 + Math.random() * 0.14), basePan + i * 0.1, material);
     }
   }
 
