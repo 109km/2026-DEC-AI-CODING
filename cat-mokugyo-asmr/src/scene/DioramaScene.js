@@ -194,8 +194,9 @@ export class DioramaScene {
     this.bowlRingPulse = 0.75;
   }
 
-  setPlacedDecor(placedIds) {
-    this.shrine.setPlacedDecor(placedIds);
+  setPlacedDecor() {
+    // Keep the room serene and uncluttered — only the cat, wooden fish, and Alms Bowl are displayed
+    this.shrine.setPlacedDecor([]);
   }
 
   setSceneTheme(sceneConfig) {

@@ -73,9 +73,9 @@ const DEFAULT_STATE = {
   unlockedHats: ['none'],
   unlockedFish: ['camphor'],
   unlockedBowls: ['brass_temple'],
-  unlockedDecor: ['incense'],
-  placedDecor: ['incense'],
-  unlockedScenes: ['home', 'jp_shrine'],
+  unlockedDecor: [],
+  placedDecor: [],
+  unlockedScenes: ['home', ...SCENES.map((s) => s.id)],
   activeScene: 'home',
   useSceneEnv: true,
   collectedFortunes: [],
@@ -104,6 +104,7 @@ const DEFAULT_STATE = {
     bowlEvery: 6,
     sleepRhythmV2: true,
     sceneVolume: 0.58,
+    sceneLayerVolumes: {},
     propVolumes: {
       cat_purr: 0.55,
       campfire: 0.45,
@@ -141,9 +142,8 @@ export class GameStore {
         return applyShowcaseUnlocks({ ...DEFAULT_STATE, lang: detectDefaultLang() });
       }
       const parsed = JSON.parse(raw);
-      const unlockedScenes = Array.isArray(parsed.unlockedScenes) && parsed.unlockedScenes.length > 0
-        ? Array.from(new Set(['home', 'jp_shrine', ...parsed.unlockedScenes]))
-        : ['home', 'jp_shrine'];
+      // Keep every scene unlocked so players can freely explore every destination & its unique ASMR soundscape
+      const unlockedScenes = ['home', ...SCENES.map((s) => s.id)];
       const activeScene = unlockedScenes.includes(parsed.activeScene) ? parsed.activeScene : 'home';
       const unlockedFish = Array.isArray(parsed.unlockedFish) ? parsed.unlockedFish : ['camphor'];
       const unlockedBowls = Array.isArray(parsed.unlockedBowls) && parsed.unlockedBowls.length > 0
@@ -189,8 +189,8 @@ export class GameStore {
         unlockedFish,
         unlockedBowls,
         equippedBowl,
-        unlockedDecor: Array.isArray(parsed.unlockedDecor) ? parsed.unlockedDecor : ['incense'],
-        placedDecor: Array.isArray(parsed.placedDecor) ? parsed.placedDecor : ['incense'],
+        unlockedDecor: [],
+        placedDecor: [],
         unlockedScenes,
         activeScene,
         bandSeatOrder,
@@ -521,6 +521,7 @@ export class GameStore {
     return {
       ...base,
       ...cur,
+      sceneLayerVolumes: { ...(cur.sceneLayerVolumes || {}) },
       propVolumes: { ...base.propVolumes, ...(cur.propVolumes || {}) },
     };
   }
@@ -530,7 +531,33 @@ export class GameStore {
     this.state.sleepConfig = {
       ...cur,
       ...patch,
+      sceneLayerVolumes: patch.sceneLayerVolumes
+        ? { ...cur.sceneLayerVolumes, ...patch.sceneLayerVolumes }
+        : cur.sceneLayerVolumes,
       propVolumes: patch.propVolumes ? { ...cur.propVolumes, ...patch.propVolumes } : cur.propVolumes,
+    };
+    this.emit('sleepConfig', this.state.sleepConfig);
+  }
+
+  getSceneLayerVolume(sceneId, layerId, defaultVol = 0.5) {
+    const cfg = this.getSleepConfig();
+    const map = cfg.sceneLayerVolumes?.[sceneId];
+    if (map && typeof map[layerId] === 'number') {
+      return map[layerId];
+    }
+    return defaultVol;
+  }
+
+  setSceneLayerVolume(sceneId, layerId, vol) {
+    const clamped = Math.max(0, Math.min(1, Number(vol) || 0));
+    const cur = this.getSleepConfig();
+    const prevSceneMap = cur.sceneLayerVolumes?.[sceneId] || {};
+    this.state.sleepConfig = {
+      ...cur,
+      sceneLayerVolumes: {
+        ...(cur.sceneLayerVolumes || {}),
+        [sceneId]: { ...prevSceneMap, [layerId]: clamped },
+      },
     };
     this.emit('sleepConfig', this.state.sleepConfig);
   }

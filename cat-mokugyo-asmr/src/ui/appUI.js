@@ -20,9 +20,8 @@ import {
   getScenesForCountry,
 } from '../data/catalog.js';
 import {
-  PROPERTY_ASMR_LAYERS,
   SCENE_ASMR_PROFILES,
-  isPropertyAsmrUnlocked,
+  getSceneAsmrProfile,
 } from '../audio/asmrEngine.js';
 
 export class AppUI {
@@ -537,8 +536,7 @@ export class AppUI {
     const canBuyStyle =
       this.store.hasAffordableIn(HATS, s.unlockedHats) ||
       this.store.hasAffordableIn(FISH_SKINS, s.unlockedFish) ||
-      this.store.hasAffordableIn(BOWL_SKINS, s.unlockedBowls) ||
-      this.store.hasAffordableIn(SHRINE_DECOR, s.unlockedDecor);
+      this.store.hasAffordableIn(BOWL_SKINS, s.unlockedBowls);
     this.el.dotStyle.classList.toggle('hidden', !canBuyStyle);
     this.el.fortuneCountBadge.textContent = `${s.collectedFortunes.length}/${FORTUNES.length}`;
 
@@ -701,13 +699,13 @@ export class AppUI {
 
     // Subtabs
     if (this.activeSheet === 'style') {
+      if (this.styleSubtab === 'decor') this.styleSubtab = 'hats';
       this.el.sheetSubtabs.classList.remove('hidden');
       this.el.sheetSubtabs.innerHTML = '';
       [
         { id: 'hats', label: `🎩 ${this.t('subHats')}` },
         { id: 'fish', label: `🪵 ${this.t('subFish')}` },
         { id: 'bowls', label: `🔔 ${this.t('subBowls')}` },
-        { id: 'decor', label: `🏮 ${this.t('subDecor')}` },
         { id: 'mood', label: `🌅 ${this.t('subMood')}` },
       ].forEach((tab) => {
         const b = document.createElement('button');
@@ -776,12 +774,15 @@ export class AppUI {
     if (bowlVolVal) bowlVolVal.textContent = `${Math.round((cfg.bowlVolume ?? 0.56) * 100)}%`;
     const fishBpmVal = this.el.sheetBody.querySelector('[data-asmr-val="fishBpm"]');
     if (fishBpmVal) fishBpmVal.textContent = `${cfg.fishBpm} BPM`;
-    const sceneVolVal = this.el.sheetBody.querySelector('[data-asmr-val="sceneVolume"]');
-    if (sceneVolVal) sceneVolVal.textContent = `${Math.round(cfg.sceneVolume * 100)}%`;
 
-    PROPERTY_ASMR_LAYERS.forEach((layer) => {
-      const el = this.el.sheetBody.querySelector(`[data-asmr-prop-val="${layer.id}"]`);
-      if (el) el.textContent = `${Math.round((cfg.propVolumes[layer.id] || 0) * 100)}%`;
+    const sceneId = this.store.state.activeScene;
+    const profile = getSceneAsmrProfile(sceneId);
+    profile.layers.forEach((layer) => {
+      const el = this.el.sheetBody.querySelector(`[data-asmr-layer-val="${layer.id}"]`);
+      if (el) {
+        const vol = this.store.getSceneLayerVolume(sceneId, layer.id, layer.defaultVol);
+        el.textContent = `${Math.round(vol * 100)}%`;
+      }
     });
   }
 
@@ -869,7 +870,7 @@ export class AppUI {
     });
     wrap.appendChild(fishSec);
 
-    // 2) ACTIVE SCENE WHITE NOISE SECTION
+    // 2) SCENE-EXCLUSIVE ADJUSTABLE ASMR SOUNDSCAPE SECTION
     const sceneSec = document.createElement('div');
     sceneSec.className = 'sleep-mixer-section';
     sceneSec.innerHTML = `
@@ -882,42 +883,18 @@ export class AppUI {
           🌍 ${this.t('sleepSceneSwitch')}
         </button>
       </div>
-      <div class="asmr-row">
-        <div class="asmr-row-top">
-          <span class="asmr-row-label">${profile.emoji} ${profile.name[lang]}</span>
-          <span class="asmr-row-val" data-asmr-val="sceneVolume">${Math.round(cfg.sceneVolume * 100)}%</span>
-        </div>
-        <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${Math.round(cfg.sceneVolume * 100)}" data-asmr-slider="sceneVolume" />
-      </div>
     `;
     sceneSec.querySelector('[data-asmr-switch-scene]').addEventListener('click', () => {
       const cid = this.store.getActiveScene().countryId;
       if (cid && cid !== 'home') this.selectedCountryId = cid;
       this.openSheet('world');
     });
-    sceneSec.querySelector('[data-asmr-slider="sceneVolume"]').addEventListener('input', (e) => {
-      this.store.setSleepConfig({ sceneVolume: Number(e.target.value) / 100 });
-    });
-    wrap.appendChild(sceneSec);
 
-    // 3) PROPERTY-LINKED WHITE NOISES SECTION
-    const propSec = document.createElement('div');
-    propSec.className = 'sleep-mixer-section';
-    propSec.innerHTML = `
-      <div class="sleep-section-head">
-        <div>
-          <div class="sleep-section-title">🏮 ${this.t('sleepPropNoise')}</div>
-          <div class="sleep-section-sub">${this.t('sleepPropNoiseDesc')}</div>
-        </div>
-      </div>
-    `;
-
-    PROPERTY_ASMR_LAYERS.forEach((layer) => {
-      const unlocked = isPropertyAsmrUnlocked(layer, s.unlockedDecor);
-      const vol = Math.round((cfg.propVolumes[layer.id] || 0) * 100);
-
+    const activeSceneId = s.activeScene;
+    profile.layers.forEach((layer) => {
+      const vol = Math.round(this.store.getSceneLayerVolume(activeSceneId, layer.id, layer.defaultVol) * 100);
       const row = document.createElement('div');
-      row.className = `asmr-row ${unlocked ? '' : 'locked'}`;
+      row.className = 'asmr-row';
       row.innerHTML = `
         <div class="asmr-row-top">
           <div>
@@ -925,34 +902,28 @@ export class AppUI {
               <span>${layer.emoji}</span>
               <span>${layer.name[lang]}</span>
             </div>
-            <div class="asmr-row-source">${layer.source[lang]}</div>
+            <div class="asmr-row-source">${layer.desc[lang]}</div>
           </div>
-          ${
-            unlocked
-              ? `<span class="asmr-row-val" data-asmr-prop-val="${layer.id}">${vol}%</span>`
-              : `<span class="asmr-lock-pill">🔒 ${this.t('sleepLockedProp')}</span>`
-          }
+          <span class="asmr-row-val" data-asmr-layer-val="${layer.id}">${vol}%</span>
         </div>
       `;
 
-      if (unlocked) {
-        const slider = document.createElement('input');
-        slider.type = 'range';
-        slider.className = 'asmr-slider';
-        slider.min = '0';
-        slider.max = '100';
-        slider.step = '1';
-        slider.value = String(vol);
-        slider.addEventListener('input', (e) => {
-          this.store.setSleepPropVolume(layer.id, Number(e.target.value) / 100);
-        });
-        row.appendChild(slider);
-      }
-
-      propSec.appendChild(row);
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'asmr-slider';
+      slider.min = '0';
+      slider.max = '100';
+      slider.step = '1';
+      slider.value = String(vol);
+      slider.setAttribute('data-asmr-layer-slider', layer.id);
+      slider.addEventListener('input', (e) => {
+        this.store.setSceneLayerVolume(activeSceneId, layer.id, Number(e.target.value) / 100);
+      });
+      row.appendChild(slider);
+      sceneSec.appendChild(row);
     });
 
-    wrap.appendChild(propSec);
+    wrap.appendChild(sceneSec);
     this.el.sheetBody.appendChild(wrap);
   }
 
@@ -1020,7 +991,11 @@ export class AppUI {
         this.store.goHome();
         this.cb.onUnlockOrEquip?.('equipped');
       }
-      this.closeSheet();
+      if (this.store.state.mode === 'sleep') {
+        this.openSheet('sleep_mixer');
+      } else {
+        this.closeSheet();
+      }
     });
     homeCard.querySelector('.scene-card-head').appendChild(homeBtn);
     this.el.sheetBody.appendChild(homeCard);
@@ -1099,6 +1074,9 @@ export class AppUI {
         const res = this.store.unlockOrEnterScene(scene.id);
         if (res.ok) {
           this.cb.onUnlockOrEquip?.(res.action === 'unlocked' ? 'unlocked' : 'equipped');
+          if (this.store.state.mode === 'sleep') {
+            this.openSheet('sleep_mixer');
+          }
         }
       });
 
@@ -1125,10 +1103,9 @@ export class AppUI {
       head.appendChild(headActions);
       card.appendChild(head);
 
-      // Scene-Gated Cultural Properties right inside each scene card!
+      // Scene-Associated Hats, Wooden Fish & Alms Bowls (decorations hidden!)
       const allProps = [
         ...catalog.hats.map((item) => ({ type: 'hat', item })),
-        ...catalog.decor.map((item) => ({ type: 'decor', item })),
         ...catalog.fish.map((item) => ({ type: 'fish', item })),
         ...(catalog.bowls || []).map((item) => ({ type: 'bowl', item })),
       ];

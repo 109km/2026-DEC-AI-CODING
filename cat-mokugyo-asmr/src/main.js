@@ -407,7 +407,6 @@ function buildAsmrConfig() {
   const bowl = store.getBowl();
   return {
     sceneId: s.activeScene,
-    sceneVolume: cfg.sceneVolume,
     catId: s.equippedCat,
     fishProfile: fish.soundProfile,
     fishNoteIndex: fish.noteIndex,
@@ -419,8 +418,7 @@ function buildAsmrConfig() {
     bowlEnabled: cfg.bowlEnabled !== false,
     bowlVolume: cfg.bowlVolume ?? 0.56,
     bowlEvery: cfg.bowlEvery ?? 6,
-    propVolumes: cfg.propVolumes,
-    unlockedDecor: s.unlockedDecor,
+    sceneLayerVolumes: cfg.sceneLayerVolumes || {},
   };
 }
 
