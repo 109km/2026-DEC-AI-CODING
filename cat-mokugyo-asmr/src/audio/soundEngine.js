@@ -1,4 +1,5 @@
 import { getNoteByBowlId, getNoteByFishId, getScaleFrequency } from '../data/worldSongs.js';
+import { createShortPetPurrBuffer } from './realisticFoley.js';
 
 // Zero-latency Web Audio procedural synthesizer for cozy wooden fish, musical scales, singing bowl, purr, and temple rain.
 
@@ -683,61 +684,61 @@ export class SoundEngine {
     this.playAlmsBowlNote(profile, null, { velocity: 0.92 });
   }
 
-  // Soft warm cat purr when petting
+  // Soft realistic bioacoustic cat purr + gentle "mrrp" trill when petting
   playPurr() {
     if (!this.soundOn) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const dur = 0.65;
+    if (!this._shortPurrBuffer) {
+      this._shortPurrBuffer = createShortPetPurrBuffer(ctx);
+    }
 
-    const carrier = ctx.createOscillator();
-    carrier.type = 'triangle';
-    carrier.frequency.setValueAtTime(56, now);
-    carrier.frequency.linearRampToValueAtTime(64, now + dur * 0.5);
-    carrier.frequency.linearRampToValueAtTime(52, now + dur);
+    const src = ctx.createBufferSource();
+    src.buffer = this._shortPurrBuffer;
+    src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.42, now + 0.08);
+    g.gain.setValueAtTime(0.40, now + 1.05);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.38);
+    src.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
 
-    const lfo = ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = 24;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 0.14;
+    // Subtle soft vocal-tract feline greeting trill ("mrrp") — formant-filtered, never a bare sine beep!
+    const trill = ctx.createOscillator();
+    trill.type = 'sawtooth';
+    const f0 = 420 + Math.random() * 55;
+    trill.frequency.setValueAtTime(f0, now + 0.06);
+    trill.frequency.exponentialRampToValueAtTime(f0 * 1.48, now + 0.24);
+    const vib = ctx.createOscillator();
+    vib.type = 'sine';
+    vib.frequency.value = 28;
+    const vibG = ctx.createGain();
+    vibG.gain.value = 26;
+    vib.connect(vibG);
+    vibG.connect(trill.frequency);
 
-    const amp = ctx.createGain();
-    amp.gain.setValueAtTime(0.001, now);
-    amp.gain.linearRampToValueAtTime(0.24, now + 0.12);
-    amp.gain.setValueAtTime(0.22, now + dur - 0.18);
-    amp.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(920, now + 0.06);
+    formant.frequency.exponentialRampToValueAtTime(1450, now + 0.24);
+    formant.Q.value = 2.8;
 
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 220;
-
-    lfo.connect(lfoGain);
-    lfoGain.connect(amp.gain);
-    carrier.connect(lp);
-    lp.connect(amp);
-    amp.connect(this.masterGain);
-
-    carrier.start(now);
-    lfo.start(now);
-    carrier.stop(now + dur + 0.05);
-    lfo.stop(now + dur + 0.05);
-
-    // Cute tiny happy chirp at end
-    const meow = ctx.createOscillator();
-    meow.type = 'sine';
-    meow.frequency.setValueAtTime(640, now + 0.08);
-    meow.frequency.exponentialRampToValueAtTime(860, now + 0.22);
     const mg = ctx.createGain();
-    mg.gain.setValueAtTime(0.001, now + 0.08);
-    mg.gain.linearRampToValueAtTime(0.06, now + 0.13);
-    mg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-    meow.connect(mg);
+    mg.gain.setValueAtTime(0.0005, now + 0.06);
+    mg.gain.linearRampToValueAtTime(0.048, now + 0.12);
+    mg.gain.exponentialRampToValueAtTime(0.0004, now + 0.27);
+
+    trill.connect(formant);
+    formant.connect(mg);
     mg.connect(this.masterGain);
-    meow.start(now + 0.08);
-    meow.stop(now + 0.28);
+    trill.start(now + 0.06);
+    vib.start(now + 0.06);
+    trill.stop(now + 0.29);
+    vib.stop(now + 0.29);
   }
 
   // Joyful pentatonic chime on unlocking items or drawing fortune slips

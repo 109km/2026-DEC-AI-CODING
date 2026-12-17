@@ -1,10 +1,20 @@
-// Pure Web Audio Studio-Grade Procedural Scene Foley & ASMR Soundscape Engine (0 KB audio assets, Xiaohongshu-safe!)
+import {
+  createKarplusPluckBuffer,
+  createRealisticCatPurrBuffer,
+  createRealisticFireBuffer,
+  createRealisticRainBuffer,
+  createRealisticRustleBuffer,
+  createRealisticSimmerBuffer,
+  createRealisticVinylBuffer,
+  createRealisticWaterBuffer,
+} from './realisticFoley.js';
+
+// Pure Web Audio Studio-Grade Physically-Modeled Scene Foley & ASMR Engine (0 KB audio assets, Xiaohongshu-safe!)
 // Architecture:
 //   - Main Lullaby (Sleep Mode): Equipped Wooden Fish + Long-Sustain Alms Bowl at a slow sleepy pace (32 -> 22 BPM).
-//   - 13 Unmistakable Per-Scene Soundscapes: Every single scene has 4 distinct, immediately recognizable
-//     foley & gentle tonal signatures (clocks, bamboo shishi-odoshi, koto, guqin, bronze bells, desert oud,
-//     nylon guitar, wooden marimba, lo-fi diner Rhodes, campfire crackles + owl, Parisian café piano + cups,
-//     baroque chamber harp + grandfather clock) with whisper-soft rain/air floors and ZERO overpowering wind roar!
+//   - 13 Unmistakable Per-Scene Soundscapes: Every sound uses realistic physical modeling (bioacoustic laryngeal
+//     cat purr, 4-layer wood combustion fireplace, Karplus-Strong plucked strings, Minnaert rain/brook bubbles,
+//     anchor-escapement wooden clocks, 48Hz wing-stridulation crickets, vocal-sac pond frogs, breathy night owls).
 
 export const SCENE_ASMR_PROFILES = {
   home: {
@@ -18,7 +28,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Cat Purr', zh: '猫咪呼噜' },
         desc: { en: 'Warm, rhythmic breathing purr right beside you', zh: '耳畔温柔规律的猫咪呼噜声' },
         defaultVol: 0.65,
-        synth: { kind: 'cat_purr', scale: 0.34 },
+        synth: { kind: 'cat_purr', scale: 0.42 },
       },
       {
         id: 'wall_clock',
@@ -26,23 +36,23 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Wooden Wall Clock', zh: '木钟滴答' },
         desc: { en: 'Gentle 60 BPM vintage home pendulum tick-tock', zh: '复古木质挂钟舒缓轻柔的滴答声' },
         defaultVol: 0.56,
-        synth: { kind: 'clock', intervalMs: 1000, tickFreq: 1320, tockFreq: 1060, scale: 0.22 },
+        synth: { kind: 'clock', intervalMs: 1000, tickFreq: 1180, tockFreq: 920, bodyFreq: 440, scale: 0.24 },
       },
       {
         id: 'cozy_hearth',
         emoji: '🔥',
         name: { en: 'Fireplace Crackles', zh: '壁炉噼啪' },
         desc: { en: 'Crisp indoor wood pops with a whisper-soft ember bed', zh: '清脆温暖的壁炉木柴爆裂声' },
-        defaultVol: 0.52,
-        synth: { kind: 'hearth', freq: 170, scale: 0.08, crackleRate: 0.58, crackleFreq: 1550, crackleGain: 0.42 },
+        defaultVol: 0.56,
+        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.36, logPopRate: 0.24, logPopGain: 0.28 },
       },
       {
         id: 'window_rain',
         emoji: '🌧️',
         name: { en: 'Window Raindrops', zh: '窗棂细雨' },
         desc: { en: 'Delicate raindrops tapping glass (soft, never loud)', zh: '轻柔敲击玻璃窗的细密雨滴声' },
-        defaultVol: 0.40,
-        synth: { kind: 'rain', freq: 920, q: 0.7, scale: 0.09, dripRate: 0.56, dripGain: 0.16 },
+        defaultVol: 0.42,
+        synth: { kind: 'rain', surface: 'glass', scale: 0.19, dripRate: 0.42, dripGain: 0.11 },
       },
     ],
   },
@@ -57,7 +67,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Bamboo Shishi-Odoshi', zh: '鹿威竹泉' },
         desc: { en: 'Iconic hollow bamboo water-clack & stone basin trickle', zh: '京都禅院标志性的空灵竹筒叩石与石钵流水' },
         defaultVol: 0.72,
-        synth: { kind: 'water_brook', freq: 1280, q: 1.4, lfoRate: 0.28, lfoDepth: 220, scale: 0.075, dripRate: 0.48, dripGain: 0.14, bambooRate: 0.65, bambooGain: 0.34 },
+        synth: { kind: 'water_brook', scale: 0.23, dripRate: 0.32, dripGain: 0.10, bambooRate: 0.65, bambooGain: 0.30 },
       },
       {
         id: 'furin_chimes',
@@ -65,7 +75,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Kyoto Glass Wind Chimes', zh: '玻璃风铃' },
         desc: { en: 'Sparkling Japanese pentatonic glass furin bells', zh: '清澈透亮的日式玻璃风铃轻鸣' },
         defaultVol: 0.64,
-        synth: { kind: 'chimes', scale: 0, chimeRate: 0.72, chimeGain: 0.13, chimeDecay: 2.2, chimeCluster: true, chimeNotes: [1046.5, 1174.66, 1318.5, 1567.98, 1760.0] },
+        synth: { kind: 'chimes', material: 'glass', scale: 0, chimeRate: 0.72, chimeGain: 0.13, chimeDecay: 2.2, chimeCluster: true, chimeNotes: [1046.5, 1174.66, 1318.5, 1567.98, 1760.0] },
       },
       {
         id: 'zen_warbler',
@@ -80,8 +90,8 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '🌧️',
         name: { en: 'Temple Eave Drips', zh: '古寺檐滴' },
         desc: { en: 'Quiet water drops falling from wooden shrine eaves', zh: '木质古檐滴落的清净雨滴' },
-        defaultVol: 0.36,
-        synth: { kind: 'rain', freq: 1040, q: 0.75, scale: 0.07, dripRate: 0.64, dripGain: 0.17 },
+        defaultVol: 0.38,
+        synth: { kind: 'rain', surface: 'eaves', scale: 0.15, dripRate: 0.54, dripGain: 0.12 },
       },
     ],
   },
@@ -104,7 +114,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'River Boat & Oar', zh: '画舫水桨' },
         desc: { en: 'Gentle rhythmic wooden oar splashes & lantern-lit ripples', zh: '木舟慢划夜河的温柔水波与桨声' },
         defaultVol: 0.58,
-        synth: { kind: 'water_lap', freq: 560, q: 0.85, lfoRate: 0.24, lfoDepth: 200, scale: 0.095, dripRate: 0.56, dripGain: 0.16 },
+        synth: { kind: 'water_lap', scale: 0.24, dripRate: 0.36, dripGain: 0.10 },
       },
       {
         id: 'lantern_bells',
@@ -112,7 +122,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Festival Brass Bells', zh: '花灯清铃' },
         desc: { en: 'Warm tiny shrine bells tinkling beside paper lanterns', zh: '樱花灯笼旁清甜晃动的祭典铜铃' },
         defaultVol: 0.46,
-        synth: { kind: 'chimes', scale: 0, chimeRate: 0.58, chimeGain: 0.11, chimeDecay: 1.7, chimeNotes: [783.99, 880.0, 1046.5, 1318.5] },
+        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.58, chimeGain: 0.11, chimeDecay: 1.7, chimeNotes: [783.99, 880.0, 1046.5, 1318.5] },
       },
       {
         id: 'river_frogs',
@@ -120,7 +130,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Riverside Frogs & Crickets', zh: '河畔蛙虫' },
         desc: { en: 'Peaceful spring evening frogs & soft riverbank crickets', zh: '春夜水岸间舒缓起伏的蛙声与虫鸣' },
         defaultVol: 0.48,
-        synth: { kind: 'frog_crickets', frogRate: 0.44, frogGain: 0.13, cricketRate: 0.52, cricketGain: 0.065, cricketFreq: 3650 },
+        synth: { kind: 'frog_crickets', frogRate: 0.44, frogGain: 0.14, cricketRate: 0.52, cricketGain: 0.075, cricketFreq: 4200 },
       },
     ],
   },
@@ -143,7 +153,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Tea Pour & Porcelain', zh: '烹茶盏响' },
         desc: { en: 'Soft simmering teapot & gentle celadon teacup clinks', zh: '细密煮茶声与清脆青花茶盏轻碰' },
         defaultVol: 0.54,
-        synth: { kind: 'cup_clink', steamFreq: 2250, scale: 0.055, clinkRate: 0.45, clinkGain: 0.13, clinkFreq: 2150 },
+        synth: { kind: 'cup_clink', steamFreq: 2150, scale: 0.15, clinkRate: 0.45, clinkGain: 0.14, clinkFreq: 2150 },
       },
       {
         id: 'lake_birdsong',
@@ -159,7 +169,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Bamboo Canopy Rain', zh: '乌篷细雨' },
         desc: { en: 'Fine raindrops pattering gently on a bamboo raft awning', zh: '细雨轻点乌篷竹顶的温润水滴声' },
         defaultVol: 0.42,
-        synth: { kind: 'rain', freq: 1120, q: 0.72, scale: 0.075, dripRate: 0.60, dripGain: 0.16 },
+        synth: { kind: 'rain', surface: 'bamboo', scale: 0.18, dripRate: 0.44, dripGain: 0.11 },
       },
     ],
   },
@@ -174,7 +184,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Copper Eave Bells', zh: '檐角铜铃' },
         desc: { en: 'Resonant low Chinese bronze bells swaying on palace corners', zh: '红墙金檐四角悠然低鸣的古铜惊鸟铃' },
         defaultVol: 0.70,
-        synth: { kind: 'chimes', scale: 0, chimeRate: 0.66, chimeGain: 0.14, chimeDecay: 3.1, chimeCluster: true, chimeNotes: [392.0, 440.0, 523.25, 587.33, 659.25] },
+        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.66, chimeGain: 0.14, chimeDecay: 3.1, chimeCluster: true, chimeNotes: [392.0, 440.0, 523.25, 587.33, 659.25] },
       },
       {
         id: 'midnight_owl',
@@ -190,7 +200,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Silk Lantern Candle', zh: '宫灯烛火' },
         desc: { en: 'Soft warm candlelight crackles inside red palace lanterns', zh: '红绸宫灯内柔和噼啪的暖烛微响' },
         defaultVol: 0.48,
-        synth: { kind: 'hearth', freq: 210, scale: 0.055, crackleRate: 0.46, crackleFreq: 1750, crackleGain: 0.34 },
+        synth: { kind: 'hearth', fireVariant: 'candle', scale: 0.28 },
       },
       {
         id: 'stone_drips',
@@ -198,7 +208,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Courtyard Stone Drips', zh: '青石檐滴' },
         desc: { en: 'Sparse peaceful droplets falling onto quiet flagstones', zh: '深院青石阶上清疏安静的滴水声' },
         defaultVol: 0.36,
-        synth: { kind: 'rain', freq: 880, q: 0.8, scale: 0.06, dripRate: 0.54, dripGain: 0.16 },
+        synth: { kind: 'rain', surface: 'eaves', scale: 0.13, dripRate: 0.46, dripGain: 0.11 },
       },
     ],
   },
@@ -221,7 +231,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Sanctuary Braziers', zh: '圣殿火盆' },
         desc: { en: 'Warm crackling oil-bowl flames illuminating sandstone pillars', zh: '金字塔殿堂青铜火盆清晰温暖的火焰噼啪' },
         defaultVol: 0.60,
-        synth: { kind: 'hearth', freq: 185, scale: 0.075, crackleRate: 0.56, crackleFreq: 1420, crackleGain: 0.42 },
+        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.36, logPopRate: 0.22, logPopGain: 0.26 },
       },
       {
         id: 'sacred_drone',
@@ -236,8 +246,8 @@ export const SCENE_ASMR_PROFILES = {
         emoji: '✨',
         name: { en: 'Golden Sand Whisper', zh: '流沙轻响' },
         desc: { en: 'Delicate silky sand grains shifting softly (whisper-light)', zh: '微风拂过金沙表层的细腻轻沙声' },
-        defaultVol: 0.30,
-        synth: { kind: 'sand_whisper', freq: 2100, q: 1.4, lfoRate: 0.16, lfoDepth: 320, scale: 0.065 },
+        defaultVol: 0.32,
+        synth: { kind: 'sand_whisper', freq: 2100, scale: 0.17 },
       },
     ],
   },
@@ -260,7 +270,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Nile River Waves', zh: '尼罗水波' },
         desc: { en: 'Slow calm river swells lapping gently against reed banks', zh: '温柔拍打芦苇水岸的尼罗河夜波' },
         defaultVol: 0.56,
-        synth: { kind: 'water_lap', freq: 490, q: 0.85, lfoRate: 0.18, lfoDepth: 170, scale: 0.09, dripRate: 0.48, dripGain: 0.15 },
+        synth: { kind: 'water_lap', scale: 0.24, dripRate: 0.32, dripGain: 0.10 },
       },
       {
         id: 'oasis_frogs',
@@ -268,15 +278,15 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Oasis Frogs & Crickets', zh: '绿洲蛙虫' },
         desc: { en: 'Rhythmic warm twilight chorus along the palm shoreline', zh: '棕榈水岸边清脆舒缓的夏夜蛙鸣与虫吟' },
         defaultVol: 0.56,
-        synth: { kind: 'frog_crickets', frogRate: 0.50, frogGain: 0.14, cricketRate: 0.62, cricketGain: 0.075, cricketFreq: 3500 },
+        synth: { kind: 'frog_crickets', frogRate: 0.50, frogGain: 0.14, cricketRate: 0.62, cricketGain: 0.08, cricketFreq: 4100 },
       },
       {
         id: 'palm_whisper',
         emoji: '🌴',
         name: { en: 'Palm Leaf Swish', zh: '棕榈轻摇' },
         desc: { en: 'Feather-light desert breeze rustling palm fronds', zh: '轻拂棕榈叶梢的柔和夜风' },
-        defaultVol: 0.28,
-        synth: { kind: 'sand_whisper', freq: 1250, q: 1.2, lfoRate: 0.12, lfoDepth: 220, scale: 0.06 },
+        defaultVol: 0.30,
+        synth: { kind: 'sand_whisper', freq: 1250, scale: 0.16 },
       },
     ],
   },
@@ -299,7 +309,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Canal Water & Oar', zh: '运河桨波' },
         desc: { en: 'Gentle flower-boat ripples and soft canal splashes', zh: '划过水上花园运河的清澈细浪声' },
         defaultVol: 0.54,
-        synth: { kind: 'water_lap', freq: 580, q: 0.8, lfoRate: 0.22, lfoDepth: 190, scale: 0.09, dripRate: 0.52, dripGain: 0.15 },
+        synth: { kind: 'water_lap', scale: 0.23, dripRate: 0.36, dripGain: 0.10 },
       },
       {
         id: 'mission_bells',
@@ -307,7 +317,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Distant Plaza Bells', zh: '老城远钟' },
         desc: { en: 'Warm nostalgic bronze bell chimes across the twilight town', zh: '老城广场傍晚悠扬飘来的温柔钟鸣' },
         defaultVol: 0.44,
-        synth: { kind: 'chimes', scale: 0, chimeRate: 0.44, chimeGain: 0.12, chimeDecay: 3.4, chimeNotes: [329.63, 392.0, 440.0, 523.25] },
+        synth: { kind: 'chimes', material: 'bronze', scale: 0, chimeRate: 0.44, chimeGain: 0.12, chimeDecay: 3.4, chimeNotes: [329.63, 392.0, 440.0, 523.25] },
       },
       {
         id: 'chinampa_birds',
@@ -338,7 +348,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Dusk Plaza Crickets', zh: '花夜虫鸣' },
         desc: { en: 'Vivid peaceful chorus of warm evening crickets', zh: '万寿菊花海间清脆欢快的夏夜虫鸣' },
         defaultVol: 0.60,
-        synth: { kind: 'frog_crickets', frogRate: 0, cricketRate: 0.74, cricketGain: 0.085, cricketFreq: 3850 },
+        synth: { kind: 'frog_crickets', frogRate: 0, cricketRate: 0.74, cricketGain: 0.085, cricketFreq: 4320 },
       },
       {
         id: 'altar_candles',
@@ -346,15 +356,15 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Altar Candlelight', zh: '烛火微光' },
         desc: { en: 'Cozy popping beeswax candles around marigold petals', zh: '金色花瓣旁温暖轻爆的蜂蜡烛火声' },
         defaultVol: 0.48,
-        synth: { kind: 'hearth', freq: 205, scale: 0.06, crackleRate: 0.48, crackleFreq: 1620, crackleGain: 0.36 },
+        synth: { kind: 'hearth', fireVariant: 'candle', scale: 0.28 },
       },
       {
         id: 'papel_picado',
         emoji: '🎐',
         name: { en: 'Papel Picado Flutter', zh: '剪纸轻摇' },
         desc: { en: 'Soft papery banners fluttering overhead in warm air', zh: '头顶彩色剪纸旗轻柔沙沙摇曳' },
-        defaultVol: 0.30,
-        synth: { kind: 'sand_whisper', freq: 1680, q: 1.3, lfoRate: 0.22, lfoDepth: 280, scale: 0.065 },
+        defaultVol: 0.32,
+        synth: { kind: 'sand_whisper', freq: 1680, scale: 0.16 },
       },
     ],
   },
@@ -377,7 +387,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Jukebox Vinyl Crackle', zh: '黑胶唱片噼啪' },
         desc: { en: 'Crisp nostalgic analog record pops & soft turntable warmth', zh: '真实治愈的黑胶唱片细碎爆音与模拟暖噪' },
         defaultVol: 0.62,
-        synth: { kind: 'vinyl', freq: 1850, q: 0.9, scale: 0.055, vinylRate: 0.68, vinylGain: 0.32 },
+        synth: { kind: 'vinyl', scale: 0.24 },
       },
       {
         id: 'diner_coffee',
@@ -385,7 +395,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Coffee Mug & Simmer', zh: '咖啡杯与微沸' },
         desc: { en: 'Cozy ceramic diner mug clinks & quiet coffee pot steam', zh: '深夜餐吧清脆的瓷杯轻碰与微弱咖啡壶蒸汽' },
         defaultVol: 0.48,
-        synth: { kind: 'cup_clink', steamFreq: 2150, scale: 0.05, clinkRate: 0.46, clinkGain: 0.13, clinkFreq: 1880 },
+        synth: { kind: 'cup_clink', steamFreq: 2150, scale: 0.14, clinkRate: 0.46, clinkGain: 0.14, clinkFreq: 1880 },
       },
       {
         id: 'desert_thunder',
@@ -393,7 +403,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Distant Mesa Thunder', zh: '公路远雷与雨' },
         desc: { en: 'Soft rolling desert thunder & light neon-window rain', zh: '遥远公路天际温柔滚过的闷雷与窗外微雨' },
         defaultVol: 0.52,
-        synth: { kind: 'thunder', scale: 0.06, thunderRate: 0.44, thunderGain: 0.30, dripRate: 0.44, dripGain: 0.13 },
+        synth: { kind: 'thunder', surface: 'glass', scale: 0.12, thunderRate: 0.44, thunderGain: 0.34, dripRate: 0.32, dripGain: 0.09 },
       },
     ],
   },
@@ -408,7 +418,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Canyon Campfire', zh: '峡谷木柴篝火' },
         desc: { en: 'Rich, vivid crackling cedar logs & popping sparks', zh: '清晰温暖的营地干柴噼啪爆裂与火星声' },
         defaultVol: 0.72,
-        synth: { kind: 'hearth', freq: 185, scale: 0.09, crackleRate: 0.68, crackleFreq: 1360, crackleGain: 0.46 },
+        synth: { kind: 'hearth', fireVariant: 'campfire', scale: 0.42, logPopRate: 0.34, logPopGain: 0.32 },
       },
       {
         id: 'canyon_owl_crickets',
@@ -416,7 +426,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Canyon Owl & Crickets', zh: '峡谷夜鸮虫鸣' },
         desc: { en: 'Echoing desert owl hoots & crisp Milky Way crickets', zh: '红岩峡谷间的悠远夜鸮啼叫与清脆夏夜虫鸣' },
         defaultVol: 0.60,
-        synth: { kind: 'owl_crickets', owlRate: 0.42, owlGain: 0.14, owlFreq: 340, cricketRate: 0.64, cricketGain: 0.08, cricketFreq: 3950 },
+        synth: { kind: 'owl_crickets', owlRate: 0.42, owlGain: 0.14, owlFreq: 340, cricketRate: 0.64, cricketGain: 0.08, cricketFreq: 4380 },
       },
       {
         id: 'camp_guitar',
@@ -432,7 +442,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Fireside Cat Purr', zh: '营地猫呼噜' },
         desc: { en: 'Sleepy companion cat purring warmly beside the embers', zh: '依偎在篝火暖意旁的猫咪安稳呼噜声' },
         defaultVol: 0.48,
-        synth: { kind: 'cat_purr', scale: 0.32 },
+        synth: { kind: 'cat_purr', scale: 0.40 },
       },
     ],
   },
@@ -455,7 +465,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Porcelain Cups & Steam', zh: '瓷杯与浓缩蒸汽' },
         desc: { en: 'Delicate espresso saucer clinks & soft bistro steam murmur', zh: '清脆雅致的咖啡杯碟轻响与微弱浓缩蒸汽' },
         defaultVol: 0.56,
-        synth: { kind: 'cup_clink', steamFreq: 2450, scale: 0.055, clinkRate: 0.52, clinkGain: 0.14, clinkFreq: 2450 },
+        synth: { kind: 'cup_clink', steamFreq: 2450, scale: 0.14, clinkRate: 0.52, clinkGain: 0.14, clinkFreq: 2450 },
       },
       {
         id: 'paris_vinyl',
@@ -463,7 +473,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Bistro Vinyl Warmth', zh: '法式黑胶底噪' },
         desc: { en: 'Cozy analog turntable pops inside the candlelit café', zh: '老唱片机轻转时的细腻暖噪与轻爆音' },
         defaultVol: 0.48,
-        synth: { kind: 'vinyl', freq: 1620, q: 0.85, scale: 0.05, vinylRate: 0.58, vinylGain: 0.28 },
+        synth: { kind: 'vinyl', scale: 0.21 },
       },
       {
         id: 'awning_rain',
@@ -471,7 +481,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Café Awning Raindrops', zh: '露台雨篷雨滴' },
         desc: { en: 'Light crisp raindrops pattering on the striped awning', zh: '轻快细碎的巴黎小雨敲打咖啡馆雨篷' },
         defaultVol: 0.42,
-        synth: { kind: 'rain', freq: 1050, q: 0.72, scale: 0.08, dripRate: 0.62, dripGain: 0.17 },
+        synth: { kind: 'rain', surface: 'eaves', scale: 0.18, dripRate: 0.46, dripGain: 0.11 },
       },
     ],
   },
@@ -494,15 +504,15 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Palace Grandfather Clock', zh: '古董落地座钟' },
         desc: { en: 'Deep, stately slow pendulum tick-tock in a quiet velvet salon', zh: '沉稳浑厚的宫廷古董座钟慢摆滴答声' },
         defaultVol: 0.60,
-        synth: { kind: 'clock', intervalMs: 1250, tickFreq: 860, tockFreq: 680, scale: 0.25 },
+        synth: { kind: 'clock', intervalMs: 1250, tickFreq: 760, tockFreq: 600, bodyFreq: 290, scale: 0.28 },
       },
       {
         id: 'marble_fireplace',
         emoji: '🔥',
         name: { en: 'Marble Fireplace', zh: '大理石壁炉' },
         desc: { en: 'Rich aristocratic hearth logs crackling softly in candlelight', zh: '大理石壁炉中深沉温暖的炉火木柴噼啪声' },
-        defaultVol: 0.50,
-        synth: { kind: 'hearth', freq: 175, scale: 0.075, crackleRate: 0.50, crackleFreq: 1380, crackleGain: 0.38 },
+        defaultVol: 0.52,
+        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.34, logPopRate: 0.22, logPopGain: 0.25 },
       },
       {
         id: 'chandelier_crystal',
@@ -510,7 +520,7 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Crystal Chandelier Tinkle', zh: '水晶吊灯清响' },
         desc: { en: 'Delicate glassy high harmonics sparkling from tall chandeliers', zh: '高悬水晶吊灯微颤时清灵细碎的琉璃声' },
         defaultVol: 0.44,
-        synth: { kind: 'chimes', scale: 0, chimeRate: 0.54, chimeGain: 0.10, chimeDecay: 2.0, chimeCluster: true, chimeNotes: [1318.5, 1567.98, 1760.0, 2093.0] },
+        synth: { kind: 'chimes', material: 'glass', scale: 0, chimeRate: 0.54, chimeGain: 0.10, chimeDecay: 2.0, chimeCluster: true, chimeNotes: [1318.5, 1567.98, 1760.0, 2093.0] },
       },
     ],
   },
@@ -532,6 +542,8 @@ export class AsmrSleepEngine {
     this.busGain = null;
     this.noiseBuffer = null;
     this.brownBuffer = null;
+    this.foleyCache = new Map();
+    this.pluckCache = new Map();
 
     // Active continuous audio node groups for the current scene's unique layers
     this.layerGroups = new Map();
@@ -844,7 +856,7 @@ export class AsmrSleepEngine {
           break;
         }
         if (s.kind === 'chimes') {
-          this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.2, s.chimeCluster);
+          this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.2, s.chimeCluster, s.material || 'bronze');
           break;
         }
         if (s.bambooRate) {
@@ -973,69 +985,95 @@ export class AsmrSleepEngine {
     }
   }
 
+  _getFoleyBuffer(key, builder) {
+    if (this.foleyCache.has(key)) return this.foleyCache.get(key);
+    const ctx = this.soundEngine.ctx;
+    if (!ctx) return null;
+    const buf = builder(ctx);
+    this.foleyCache.set(key, buf);
+    return buf;
+  }
+
   _buildLayerNode(layer, vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return null;
 
     const s = layer.synth || {};
     const kind = s.kind || 'rain';
-    const scale = s.scale ?? 0.08;
+    const scale = s.scale ?? 0.18;
     const nodes = [];
     const gain = ctx.createGain();
 
     if (kind === 'cat_purr') {
-      const deepCat = this.catId === 'mainecoon' || this.catId === 'maneki';
-      const carrierFreq = deepCat ? 44 : this.catId === 'persian' ? 58 : 50;
-      const rattleFreq = deepCat ? 22 : 26;
-
-      const carrier = ctx.createOscillator();
-      carrier.type = 'triangle';
-      carrier.frequency.value = carrierFreq;
-
-      const sub = ctx.createOscillator();
-      sub.type = 'sine';
-      sub.frequency.value = carrierFreq * 0.5;
-      const subGain = ctx.createGain();
-      subGain.gain.value = 0.5;
-      sub.connect(subGain);
-
-      const flutter = ctx.createOscillator();
-      flutter.type = 'sine';
-      flutter.frequency.value = rattleFreq;
-      const flutterDepth = ctx.createGain();
-      flutterDepth.gain.value = 0.36;
-      const flutterAmp = ctx.createGain();
-      flutterAmp.gain.value = 0.58;
-      flutter.connect(flutterDepth);
-      flutterDepth.connect(flutterAmp.gain);
-
-      const breathLfo = ctx.createOscillator();
-      breathLfo.type = 'sine';
-      breathLfo.frequency.value = 0.25;
-      const breathDepth = ctx.createGain();
-      breathDepth.gain.value = 0.42;
-      const breathAmp = ctx.createGain();
-      breathAmp.gain.value = 0.54;
-      breathLfo.connect(breathDepth);
-      breathDepth.connect(breathAmp.gain);
-
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = deepCat ? 165 : 210;
-
-      carrier.connect(lp);
-      subGain.connect(lp);
-      lp.connect(flutterAmp);
-      flutterAmp.connect(breathAmp);
-      breathAmp.connect(gain);
-
-      carrier.start();
-      sub.start();
-      flutter.start();
-      breathLfo.start();
-      nodes.push(carrier, sub, flutter, breathLfo);
+      // Bioacoustic living cat purr buffer (asymmetric inhale/exhale glottal pulse trains + chest/throat/nasal formants)
+      const buf = this._getFoleyBuffer(`purr:${this.catId}`, (c) => createRealisticCatPurrBuffer(c, this.catId));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 1.2);
+      nodes.push(src);
+    } else if (kind === 'hearth') {
+      // 4-layer physically modeled wood combustion buffer (organic flame licks + micro-sizzle + clustered dry wood snaps)
+      const variant = s.fireVariant || 'hearth';
+      const buf = this._getFoleyBuffer(`fire:${variant}`, (c) => createRealisticFireBuffer(c, variant));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 2.0);
+      nodes.push(src);
+    } else if (kind === 'rain' || kind === 'thunder') {
+      // Sample-accurate raindrop patter impacts (NOT flat bandpass noise!)
+      const surface = s.surface || 'glass';
+      const buf = this._getFoleyBuffer(`rain:${surface}`, (c) => createRealisticRainBuffer(c, surface));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 1.8);
+      nodes.push(src);
+    } else if (kind === 'water_brook' || kind === 'water_lap') {
+      // Minnaert micro-bubble brook & organic wave lap buffer
+      const mode = kind === 'water_brook' ? 'brook' : 'lap';
+      const buf = this._getFoleyBuffer(`water:${mode}`, (c) => createRealisticWaterBuffer(c, mode));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 2.0);
+      nodes.push(src);
+    } else if (kind === 'vinyl') {
+      // Authentic 33 1/3 RPM vinyl dust ticks & subtle turntable warmth
+      const buf = this._getFoleyBuffer('vinyl:33', (c) => createRealisticVinylBuffer(c));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 2.0);
+      nodes.push(src);
+    } else if (kind === 'cup_clink') {
+      // Simmering kettle / espresso micro-bubbles & gentle steam
+      const cf = Math.round(s.steamFreq || 2200);
+      const buf = this._getFoleyBuffer(`simmer:${cf}`, (c) => createRealisticSimmerBuffer(c, cf));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 2.0);
+      nodes.push(src);
+    } else if (kind === 'sand_whisper') {
+      // Organic intermittent granular rustle with silent gaps (zero steady wind hiss!)
+      const cf = Math.round(s.freq || 1650);
+      const buf = this._getFoleyBuffer(`rustle:${cf}`, (c) => createRealisticRustleBuffer(c, cf));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime, Math.random() * 2.0);
+      nodes.push(src);
     } else if (kind === 'harmonic_pad') {
-      // Warm meditative temple fifth drone (zero wind hiss!)
+      // Warm meditative temple fifth drone
       const o1 = ctx.createOscillator();
       o1.type = 'sine';
       o1.frequency.value = s.f1 || 110;
@@ -1073,40 +1111,14 @@ export class AsmrSleepEngine {
       o3.start();
       lfo.start();
       nodes.push(o1, o2, o3, lfo);
-    } else if (kind === 'hearth' || kind === 'thunder') {
-      // Tiny whisper-low warm bed so crackles & distant thunder shine cleanly
-      const src = ctx.createBufferSource();
-      src.buffer = this.brownBuffer;
-      src.loop = true;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = s.freq || 165;
-      src.connect(lp);
-      lp.connect(gain);
-      src.start();
-      nodes.push(src);
     } else {
-      // Whisper-light textured bed (rain, water_lap, water_brook, sand_whisper, cup_clink steam, vinyl floor)
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
       src.loop = true;
       const filter = ctx.createBiquadFilter();
-      filter.type = kind === 'water_lap' ? 'lowpass' : 'bandpass';
-      filter.frequency.value = s.steamFreq || s.freq || 960;
+      filter.type = 'bandpass';
+      filter.frequency.value = s.freq || 960;
       filter.Q.value = s.q || 0.9;
-
-      if (s.lfoRate) {
-        const lfo = ctx.createOscillator();
-        lfo.type = 'sine';
-        lfo.frequency.value = s.lfoRate;
-        const lg = ctx.createGain();
-        lg.gain.value = s.lfoDepth || 180;
-        lfo.connect(lg);
-        lg.connect(filter.frequency);
-        lfo.start();
-        nodes.push(lfo);
-      }
-
       src.connect(filter);
       filter.connect(gain);
       src.start();
@@ -1138,7 +1150,7 @@ export class AsmrSleepEngine {
           if (vol <= 0.02) return;
           const isTick = this.clockParity % 2 === 0;
           this.clockParity += 1;
-          this._playClockTick(isTick ? s.tickFreq : s.tockFreq, vol * (s.scale || 0.22), isTick);
+          this._playClockTick(isTick ? s.tickFreq : s.tockFreq, s.bodyFreq || 420, vol * (s.scale || 0.24), isTick);
         }, s.intervalMs || 1000);
         this.clockTimers.push(id);
       }
@@ -1154,26 +1166,8 @@ export class AsmrSleepEngine {
   _startEventLoops() {
     this._clearEventLoops();
 
-    // 1) Crisp micro-foley: fireplace crackles & vinyl pops (~200ms)
-    this.eventTimers.push(
-      window.setInterval(() => {
-        if (!this.ambientActive || !this.soundEngine.soundOn) return;
-        const prof = getSceneAsmrProfile(this.sceneId);
-        for (const layer of prof.layers) {
-          const vol = this._getLayerVol(layer);
-          if (vol <= 0.02) continue;
-          const s = layer.synth || {};
-          if (s.crackleRate && Math.random() < s.crackleRate) {
-            this._playCrackle(vol * (s.crackleGain || 0.38), (s.crackleFreq || 1450) + Math.random() * 2000, 0.019);
-          }
-          if (s.vinylRate && Math.random() < s.vinylRate) {
-            this._playCrackle(vol * (s.vinylGain || 0.28), 2700 + Math.random() * 3400, 0.007);
-          }
-        }
-      }, 200)
-    );
-
-    // 2) Distinct nature & indoor foley: raindrops, crickets, frogs, porcelain cup clinks (~1.25s)
+    // 1) Organic nature & indoor foley: raindrops, crickets, frogs, porcelain cup clinks, occasional dry log pops (~1.35s)
+    // (Continuous fireplace crackles & vinyl dust run natively inside their sample-accurate stereo buffers!)
     this.eventTimers.push(
       window.setInterval(() => {
         if (!this.ambientActive || !this.soundEngine.soundOn) return;
@@ -1182,23 +1176,37 @@ export class AsmrSleepEngine {
           const vol = this._getLayerVol(layer);
           if (vol <= 0.03) continue;
           const s = layer.synth || {};
+          if (s.logPopRate && Math.random() < s.logPopRate) {
+            // Random sub-second offset so occasional dry log cracks never feel quantized to a grid!
+            const jitterMs = Math.floor(Math.random() * 950);
+            window.setTimeout(() => {
+              if (this.ambientActive && this.soundEngine.soundOn) {
+                this._playWoodLogPop(vol * (s.logPopGain || 0.26));
+              }
+            }, jitterMs);
+          }
           if (s.dripRate && Math.random() < s.dripRate) {
-            this._playWaterDrop(vol * (s.dripGain || 0.15));
+            const jitterMs = Math.floor(Math.random() * 750);
+            window.setTimeout(() => {
+              if (this.ambientActive && this.soundEngine.soundOn) {
+                this._playWaterDrop(vol * (s.dripGain || 0.11));
+              }
+            }, jitterMs);
           }
           if (s.cricketRate && Math.random() < s.cricketRate) {
-            this._playNightCricket(vol * (s.cricketGain || 0.075), s.cricketFreq || 3750);
+            this._playNightCricket(vol * (s.cricketGain || 0.08), s.cricketFreq || 4250);
           }
           if (s.frogRate && Math.random() < s.frogRate * 0.45) {
-            this._playFrogCroak(vol * (s.frogGain || 0.13));
+            this._playFrogCroak(vol * (s.frogGain || 0.14));
           }
           if (s.clinkRate && Math.random() < s.clinkRate * 0.42) {
-            this._playPorcelainClink(s.clinkFreq || 2150, vol * (s.clinkGain || 0.13));
+            this._playPorcelainClink(s.clinkFreq || 2150, vol * (s.clinkGain || 0.14));
           }
         }
-      }, 1250)
+      }, 1350)
     );
 
-    // 3) Recognizable scene signatures: koto/guqin/oud/guitar/marimba/harp/piano, Rhodes, chimes, bamboo, birds, owl, thunder (~2.8s)
+    // 2) Recognizable scene signatures: koto/guqin/oud/guitar/marimba/harp/piano, Rhodes, chimes, bamboo, birds, owl, thunder (~2.85s)
     this.eventTimers.push(
       window.setInterval(() => {
         if (!this.ambientActive || !this.soundEngine.soundOn) return;
@@ -1214,10 +1222,10 @@ export class AsmrSleepEngine {
             this._playRhodesChord(vol * (s.gain || 0.14));
           }
           if (s.chimeRate && Math.random() < s.chimeRate) {
-            this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.3, s.chimeCluster);
+            this._playChimeEvent(s.chimeNotes, vol * (s.chimeGain || 0.12), s.chimeDecay || 2.3, s.chimeCluster, s.material || 'bronze');
           }
           if (s.bambooRate && Math.random() < s.bambooRate) {
-            this._playBambooClack(vol * (s.bambooGain || 0.32));
+            this._playBambooClack(vol * (s.bambooGain || 0.30));
           }
           if (s.birdRate && Math.random() < s.birdRate) {
             this._playBirdCall(s.birdStyle || 'valley', vol * (s.birdGain || 0.11));
@@ -1226,10 +1234,10 @@ export class AsmrSleepEngine {
             this._playOwlHoot(s.owlFreq || 360, vol * (s.owlGain || 0.14));
           }
           if (s.thunderRate && Math.random() < s.thunderRate) {
-            this._playDistantThunder(vol * (s.thunderGain || 0.28));
+            this._playDistantThunder(vol * (s.thunderGain || 0.34));
           }
         }
-      }, 2800)
+      }, 2850)
     );
   }
 
@@ -1251,51 +1259,102 @@ export class AsmrSleepEngine {
     }
   }
 
-  // ==================== STUDIO FOLEY & MUSICAL SYNTHESIZERS ====================
-  _playClockTick(freq, vol, isTick) {
+  // ==================== PHYSICALLY-MODELED FOLEY & MUSICAL SYNTHESIZERS ====================
+
+  // Helper: brief broadband dry micro-transient impulse (used for mechanical clicks, ceramic taps, wood snaps, stone strikes)
+  _spawnDryImpulse(t, durSec, hpFreq, lpFreq, gainVal, pan, withReverb = false) {
+    const ctx = this.soundEngine.ctx;
+    if (!ctx || !this.busGain) return;
+    const len = Math.max(24, Math.floor(ctx.sampleRate * durSec));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / Math.max(2, len * 0.22));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = hpFreq;
+    hp.Q.value = 0.7;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = lpFreq;
+    lp.Q.value = 0.7;
+    const g = ctx.createGain();
+    g.gain.value = gainVal;
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(g);
+    this._connectStereo(g, pan, withReverb);
+    src.start(t);
+  }
+
+  // Real wooden mechanical clock: anchor-escapement double-click + damped hardwood cabinet resonance
+  _playClockTick(freq, bodyFreq, vol, isTick) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.45, now + 0.022);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = freq;
-    bp.Q.value = 5.0;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0005, now);
-    g.gain.linearRampToValueAtTime(vol * (isTick ? 1.0 : 0.78), now + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0003, now + 0.042);
-    osc.connect(bp);
-    bp.connect(g);
-    this._connectStereo(g, isTick ? -0.18 : 0.18);
-    osc.start(now);
-    osc.stop(now + 0.05);
+    const pan = isTick ? -0.14 : 0.14;
+    const gainScale = vol * (isTick ? 1.0 : 0.80);
+
+    // 1) Primary pallet release click + secondary 9ms escape-tooth lock click
+    this._spawnDryImpulse(now, 0.0045, 1400, 7200, gainScale * 0.72, pan);
+    this._spawnDryImpulse(now + 0.0095, 0.0035, 1800, 7600, gainScale * 0.34, pan);
+
+    // 2) Short damped wooden cabinet modes (zero pitch-sweep synth blip!)
+    const modes = [
+      { f: freq, a: 0.42, d: 0.022 },
+      { f: bodyFreq * (isTick ? 1.06 : 0.94), a: 0.52, d: 0.036 },
+    ];
+    modes.forEach(({ f, a, d }) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0004, now);
+      g.gain.linearRampToValueAtTime(gainScale * a, now + 0.0018);
+      g.gain.exponentialRampToValueAtTime(0.0003, now + d);
+      osc.connect(g);
+      this._connectStereo(g, pan);
+      osc.start(now);
+      osc.stop(now + d + 0.01);
+    });
   }
 
+  // Real porcelain/ceramic teacup clink: crisp ceramic contact tap + 3 short-decay inharmonic rim modes
   _playPorcelainClink(baseFreq, vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
-    const pan = (Math.random() - 0.5) * 0.9;
+    const pan = (Math.random() - 0.5) * 0.85;
     const hits = Math.random() < 0.45 ? 2 : 1;
+
     for (let h = 0; h < hits; h++) {
-      const t = now + h * 0.14;
-      const f = baseFreq * (0.94 + Math.random() * 0.14);
-      [1, 2.32].forEach((ratio, idx) => {
+      const t = now + h * (0.095 + Math.random() * 0.05);
+      const hitGain = vol * (h === 0 ? 1.0 : 0.52);
+      const f = baseFreq * (0.95 + Math.random() * 0.10);
+
+      // Crisp 1.8 ms hard-ceramic contact click
+      this._spawnDryImpulse(t, 0.0022, 3200, 11000, hitGain * 0.65, pan, true);
+
+      // 3 authentic porcelain rim modes with realistic ceramic damping (short, crisp — not a long metal bell!)
+      [
+        { ratio: 1.0, amp: 0.65, dec: 0.115 },
+        { ratio: 2.54, amp: 0.34, dec: 0.068 },
+        { ratio: 4.08, amp: 0.16, dec: 0.036 },
+      ].forEach(({ ratio, amp, dec }) => {
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.value = f * ratio;
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0004, t);
-        g.gain.linearRampToValueAtTime(vol * (idx === 0 ? 1.0 : 0.42), t + 0.003);
-        g.gain.exponentialRampToValueAtTime(0.0003, t + (idx === 0 ? 0.24 : 0.10));
+        g.gain.linearRampToValueAtTime(hitGain * amp, t + 0.0018);
+        g.gain.exponentialRampToValueAtTime(0.0003, t + dec);
         osc.connect(g);
         this._connectStereo(g, pan, true);
         osc.start(t);
-        osc.stop(t + 0.28);
+        osc.stop(t + dec + 0.02);
       });
     }
   }
@@ -1305,9 +1364,9 @@ export class AsmrSleepEngine {
     if (!ctx || !this.busGain || !notes?.length) return;
     const now = ctx.currentTime;
     const count = timbre === 'guqin' ? 1 + (Math.random() < 0.45 ? 1 : 0) : 2 + Math.floor(Math.random() * 2);
-    const stepSec = timbre === 'harp' ? 0.22 : timbre === 'guqin' ? 0.65 : timbre === 'marimba' ? 0.30 : 0.36;
+    const stepSec = timbre === 'harp' ? 0.23 : timbre === 'guqin' ? 0.68 : timbre === 'marimba' ? 0.30 : 0.36;
     const baseIdx = Math.floor(Math.random() * notes.length);
-    const pan = (Math.random() - 0.5) * 0.8;
+    const pan = (Math.random() - 0.5) * 0.78;
 
     for (let i = 0; i < count; i++) {
       const idx = Math.max(0, Math.min(notes.length - 1, baseIdx + (Math.random() < 0.65 ? i : -i)));
@@ -1319,88 +1378,73 @@ export class AsmrSleepEngine {
 
   _playSinglePluck(timbre, freq, vol, t, pan) {
     const ctx = this.soundEngine.ctx;
-    const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
+    if (!ctx || !this.busGain) return;
 
-    let decay = 1.9;
-    if (timbre === 'guqin') {
-      osc.type = 'triangle';
-      osc2.type = 'sine';
-      osc.frequency.setValueAtTime(freq * 0.985, t);
-      osc.frequency.exponentialRampToValueAtTime(freq, t + 0.09); // Signature Guqin silk-string slide!
-      osc2.frequency.value = freq * 2.0;
-      lp.frequency.setValueAtTime(freq * 4.2, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.4, t + 2.4);
-      decay = 2.8;
-    } else if (timbre === 'koto') {
-      osc.type = 'sawtooth';
-      osc2.type = 'triangle';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 2.004;
-      lp.frequency.setValueAtTime(freq * 5.0, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 1.5);
-      decay = 1.8;
-    } else if (timbre === 'oud') {
-      osc.type = 'sawtooth';
-      osc2.type = 'triangle';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 1.003; // Double-course warm oud unison!
-      lp.frequency.setValueAtTime(freq * 4.0, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.3, t + 1.2);
-      decay = 1.45;
-    } else if (timbre === 'marimba') {
-      osc.type = 'sine';
-      osc2.type = 'sine';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 4.0; // Signature wooden marimba 4x overtone!
-      lp.frequency.setValueAtTime(freq * 5.0, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.8, t + 0.35);
-      decay = 0.65;
-    } else if (timbre === 'guitar') {
-      osc.type = 'triangle';
-      osc2.type = 'sine';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 2.0;
-      lp.frequency.setValueAtTime(freq * 3.8, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.3, t + 1.6);
-      decay = 1.9;
-    } else if (timbre === 'piano') {
-      osc.type = 'triangle';
-      osc2.type = 'sine';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 2.002;
-      lp.frequency.setValueAtTime(freq * 4.5, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 2.0);
-      decay = 2.2;
-    } else {
-      // Baroque / Oasis Harp
-      osc.type = 'triangle';
-      osc2.type = 'sine';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 2.0;
-      lp.frequency.setValueAtTime(freq * 5.2, t);
-      lp.frequency.exponentialRampToValueAtTime(freq * 1.6, t + 2.2);
-      decay = 2.5;
+    // Karplus-Strong physical waveguide strings for Koto, Guqin, Oud, Guitar, and Harp!
+    if (timbre === 'koto' || timbre === 'guqin' || timbre === 'oud' || timbre === 'guitar' || timbre === 'harp') {
+      const key = `${timbre}:${Math.round(freq * 10)}`;
+      let buf = this.pluckCache.get(key);
+      if (!buf) {
+        buf = createKarplusPluckBuffer(ctx, freq, timbre);
+        if (this.pluckCache.size > 96) this.pluckCache.clear();
+        this.pluckCache.set(key, buf);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      // Subtle organic pitch/velocity micro-variation
+      src.playbackRate.value = 0.9985 + Math.random() * 0.003;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol * 0.95, t);
+      src.connect(g);
+      this._connectStereo(g, pan, true);
+      src.start(t);
+      return;
     }
 
-    const g2 = ctx.createGain();
-    g2.gain.value = timbre === 'marimba' ? 0.24 : 0.32;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0004, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0003, t + decay);
+    if (timbre === 'marimba') {
+      // Realistic rubber-mallet rosewood bar: soft mallet thump + tuned fundamental + fast-decaying 4x arch overtone
+      this._spawnDryImpulse(t, 0.008, 180, 1400, vol * 0.42, pan, true);
+      [
+        { ratio: 1.0, amp: 0.92, dec: 0.58 },
+        { ratio: 3.98, amp: 0.24, dec: 0.15 },
+        { ratio: 9.2, amp: 0.06, dec: 0.045 },
+      ].forEach(({ ratio, amp, dec }) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq * ratio;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0004, t);
+        g.gain.linearRampToValueAtTime(vol * amp, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0003, t + dec);
+        osc.connect(g);
+        this._connectStereo(g, pan, true);
+        osc.start(t);
+        osc.stop(t + dec + 0.03);
+      });
+      return;
+    }
 
-    osc.connect(lp);
-    osc2.connect(g2);
-    g2.connect(lp);
-    lp.connect(g);
-    this._connectStereo(g, pan, true);
-    osc.start(t);
-    osc2.start(t);
-    osc.stop(t + decay + 0.08);
-    osc2.stop(t + decay + 0.08);
+    // Warm felt-hammer upright Parisian piano: soft hammer thump + 4 piano partials with realistic inharmonicity & decay
+    this._spawnDryImpulse(t, 0.010, 140, 1100, vol * 0.26, pan, true);
+    const partials = [
+      { ratio: 1.0, amp: 0.72, dec: 2.3 },
+      { ratio: 2.0014, amp: 0.34, dec: 1.45 },
+      { ratio: 3.004, amp: 0.15, dec: 0.85 },
+      { ratio: 4.009, amp: 0.06, dec: 0.42 },
+    ];
+    partials.forEach(({ ratio, amp, dec }) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq * ratio;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0004, t);
+      g.gain.linearRampToValueAtTime(vol * amp, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0003, t + dec);
+      osc.connect(g);
+      this._connectStereo(g, pan, true);
+      osc.start(t);
+      osc.stop(t + dec + 0.04);
+    });
   }
 
   _playRhodesChord(vol) {
@@ -1417,38 +1461,64 @@ export class AsmrSleepEngine {
     const chord = chords[Math.floor(Math.random() * chords.length)];
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 1250;
+    lp.frequency.value = 1180;
+
+    // Classic gentle Rhodes stereo tremolo
+    const trem = ctx.createOscillator();
+    trem.type = 'sine';
+    trem.frequency.value = 3.2;
+    const tremG = ctx.createGain();
+    tremG.gain.value = 0.09;
+    const tremAmp = ctx.createGain();
+    tremAmp.gain.value = 0.91;
+    trem.connect(tremG);
+    tremG.connect(tremAmp.gain);
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0004, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.06);
+    g.gain.linearRampToValueAtTime(vol, now + 0.05);
     g.gain.exponentialRampToValueAtTime(0.0003, now + 3.2);
 
-    lp.connect(g);
+    lp.connect(tremAmp);
+    tremAmp.connect(g);
     this._connectStereo(g, (Math.random() - 0.5) * 0.4, true);
+    trem.start(now);
+    trem.stop(now + 3.35);
 
     chord.forEach((f, i) => {
       const t = now + i * 0.045;
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.value = f;
+      // Characteristic Rhodes tine bell chime (decays quickly into warm fundamental)
       const tine = ctx.createOscillator();
-      tine.type = 'triangle';
-      tine.frequency.value = f * 2.002;
+      tine.type = 'sine';
+      tine.frequency.value = f * 2.001;
+      const bell = ctx.createOscillator();
+      bell.type = 'sine';
+      bell.frequency.value = f * 6.98;
       const tg = ctx.createGain();
-      tg.gain.setValueAtTime(0.22, t);
+      tg.gain.setValueAtTime(0.20, t);
       tg.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.055, t);
+      bg.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+
       osc.connect(lp);
       tine.connect(tg);
       tg.connect(lp);
+      bell.connect(bg);
+      bg.connect(lp);
       osc.start(t);
       tine.start(t);
+      bell.start(t);
       osc.stop(now + 3.3);
       tine.stop(now + 0.6);
+      bell.stop(now + 0.25);
     });
   }
 
-  _playChimeEvent(notes, vol, decay = 2.3, cluster = false) {
+  _playChimeEvent(notes, vol, decay = 2.3, cluster = false, material = 'bronze') {
     const list = notes || [587.33, 659.25, 880.0, 1046.5];
     const count = cluster ? 2 + Math.floor(Math.random() * 2) : 1;
     const now = this.soundEngine.ctx?.currentTime;
@@ -1456,274 +1526,445 @@ export class AsmrSleepEngine {
     const basePan = (Math.random() - 0.5) * 0.9;
     for (let i = 0; i < count; i++) {
       const f = list[Math.floor(Math.random() * list.length)];
-      this._playWhisperChime(f, vol * (1 - i * 0.18), decay, now + i * (0.14 + Math.random() * 0.12), basePan + i * 0.1);
+      this._playWhisperChime(f, vol * (1 - i * 0.18), decay, now + i * (0.14 + Math.random() * 0.14), basePan + i * 0.1, material);
     }
   }
 
-  _playWhisperChime(freq, vol, decay = 2.4, startTime = null, pan = null) {
+  _playWhisperChime(freq, vol, decay = 2.4, startTime = null, pan = null, material = 'bronze') {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = startTime ?? ctx.currentTime;
     const p = pan ?? (Math.random() - 0.5) * 1.1;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-    const overtone = ctx.createOscillator();
-    overtone.type = 'sine';
-    overtone.frequency.value = freq * 2.756; // Real metallic/glass bell partial!
-    const ovGain = ctx.createGain();
-    ovGain.gain.value = 0.20;
-    overtone.connect(ovGain);
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0004, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.0003, now + decay);
+    // Tiny soft glass/metal clapper tap at attack
+    this._spawnDryImpulse(now, 0.0025, material === 'glass' ? 4200 : 2200, 11000, vol * 0.28, p, true);
 
-    osc.connect(g);
-    ovGain.connect(g);
-    this._connectStereo(g, p, true);
-    osc.start(now);
-    overtone.start(now);
-    osc.stop(now + decay + 0.08);
-    overtone.stop(now + decay + 0.08);
+    const partials =
+      material === 'glass'
+        ? [
+            { r: 1.0, a: 0.78, d: decay },
+            { r: 2.38, a: 0.24, d: decay * 0.55 },
+            { r: 4.15, a: 0.09, d: decay * 0.28 },
+          ]
+        : [
+            { r: 1.0, a: 0.78, d: decay },
+            { r: 2.756, a: 0.24, d: decay * 0.58 },
+            { r: 5.404, a: 0.08, d: decay * 0.26 },
+          ];
+
+    partials.forEach(({ r, a, d }) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq * r;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0004, now);
+      g.gain.linearRampToValueAtTime(vol * a, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0003, now + d);
+      osc.connect(g);
+      this._connectStereo(g, p, true);
+      osc.start(now);
+      osc.stop(now + d + 0.06);
+    });
   }
 
-  _playCrackle(vol, freq, dur) {
+  // Occasional dry wood log crack / resin split (supplements the continuous 4-layer fire buffer)
+  // Uses broadband highpass impulse + damped wood body thud (ZERO tonal bandpass ring!)
+  _playWoodLogPop(vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
-    const len = Math.max(64, Math.floor(ctx.sampleRate * dur));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.24));
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = freq;
-    bp.Q.value = 2.2;
+    const pan = (Math.random() - 0.5) * 0.9;
+
+    // 1) Sharp dry fiber snap (2-3.8 ms broadband highpass)
+    this._spawnDryImpulse(now, 0.0026 + Math.random() * 0.0018, 2200 + Math.random() * 2000, 11500, vol * 0.85, pan);
+
+    // 2) Short dull wooden body thud underneath (360-680 Hz, 12 ms decay)
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    const fWood = 360 + Math.random() * 320;
+    osc.frequency.setValueAtTime(fWood, now);
+    osc.frequency.exponentialRampToValueAtTime(fWood * 0.72, now + 0.012);
     const g = ctx.createGain();
-    g.gain.value = vol * (0.55 + Math.random() * 0.85);
-    src.connect(bp);
-    bp.connect(g);
-    this._connectStereo(g, (Math.random() - 0.5) * 1.1);
-    src.start(now);
+    g.gain.setValueAtTime(0.0004, now);
+    g.gain.linearRampToValueAtTime(vol * 0.26, now + 0.0015);
+    g.gain.exponentialRampToValueAtTime(0.0003, now + 0.016);
+    osc.connect(g);
+    this._connectStereo(g, pan);
+    osc.start(now);
+    osc.stop(now + 0.022);
+
+    // 3) 45% chance of a tiny secondary splinter snap 18-55 ms later
+    if (Math.random() < 0.45) {
+      this._spawnDryImpulse(now + 0.018 + Math.random() * 0.036, 0.0018, 2800, 12000, vol * 0.45, pan + 0.08);
+    }
   }
 
+  // Real physical Minnaert water drop: tiny 2ms splash tap + fast 22ms damped bubble resonance (zero cartoon slow bloop!)
   _playWaterDrop(vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
-    const fStart = 620 + Math.random() * 540;
+    const pan = (Math.random() - 0.5) * 1.1;
+
+    // 1) Microscopic water-surface impact splash (2.5 ms)
+    this._spawnDryImpulse(now, 0.0025, 2400, 9000, vol * 0.34, pan, true);
+
+    // 2) Fast true Minnaert air-cavity bubble plink (18-28 ms)
+    const fStart = 920 + Math.random() * 880;
+    const dur = 0.020 + Math.random() * 0.014;
     const osc = ctx.createOscillator();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(fStart, now);
-    osc.frequency.exponentialRampToValueAtTime(fStart * 1.72, now + 0.06);
+    osc.frequency.setValueAtTime(fStart, now + 0.002);
+    osc.frequency.exponentialRampToValueAtTime(fStart * 1.34, now + 0.002 + dur);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0005, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0004, now + 0.095);
+    g.gain.setValueAtTime(0.0004, now + 0.002);
+    g.gain.linearRampToValueAtTime(vol * 0.72, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0003, now + 0.002 + dur + 0.012);
     osc.connect(g);
-    this._connectStereo(g, (Math.random() - 0.5) * 1.2, true);
-    osc.start(now);
-    osc.stop(now + 0.11);
+    this._connectStereo(g, pan, true);
+    osc.start(now + 0.002);
+    osc.stop(now + 0.002 + dur + 0.02);
   }
 
-  _playNightCricket(vol, centerFreq = 3750) {
+  // Real evening cricket: wing-stridulation 48Hz pulse-train AM on 4.1-4.5 kHz carrier + subtle 2nd harmonic!
+  _playNightCricket(vol, centerFreq = 4250) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
     const pan = (Math.random() - 0.5) * 1.25;
-    const baseF = centerFreq + (Math.random() - 0.5) * 320;
+    const baseF = centerFreq + (Math.random() - 0.5) * 280;
     const chirps = 3 + Math.floor(Math.random() * 2);
+    const stridRate = 45 + Math.random() * 8; // Real Gryllus wing-tooth rub rate (~48 Hz)!
+
     for (let i = 0; i < chirps; i++) {
-      const t = now + i * 0.088;
+      const t = now + i * 0.095;
+      const chirpDur = 0.068;
+
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.value = baseF;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0004, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0004, t + 0.062);
-      osc.connect(g);
-      this._connectStereo(g, pan);
+      const h2 = ctx.createOscillator();
+      h2.type = 'sine';
+      h2.frequency.value = baseF * 2.0;
+      const h2g = ctx.createGain();
+      h2g.gain.value = 0.14;
+
+      // Rapid 48Hz stridulation amplitude pulses inside each chirp!
+      const amOsc = ctx.createOscillator();
+      amOsc.type = 'sine';
+      amOsc.frequency.value = stridRate;
+      const amDepth = ctx.createGain();
+      amDepth.gain.value = 0.48;
+      const amAmp = ctx.createGain();
+      amAmp.gain.value = 0.52;
+      amOsc.connect(amDepth);
+      amDepth.connect(amAmp.gain);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0004, t);
+      env.gain.linearRampToValueAtTime(vol, t + 0.008);
+      env.gain.setValueAtTime(vol * 0.9, t + chirpDur - 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0004, t + chirpDur);
+
+      osc.connect(amAmp);
+      h2.connect(h2g);
+      h2g.connect(amAmp);
+      amAmp.connect(env);
+      this._connectStereo(env, pan, true);
+
       osc.start(t);
-      osc.stop(t + 0.072);
+      h2.start(t);
+      amOsc.start(t);
+      osc.stop(t + chirpDur + 0.01);
+      h2.stop(t + chirpDur + 0.01);
+      amOsc.stop(t + chirpDur + 0.01);
     }
   }
 
+  // Real pond frog: 34 Hz vocal-sac pulse-click train through dual resonant vocal-sac formants (480Hz + 1120Hz)
   _playFrogCroak(vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
     const pan = (Math.random() - 0.5) * 1.1;
-    const base = 185 + Math.random() * 45;
-    for (let i = 0; i < 2; i++) {
-      const t = now + i * 0.24;
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(base, t);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.38, t + 0.12);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 540;
-      bp.Q.value = 3.2;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0004, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.0004, t + 0.16);
-      osc.connect(bp);
-      bp.connect(g);
-      this._connectStereo(g, pan, true);
-      osc.start(t);
-      osc.stop(t + 0.18);
+    const sr = ctx.sampleRate;
+    const croaks = Math.random() < 0.7 ? 2 : 1;
+
+    for (let c = 0; c < croaks; c++) {
+      const t0 = now + c * 0.27;
+      const dur = 0.16 + Math.random() * 0.04;
+      const len = Math.floor(sr * dur);
+      const buf = ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+
+      // Pulse train of vocal-cord flaps at ~32-40 Hz (slight rise)
+      const pulseHz = 31 + Math.random() * 8;
+      let t = 0.008;
+      while (t < dur - 0.012) {
+        const u = t / dur;
+        const env = Math.sin(u * Math.PI);
+        const pos = Math.floor(t * sr);
+        const pw = Math.floor(sr * 0.006);
+        for (let j = 0; j < pw && pos + j < len; j++) {
+          const pu = j / pw;
+          d[pos + j] += Math.sin(pu * Math.PI) * (1 - 0.4 * pu) * env;
+        }
+        t += 1 / (pulseHz * (0.92 + 0.24 * u));
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      // Dual resonant frog vocal-sac formants
+      const f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.setValueAtTime(440 + Math.random() * 60, t0);
+      f1.frequency.exponentialRampToValueAtTime(580 + Math.random() * 70, t0 + dur);
+      f1.Q.value = 5.2;
+
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.value = 1120 + Math.random() * 140;
+      f2.Q.value = 4.5;
+
+      const g1 = ctx.createGain();
+      g1.gain.value = vol * 2.2;
+      const g2 = ctx.createGain();
+      g2.gain.value = vol * 0.85;
+
+      src.connect(f1);
+      src.connect(f2);
+      f1.connect(g1);
+      f2.connect(g2);
+      this._connectStereo(g1, pan, true);
+      this._connectStereo(g2, pan, true);
+      src.start(t0);
     }
   }
 
+  // Real night owl: hollow fundamental + subtle breathy air turbulence + natural attack scoop & soft vocal tremor
   _playOwlHoot(baseFreq = 360, vol = 0.14) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
     const pan = (Math.random() - 0.5) * 1.0;
+
     // Classic gentle "hoo... hoo-hooo"
     const pattern = [
-      { dt: 0, dur: 0.28, f: baseFreq },
-      { dt: 0.42, dur: 0.52, f: baseFreq * 0.92 },
+      { dt: 0, dur: 0.30, f: baseFreq },
+      { dt: 0.46, dur: 0.58, f: baseFreq * 0.91 },
     ];
     pattern.forEach(({ dt, dur, f }) => {
       const t = now + dt;
       const osc = ctx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(f * 1.03, t);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.96, t + dur);
+      // Natural breathy scoop up into note, then gentle downward sigh
+      osc.frequency.setValueAtTime(f * 0.94, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.02, t + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.95, t + dur);
+
+      // Gentle 5.5 Hz organic vocal tremor
+      const vib = ctx.createOscillator();
+      vib.type = 'sine';
+      vib.frequency.value = 5.5;
+      const vibG = ctx.createGain();
+      vibG.gain.value = 3.5;
+      vib.connect(vibG);
+      vibG.connect(osc.frequency);
+
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0003, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.06);
+      g.gain.linearRampToValueAtTime(vol, t + 0.065);
+      g.gain.setValueAtTime(vol * 0.85, t + dur * 0.62);
       g.gain.exponentialRampToValueAtTime(0.0003, t + dur);
+
       osc.connect(g);
       this._connectStereo(g, pan, true);
+
+      // Breathy air turbulence through owl's syrinx (makes it sound genuinely alive, not a flute synth!)
+      if (this.noiseBuffer) {
+        const air = ctx.createBufferSource();
+        air.buffer = this.noiseBuffer;
+        air.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = f * 1.6;
+        bp.Q.value = 3.2;
+        const ag = ctx.createGain();
+        ag.gain.setValueAtTime(0.0002, t);
+        ag.gain.linearRampToValueAtTime(vol * 0.34, t + 0.06);
+        ag.gain.exponentialRampToValueAtTime(0.0002, t + dur);
+        air.connect(bp);
+        bp.connect(ag);
+        this._connectStereo(ag, pan, true);
+        air.start(t);
+        air.stop(t + dur + 0.04);
+      }
+
       osc.start(t);
+      vib.start(t);
       osc.stop(t + dur + 0.05);
+      vib.stop(t + dur + 0.05);
     });
   }
 
+  // Real Kyoto bamboo shishi-odoshi: dry wood-on-stone contact transient + 3 hollow cylindrical bamboo tube modes + bounce
   _playBambooClack(vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
     const pan = (Math.random() - 0.5) * 0.85;
-    // Double hollow bamboo shishi-odoshi: primary tip knock + tiny bounce!
+
     [
-      { dt: 0, gain: 1.0, f: 560 },
-      { dt: 0.14, gain: 0.35, f: 610 },
-    ].forEach(({ dt, gain: gm, f }) => {
+      { dt: 0, gm: 1.0, scaleF: 1.0 },
+      { dt: 0.135, gm: 0.34, scaleF: 1.05 },
+    ].forEach(({ dt, gm, scaleF }) => {
       const t = now + dt;
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, t);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.62, t + 0.055);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = f * 0.88;
-      bp.Q.value = 7.5;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0005, t);
-      g.gain.linearRampToValueAtTime(vol * gm, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0004, t + 0.18);
-      osc.connect(bp);
-      bp.connect(g);
-      this._connectStereo(g, pan, true);
-      osc.start(t);
-      osc.stop(t + 0.21);
+      const gHit = vol * gm;
+
+      // 1) Crisp bamboo-on-wet-stone contact click (2.8 ms)
+      this._spawnDryImpulse(t, 0.0032, 950, 5600, gHit * 0.62, pan, true);
+
+      // 2) Three hollow cylindrical bamboo tube resonant modes
+      [
+        { f: 485 * scaleF, amp: 0.78, dec: 0.135 },
+        { f: 1120 * scaleF, amp: 0.42, dec: 0.085 },
+        { f: 1860 * scaleF, amp: 0.16, dec: 0.045 },
+      ].forEach(({ f, amp, dec }) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f * 1.03, t);
+        osc.frequency.exponentialRampToValueAtTime(f, t + 0.015);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0004, t);
+        g.gain.linearRampToValueAtTime(gHit * amp, t + 0.0022);
+        g.gain.exponentialRampToValueAtTime(0.0003, t + dec);
+        osc.connect(g);
+        this._connectStereo(g, pan, true);
+        osc.start(t);
+        osc.stop(t + dec + 0.02);
+      });
     });
   }
 
+  // Real distant rolling thunder: multi-echo canyon/cloud rumble surges with organic amplitude roughness
   _playDistantThunder(vol) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain || !this.brownBuffer) return;
     const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.brownBuffer;
-    src.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(115, now);
-    lp.frequency.exponentialRampToValueAtTime(48, now + 3.2);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0004, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.55);
-    g.gain.exponentialRampToValueAtTime(0.0004, now + 3.4);
-    src.connect(lp);
-    lp.connect(g);
-    this._connectStereo(g, (Math.random() - 0.5) * 0.8);
-    src.start(now);
-    src.stop(now + 3.5);
+    const basePan = (Math.random() - 0.5) * 0.7;
+
+    // 3 overlapping rolling echoes at staggered times, panning slightly across the horizon
+    const rolls = [
+      { dt: 0.0, peakT: 0.32, dur: 2.6, f0: 145, f1: 58, gain: 0.85, pan: basePan },
+      { dt: 0.78, peakT: 0.45, dur: 3.1, f0: 112, f1: 46, gain: 1.0, pan: basePan * 0.4 },
+      { dt: 1.75, peakT: 0.65, dur: 3.4, f0: 84, f1: 38, gain: 0.62, pan: -basePan * 0.6 },
+    ];
+    rolls.forEach(({ dt, peakT, dur, f0, f1, gain: gm, pan }) => {
+      const t = now + dt;
+      const src = ctx.createBufferSource();
+      src.buffer = this.brownBuffer;
+      src.loop = true;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(f0, t);
+      lp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+
+      // Rough cloud-scatter flutter (~4.5 Hz)
+      const rough = ctx.createOscillator();
+      rough.type = 'sine';
+      rough.frequency.value = 3.8 + Math.random() * 2.4;
+      const rg = ctx.createGain();
+      rg.gain.value = 0.24;
+      const ramp = ctx.createGain();
+      ramp.gain.value = 0.76;
+      rough.connect(rg);
+      rg.connect(ramp.gain);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0004, t);
+      g.gain.linearRampToValueAtTime(vol * gm, t + peakT);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + dur);
+
+      src.connect(lp);
+      lp.connect(ramp);
+      ramp.connect(g);
+      this._connectStereo(g, pan);
+      src.start(t, Math.random() * 2.0);
+      rough.start(t);
+      src.stop(t + dur + 0.1);
+      rough.stop(t + dur + 0.1);
+    });
   }
 
+  // Real syrinx birdsong: smooth S-curve glides + subtle rapid FM vibrato + soft 2nd harmonic (never a bare sine beep!)
   _playBirdCall(style = 'valley', vol = 0.11) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
     const now = ctx.currentTime;
     const pan = (Math.random() - 0.5) * 1.1;
-    if (style === 'warbler') {
-      // Japanese Uguisu (Ho-hokekyo) gentle 2-part mountain call
-      const notes = [
-        { dt: 0, dur: 0.36, f0: 1480, f1: 1520 },
-        { dt: 0.44, dur: 0.14, f0: 2150, f1: 1850 },
-        { dt: 0.62, dur: 0.20, f0: 2350, f1: 1920 },
-      ];
-      notes.forEach(({ dt, dur, f0, f1 }) => {
-        const t = now + dt;
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f0, t);
-        osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0003, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.0003, t + dur);
-        osc.connect(g);
-        this._connectStereo(g, pan, true);
-        osc.start(t);
-        osc.stop(t + dur + 0.04);
-      });
-    } else if (style === 'tropical') {
-      // Two bright cheerful rising chirps
-      for (let i = 0; i < 2; i++) {
-        const t = now + i * 0.22;
-        const f0 = 1850 + i * 240;
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f0, t);
-        osc.frequency.exponentialRampToValueAtTime(f0 * 1.32, t + 0.14);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0003, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.025);
-        g.gain.exponentialRampToValueAtTime(0.0003, t + 0.17);
-        osc.connect(g);
-        this._connectStereo(g, pan, true);
-        osc.start(t);
-        osc.stop(t + 0.20);
-      }
-    } else {
-      // Valley misty songbird glide
-      const f0 = 1520 + Math.random() * 260;
+
+    const playSyllable = (t, dur, fStart, fMid, fEnd, vibHz, vibDepth, amp) => {
       const osc = ctx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(f0, now);
-      osc.frequency.exponentialRampToValueAtTime(f0 * 1.24, now + 0.16);
-      osc.frequency.exponentialRampToValueAtTime(f0 * 0.90, now + 0.44);
+      osc.frequency.setValueAtTime(fStart, t);
+      osc.frequency.exponentialRampToValueAtTime(fMid, t + dur * 0.42);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+
+      // Soft 2nd syrinx harmonic for natural brightness
+      const h2 = ctx.createOscillator();
+      h2.type = 'sine';
+      h2.frequency.setValueAtTime(fStart * 2, t);
+      h2.frequency.exponentialRampToValueAtTime(fMid * 2, t + dur * 0.42);
+      h2.frequency.exponentialRampToValueAtTime(fEnd * 2, t + dur);
+      const h2g = ctx.createGain();
+      h2g.gain.value = 0.11;
+
+      if (vibHz > 0) {
+        const vib = ctx.createOscillator();
+        vib.type = 'sine';
+        vib.frequency.value = vibHz;
+        const vg = ctx.createGain();
+        vg.gain.value = vibDepth;
+        vib.connect(vg);
+        vg.connect(osc.frequency);
+        vib.start(t);
+        vib.stop(t + dur + 0.04);
+      }
+
       const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0003, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.06);
-      g.gain.exponentialRampToValueAtTime(0.0003, now + 0.48);
+      g.gain.setValueAtTime(0.0003, t);
+      g.gain.linearRampToValueAtTime(amp, t + Math.min(0.04, dur * 0.25));
+      g.gain.setValueAtTime(amp * 0.85, t + dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0003, t + dur);
+
       osc.connect(g);
+      h2.connect(h2g);
+      h2g.connect(g);
       this._connectStereo(g, pan, true);
-      osc.start(now);
-      osc.stop(now + 0.52);
+      osc.start(t);
+      h2.start(t);
+      osc.stop(t + dur + 0.04);
+      h2.stop(t + dur + 0.04);
+    };
+
+    if (style === 'warbler') {
+      // Authentic Japanese Uguisu ("Hooo... hokekyo!") with delicate syrinx vibrato
+      playSyllable(now, 0.36, 1520, 1580, 1540, 12, 18, vol * 0.82);
+      playSyllable(now + 0.44, 0.12, 2320, 2060, 1860, 26, 35, vol);
+      playSyllable(now + 0.59, 0.19, 2520, 2240, 1920, 30, 48, vol * 0.92);
+    } else if (style === 'tropical') {
+      // Two bright rising garden songbird trills
+      playSyllable(now, 0.15, 1820, 2380, 2220, 28, 42, vol * 0.9);
+      playSyllable(now + 0.21, 0.17, 2080, 2760, 2580, 32, 52, vol);
+    } else {
+      // Jiangnan misty valley thrush call
+      const f0 = 1580 + Math.random() * 240;
+      playSyllable(now, 0.38, f0, f0 * 1.28, f0 * 0.92, 18, 28, vol);
+      if (Math.random() < 0.65) {
+        playSyllable(now + 0.46, 0.22, f0 * 1.15, f0 * 1.38, f0 * 1.06, 24, 34, vol * 0.8);
+      }
     }
   }
 
