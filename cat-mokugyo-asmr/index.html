@@ -26,100 +26,52 @@
       <!-- Floating Merit / Wish / Music Note Particles Layer -->
       <div id="floating-layer" aria-hidden="true"></div>
 
-      <!-- Top HUD -->
+      <!-- Minimalist Top HUD (Single Airy Row) -->
       <header class="top-hud">
         <div class="merit-cluster">
-          <div class="merit-pill" id="merit-pill">
+          <div class="merit-pill" id="merit-pill" title="Merit / 功德">
             <span class="merit-icon" aria-hidden="true">🪷</span>
-            <div class="merit-readout">
-              <span class="merit-label" data-i18n="merit">Merit</span>
-              <span class="merit-value" id="merit-value">0</span>
-            </div>
+            <span class="merit-value" id="merit-value">0</span>
           </div>
 
-          <button class="fortune-meter-btn" id="fortune-meter-btn" type="button">
-            <div class="fortune-ring-wrap">
-              <svg class="fortune-ring" viewBox="0 0 36 36">
-                <circle class="ring-bg" cx="18" cy="18" r="15" />
-                <circle class="ring-fill" id="fortune-ring-fill" cx="18" cy="18" r="15" />
-              </svg>
-              <span class="fortune-icon">🎋</span>
-            </div>
-            <div class="fortune-meter-text">
-              <span class="fortune-meter-title" id="fortune-meter-title">Fortune</span>
-              <span class="fortune-meter-sub" id="fortune-meter-sub">0 / 108</span>
-            </div>
-          </button>
+          <div class="combo-badge hidden" id="combo-badge">
+            <span id="combo-text">x12</span>
+          </div>
         </div>
 
         <div class="top-actions">
-          <button class="icon-pill" id="btn-lang" type="button" title="Language / 语言">
-            <span id="lang-label">中文</span>
-          </button>
-          <button class="icon-pill" id="btn-sound" type="button" aria-label="Toggle Sound">
-            <span id="sound-icon">🔊</span>
-          </button>
           <button class="icon-pill" id="btn-rain" type="button" aria-label="Scene Sound Effects" title="Scene Sound Effects / 场景音效">
             <span id="rain-icon">🎧</span>
+          </button>
+          <button class="icon-pill" id="btn-sound" type="button" aria-label="Toggle Sound" title="Sound / 声音">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button class="icon-pill" id="btn-more" type="button" aria-label="More" title="More / 更多">
+            <span>⋯</span>
+            <span class="dock-dot hidden" id="dot-more"></span>
           </button>
         </div>
       </header>
 
-      <!-- Location, Home Shortcut, Wish & Combo Strip -->
-      <div class="wish-strip">
-        <button class="location-chip" id="btn-location" type="button">
-          <span id="location-flag">🏠</span>
-          <span id="location-name">Cozy Cat Home</span>
-          <span class="wish-edit-dot">▾</span>
-        </button>
-
-        <button class="home-return-chip hidden" id="btn-go-home" type="button">
-          <span>🏠</span>
-          <span data-i18n="homeLabel">Home</span>
-        </button>
-
-        <button class="wish-chip" id="btn-wish" type="button">
-          <span class="wish-spark">✨</span>
-          <span id="current-wish-text">Merit +1</span>
-          <span class="wish-edit-dot">✎</span>
-        </button>
-
-        <div class="combo-badge hidden" id="combo-badge">
-          <span id="combo-text">x12</span>
-        </div>
-      </div>
-
-      <!-- Subtle First-Time Tap Hint -->
+      <!-- Subtle First-Time Tap Hint (auto-fades quickly) -->
       <div class="tap-hint" id="tap-hint">
-        <span id="tap-hint-text" data-i18n="tapHint">Tap anywhere to bonk · Pet cat to purr · Drag to peek</span>
+        <span id="tap-hint-text" data-i18n="tapHint">Tap fish or bowl · Pet cat · Drag to peek</span>
       </div>
 
-      <!-- Solo Bottom Controls -->
+      <!-- Solo Unified Single-Row Floating Dock (5 clean buttons total!) -->
       <footer class="bottom-dock-wrap" id="solo-dock-wrap">
-        <div class="quick-bar">
-          <button class="quick-pill" id="btn-bowl" type="button">
-            <span class="quick-emoji">🔔</span>
-            <span data-i18n="strikeBowl">Alms Bowl</span>
+        <nav class="main-dock unified-dock" aria-label="Controls">
+          <button class="dock-btn dock-action-btn" id="btn-auto" type="button">
+            <span class="dock-emoji">📿</span>
+            <span class="dock-label" id="auto-label">Auto</span>
           </button>
-          <button class="quick-pill" id="btn-auto" type="button">
-            <span class="quick-emoji">📿</span>
-            <span id="auto-label">Auto-Chant</span>
+          <button class="dock-btn dock-action-btn dock-sleep-btn" id="btn-sleep" type="button">
+            <span class="dock-emoji">🌙</span>
+            <span class="dock-label" data-i18n="sleepBtn">Sleep</span>
           </button>
-          <button class="quick-pill" id="btn-pet" type="button">
-            <span class="quick-emoji">🫶</span>
-            <span data-i18n="pet">Pet</span>
-          </button>
-          <button class="quick-pill quick-pill-sleep" id="btn-sleep" type="button">
-            <span class="quick-emoji">🌙</span>
-            <span data-i18n="sleepBtn">Sleep</span>
-          </button>
-          <button class="quick-pill hidden" id="btn-weather" type="button" aria-hidden="true">
-            <span class="quick-emoji" id="weather-emoji">🌅</span>
-            <span id="weather-label">Sunset</span>
-          </button>
-        </div>
 
-        <nav class="main-dock" aria-label="Collections">
+          <span class="dock-divider" aria-hidden="true"></span>
+
           <button class="dock-btn" data-sheet="world" type="button">
             <span class="dock-emoji">🌍</span>
             <span class="dock-label" data-i18n="tabWorld">World</span>
@@ -128,23 +80,12 @@
           <button class="dock-btn" data-sheet="cats" type="button">
             <span class="dock-emoji">🐱</span>
             <span class="dock-label" data-i18n="tabCats">Cats</span>
-            <span class="dock-count" id="cats-count-badge">1/7</span>
             <span class="dock-dot hidden" id="dot-cats"></span>
-          </button>
-          <button class="dock-btn hidden" data-sheet="band" id="dock-band-btn" type="button" aria-hidden="true">
-            <span class="dock-emoji">🎵</span>
-            <span class="dock-label" data-i18n="tabBand">Band</span>
-            <span class="dock-count" id="band-lock-badge">🔒</span>
           </button>
           <button class="dock-btn" data-sheet="style" type="button">
             <span class="dock-emoji">🪵</span>
             <span class="dock-label" data-i18n="tabStyle">Instruments</span>
             <span class="dock-dot hidden" id="dot-style"></span>
-          </button>
-          <button class="dock-btn" data-sheet="fortunes" type="button">
-            <span class="dock-emoji">📜</span>
-            <span class="dock-label" data-i18n="tabFortunes">Fortunes</span>
-            <span class="dock-count" id="fortune-count-badge">0/12</span>
           </button>
         </nav>
       </footer>
@@ -201,23 +142,12 @@
         <div class="band-pads" id="band-pads" aria-label="7-Cat Scale Pads"></div>
       </footer>
 
-      <!-- Sleep & ASMR Mode Bedside Controls -->
+      <!-- Sleep & ASMR Mode Bedside Controls (Clean Single 4-Button Row) -->
       <footer class="sleep-dock-wrap hidden" id="sleep-dock-wrap">
-        <div class="sleep-status-pill" id="sleep-status-pill">
-          <span id="sleep-status-fish">🪵 Camphor · 44 BPM</span>
-          <span class="sleep-status-sep">·</span>
-          <span id="sleep-status-scene">🌧️ Window Rain</span>
-          <span class="sleep-status-dream hidden" id="sleep-status-dream">🌙 +0</span>
-        </div>
-
         <div class="sleep-bar">
           <button class="sleep-btn sleep-exit-btn" id="btn-sleep-exit" type="button">
             <span>←</span>
             <span data-i18n="sleepExit">Wake Up</span>
-          </button>
-          <button class="sleep-btn active" id="btn-sleep-fish-toggle" type="button">
-            <span>🪵</span>
-            <span id="sleep-fish-bpm-chip">44 BPM</span>
           </button>
           <button class="sleep-btn sleep-mixer-btn" id="btn-sleep-mixer" type="button">
             <span>🎧</span>

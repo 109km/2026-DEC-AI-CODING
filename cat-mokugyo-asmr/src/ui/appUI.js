@@ -56,6 +56,8 @@ export class AppUI {
       soundIcon: document.getElementById('sound-icon'),
       btnRain: document.getElementById('btn-rain'),
       rainIcon: document.getElementById('rain-icon'),
+      btnMore: document.getElementById('btn-more'),
+      dotMore: document.getElementById('dot-more'),
       btnLocation: document.getElementById('btn-location'),
       locationFlag: document.getElementById('location-flag'),
       locationName: document.getElementById('location-name'),
@@ -75,7 +77,7 @@ export class AppUI {
       weatherEmoji: document.getElementById('weather-emoji'),
       weatherLabel: document.getElementById('weather-label'),
       btnSleep: document.getElementById('btn-sleep'),
-      dockBtns: Array.from(document.querySelectorAll('.dock-btn')),
+      dockBtns: Array.from(document.querySelectorAll('.dock-btn[data-sheet]')),
       dockBandBtn: document.getElementById('dock-band-btn'),
       dotWorld: document.getElementById('dot-world'),
       dotCats: document.getElementById('dot-cats'),
@@ -150,6 +152,9 @@ export class AppUI {
 
     this.bindEvents();
     this.renderAll();
+
+    // Gently fade the first-time tap hint after 4s so the sanctuary stays completely uncluttered
+    window.setTimeout(() => this.hideTapHint(), 4200);
   }
 
   t(key) {
@@ -158,9 +163,9 @@ export class AppUI {
   }
 
   bindEvents() {
-    this.el.btnLang.addEventListener('click', () => this.store.toggleLanguage());
-    this.el.btnSound.addEventListener('click', () => this.store.toggleSound());
-    this.el.btnRain.addEventListener('click', () => {
+    this.el.btnLang?.addEventListener('click', () => this.store.toggleLanguage());
+    this.el.btnSound?.addEventListener('click', () => this.store.toggleSound());
+    this.el.btnRain?.addEventListener('click', () => {
       const targetSheet = this.store.state.mode === 'sleep' ? 'sleep_mixer' : 'scene_audio';
       if (this.activeSheet === targetSheet) {
         this.closeSheet();
@@ -168,10 +173,17 @@ export class AppUI {
         this.openSheet(targetSheet);
       }
     });
+    this.el.btnMore?.addEventListener('click', () => {
+      if (this.activeSheet === 'more') {
+        this.closeSheet();
+      } else {
+        this.openSheet('more');
+      }
+    });
     this.el.btnBowl?.addEventListener('click', () => this.cb.onBowlButton?.());
-    this.el.btnAuto.addEventListener('click', () => this.store.toggleAutoChant());
-    this.el.btnPet.addEventListener('click', () => this.cb.onPetButton?.());
-    this.el.btnWeather.addEventListener('click', () => this.store.cycleAtmosphere());
+    this.el.btnAuto?.addEventListener('click', () => this.store.toggleAutoChant());
+    this.el.btnPet?.addEventListener('click', () => this.cb.onPetButton?.());
+    this.el.btnWeather?.addEventListener('click', () => this.store.cycleAtmosphere());
     this.el.btnSleep?.addEventListener('click', () => {
       this.closeSheet();
       this.store.setMode('sleep');
@@ -222,18 +234,18 @@ export class AppUI {
       }
     });
 
-    this.el.btnLocation.addEventListener('click', () => {
+    this.el.btnLocation?.addEventListener('click', () => {
       const cid = this.store.getActiveScene().countryId;
       if (cid && cid !== 'home') this.selectedCountryId = cid;
       this.openSheet('world');
     });
 
-    this.el.btnGoHome.addEventListener('click', () => {
+    this.el.btnGoHome?.addEventListener('click', () => {
       const res = this.store.goHome();
       if (res.ok) this.cb.onUnlockOrEquip?.('equipped');
     });
 
-    this.el.fortuneMeterBtn.addEventListener('click', () => {
+    this.el.fortuneMeterBtn?.addEventListener('click', () => {
       if (this.store.canDrawFortune()) {
         this.cb.onDrawFortune?.();
       } else {
@@ -300,8 +312,8 @@ export class AppUI {
     this.el.sheetClose.addEventListener('click', () => this.closeSheet());
     this.el.sheetBackdrop.addEventListener('click', () => this.closeSheet());
 
-    // Wish customizer modal (also accessible by tapping Merit pill on mobile!)
-    this.el.btnWish.addEventListener('click', () => this.openWishModal());
+    // Wish customizer modal (also accessible by tapping Merit pill or via More drawer!)
+    this.el.btnWish?.addEventListener('click', () => this.openWishModal());
     this.el.meritPill?.addEventListener('click', () => {
       if (this.store.state.mode === 'solo') this.openWishModal();
     });
@@ -436,6 +448,7 @@ export class AppUI {
     this.el.sheetBackdrop.classList.add('hidden');
     this.el.bottomSheet.classList.add('hidden');
     this.el.dockBtns.forEach((b) => b.classList.remove('active'));
+    this.el.btnMore?.classList.remove('active');
     this.el.btnRain?.classList.toggle('active', Boolean(this.store.state.ambientOn));
   }
 
@@ -480,31 +493,33 @@ export class AppUI {
 
     const ratio = Math.min(1, s.fortuneCharge / FORTUNE_GOAL);
     const offset = 94.25 * (1 - ratio);
-    this.el.fortuneRingFill.style.strokeDashoffset = `${offset}`;
+    if (this.el.fortuneRingFill) this.el.fortuneRingFill.style.strokeDashoffset = `${offset}`;
     const ready = this.store.canDrawFortune();
-    this.el.fortuneMeterBtn.classList.toggle('ready', ready);
+    this.el.fortuneMeterBtn?.classList.toggle('ready', ready);
+    this.el.dotMore?.classList.toggle('hidden', !ready);
+    this.el.btnMore?.classList.toggle('active', this.activeSheet === 'more' || this.activeSheet === 'fortunes');
     this.el.dockBtns
       .find((b) => b.dataset.sheet === 'fortunes')
       ?.classList.toggle('is-fortune-ready', ready);
-    this.el.fortuneMeterTitle.textContent = ready ? this.t('drawFortune') : this.t('fortune');
-    this.el.fortuneMeterSub.textContent = `${s.fortuneCharge} / ${FORTUNE_GOAL}`;
+    if (this.el.fortuneMeterTitle) this.el.fortuneMeterTitle.textContent = ready ? this.t('drawFortune') : this.t('fortune');
+    if (this.el.fortuneMeterSub) this.el.fortuneMeterSub.textContent = `${s.fortuneCharge} / ${FORTUNE_GOAL}`;
 
-    this.el.langLabel.textContent = this.t('languageSwitch');
-    this.el.soundIcon.textContent = s.soundOn ? '🔊' : '🔇';
-    this.el.btnRain.classList.toggle(
+    if (this.el.langLabel) this.el.langLabel.textContent = this.t('languageSwitch');
+    if (this.el.soundIcon) this.el.soundIcon.textContent = s.soundOn ? '🔊' : '🔇';
+    this.el.btnRain?.classList.toggle(
       'active',
       s.ambientOn || this.activeSheet === 'scene_audio' || this.activeSheet === 'sleep_mixer'
     );
 
-    // Location, Home Return & Wish chips
+    // Location, Home Return & Wish chips (if present)
     const activeScene = this.store.getActiveScene();
     const activeCountry = getCountryById(activeScene.countryId);
     const atHome = this.store.isAtHome();
-    this.el.locationFlag.textContent = activeCountry.flag;
-    this.el.locationName.textContent = activeScene.name[lang];
-    this.el.btnGoHome.classList.toggle('hidden', atHome);
-    this.el.btnWish.classList.toggle('hidden', isBand || isSleep);
-    this.el.currentWishText.textContent = this.store.getWishChipText();
+    if (this.el.locationFlag) this.el.locationFlag.textContent = activeCountry.flag;
+    if (this.el.locationName) this.el.locationName.textContent = activeScene.name[lang];
+    this.el.btnGoHome?.classList.toggle('hidden', atHome);
+    this.el.btnWish?.classList.toggle('hidden', isBand || isSleep);
+    if (this.el.currentWishText) this.el.currentWishText.textContent = this.store.getWishChipText();
 
     // Tap hint text adapts to Solo vs Band vs Sleep
     if (this.el.tapHintText) {
@@ -530,26 +545,34 @@ export class AppUI {
       this.setSleepDimmed(false);
     }
 
-    // Solo Quick Bar states
-    this.el.btnAuto.classList.toggle('active', s.autoChant);
-    this.el.autoLabel.textContent = s.autoChant ? this.t('autoOn') : this.t('autoOff');
-    this.el.weatherEmoji.textContent = s.useSceneEnv ? '🌤️' : atmo.emoji;
-    this.el.weatherLabel.textContent = s.useSceneEnv ? this.t('subMood') : atmo.name[lang];
+    // Solo Unified Dock states
+    this.el.btnAuto?.classList.toggle('active', s.autoChant);
+    if (this.el.autoLabel) {
+      this.el.autoLabel.textContent = s.autoChant
+        ? lang === 'zh'
+          ? '诵经中'
+          : 'Auto · On'
+        : lang === 'zh'
+          ? '自动'
+          : 'Auto';
+    }
+    if (this.el.weatherEmoji) this.el.weatherEmoji.textContent = s.useSceneEnv ? '🌤️' : atmo.emoji;
+    if (this.el.weatherLabel) this.el.weatherLabel.textContent = s.useSceneEnv ? this.t('subMood') : atmo.name[lang];
 
     // Badges & notification dots
-    this.el.dotWorld.classList.toggle('hidden', !this.store.hasAffordableScene());
-    this.el.dotCats.classList.toggle('hidden', !this.store.hasAffordableIn(CATS, s.unlockedCats));
-    this.el.catsCountBadge.textContent = `${s.unlockedCats.length}/${CATS.length}`;
+    this.el.dotWorld?.classList.toggle('hidden', !this.store.hasAffordableScene());
+    this.el.dotCats?.classList.toggle('hidden', !this.store.hasAffordableIn(CATS, s.unlockedCats));
+    if (this.el.catsCountBadge) this.el.catsCountBadge.textContent = `${s.unlockedCats.length}/${CATS.length}`;
 
     const bandUnlocked = this.store.isBandUnlocked();
-    this.el.bandLockBadge.textContent = bandUnlocked ? 'LIVE' : `${s.unlockedCats.length}/7`;
-    this.el.dockBandBtn.classList.toggle('band-ready', bandUnlocked);
+    if (this.el.bandLockBadge) this.el.bandLockBadge.textContent = bandUnlocked ? 'LIVE' : `${s.unlockedCats.length}/7`;
+    this.el.dockBandBtn?.classList.toggle('band-ready', bandUnlocked);
 
     const canBuyStyle =
       this.store.hasAffordableIn(FISH_SKINS, s.unlockedFish) ||
       this.store.hasAffordableIn(BOWL_SKINS, s.unlockedBowls);
-    this.el.dotStyle.classList.toggle('hidden', !canBuyStyle);
-    this.el.fortuneCountBadge.textContent = `${s.collectedFortunes.length}/${FORTUNES.length}`;
+    this.el.dotStyle?.classList.toggle('hidden', !canBuyStyle);
+    if (this.el.fortuneCountBadge) this.el.fortuneCountBadge.textContent = `${s.collectedFortunes.length}/${FORTUNES.length}`;
 
     if (isBand) {
       this.renderBandDock();
@@ -708,6 +731,7 @@ export class AppUI {
       songbook: `🎼 ${this.t('bandAutoPlay')}`,
       sleep_mixer: `🎧 ${this.t('sleepMixer')}`,
       scene_audio: `🎧 ${this.t('sceneAudioTitle')}`,
+      more: lang === 'zh' ? '⋯ 更多设置与祈愿' : '⋯ Menu & Blessings',
     };
     this.el.sheetTitle.textContent = titles[this.activeSheet] || '';
     this.el.sheetMeritValue.textContent = s.merit.toLocaleString();
@@ -756,7 +780,120 @@ export class AppUI {
       this.renderSleepMixerSheet();
     } else if (this.activeSheet === 'scene_audio') {
       this.renderSceneAudioSheet();
+    } else if (this.activeSheet === 'more') {
+      this.renderMoreSheet();
     }
+  }
+
+  renderMoreSheet() {
+    const s = this.store.state;
+    const lang = s.lang;
+    const activeScene = this.store.getActiveScene();
+    const activeCountry = getCountryById(activeScene.countryId);
+    const ready = this.store.canDrawFortune();
+    const pct = Math.round(Math.min(1, s.fortuneCharge / FORTUNE_GOAL) * 100);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'more-menu-list';
+
+    // 1) Fortune Slips card (progress + draw button + collection shortcut)
+    const fortuneCard = document.createElement('div');
+    fortuneCard.className = `more-card ${ready ? 'is-ready' : ''}`;
+    fortuneCard.innerHTML = `
+      <div class="more-card-head">
+        <div class="more-card-title">
+          <span class="more-card-emoji">🎋</span>
+          <div>
+            <div class="more-card-name">${this.t('tabFortunes')}</div>
+            <div class="more-card-sub">${s.fortuneCharge} / ${FORTUNE_GOAL} · ${s.collectedFortunes.length}/${FORTUNES.length} ${lang === 'zh' ? '已收集' : 'collected'}</div>
+          </div>
+        </div>
+        <div class="more-card-actions">
+          ${ready ? `<button type="button" class="more-btn-primary" data-more-draw>${this.t('drawFortune')}</button>` : ''}
+          <button type="button" class="more-btn-soft" data-more-album>${lang === 'zh' ? '签文集' : 'Collection'}</button>
+        </div>
+      </div>
+      <div class="more-progress-track"><div class="more-progress-fill" style="width:${pct}%"></div></div>
+    `;
+    fortuneCard.querySelector('[data-more-draw]')?.addEventListener('click', () => {
+      this.closeSheet();
+      this.cb.onDrawFortune?.();
+    });
+    fortuneCard.querySelector('[data-more-album]')?.addEventListener('click', () => {
+      this.openSheet('fortunes');
+    });
+    wrap.appendChild(fortuneCard);
+
+    // 2) Floating Blessing / Wish card
+    const wishCard = document.createElement('div');
+    wishCard.className = 'more-card';
+    wishCard.innerHTML = `
+      <div class="more-card-head">
+        <div class="more-card-title">
+          <span class="more-card-emoji">✨</span>
+          <div>
+            <div class="more-card-name">${this.t('wishTitle')}</div>
+            <div class="more-card-sub">${this.store.getWishChipText()}</div>
+          </div>
+        </div>
+        <button type="button" class="more-btn-soft" data-more-wish>${lang === 'zh' ? '修改' : 'Edit'}</button>
+      </div>
+    `;
+    wishCard.querySelector('[data-more-wish]')?.addEventListener('click', () => {
+      this.closeSheet();
+      this.openWishModal();
+    });
+    wrap.appendChild(wishCard);
+
+    // 3) Current Scene + Quick Go Home (if away from home)
+    const sceneCard = document.createElement('div');
+    sceneCard.className = 'more-card';
+    sceneCard.innerHTML = `
+      <div class="more-card-head">
+        <div class="more-card-title">
+          <span class="more-card-emoji">${activeCountry.flag}</span>
+          <div>
+            <div class="more-card-name">${activeScene.name[lang]}</div>
+            <div class="more-card-sub">${lang === 'zh' ? '当前所在场景' : 'Current sanctuary'}</div>
+          </div>
+        </div>
+        <div class="more-card-actions">
+          ${!this.store.isAtHome() ? `<button type="button" class="more-btn-soft" data-more-home>🏠 ${this.t('homeLabel')}</button>` : ''}
+          <button type="button" class="more-btn-soft" data-more-world>${lang === 'zh' ? '切换' : 'Switch'}</button>
+        </div>
+      </div>
+    `;
+    sceneCard.querySelector('[data-more-home]')?.addEventListener('click', () => {
+      const res = this.store.goHome();
+      if (res.ok) this.cb.onUnlockOrEquip?.('equipped');
+      this.closeSheet();
+    });
+    sceneCard.querySelector('[data-more-world]')?.addEventListener('click', () => {
+      this.openSheet('world');
+    });
+    wrap.appendChild(sceneCard);
+
+    // 4) Language Toggle card
+    const langCard = document.createElement('div');
+    langCard.className = 'more-card';
+    langCard.innerHTML = `
+      <div class="more-card-head">
+        <div class="more-card-title">
+          <span class="more-card-emoji">🌐</span>
+          <div>
+            <div class="more-card-name">${lang === 'zh' ? '界面语言' : 'Language'}</div>
+            <div class="more-card-sub">${lang === 'zh' ? '当前：简体中文' : 'Current: English'}</div>
+          </div>
+        </div>
+        <button type="button" class="more-btn-soft" data-more-lang>${this.t('languageSwitch')}</button>
+      </div>
+    `;
+    langCard.querySelector('[data-more-lang]')?.addEventListener('click', () => {
+      this.store.toggleLanguage();
+    });
+    wrap.appendChild(langCard);
+
+    this.el.sheetBody.appendChild(wrap);
   }
 
   syncSleepMixerValues() {
