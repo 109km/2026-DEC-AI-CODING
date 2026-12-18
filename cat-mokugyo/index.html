@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6ead8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Meowkugyo · 猫猫木鱼</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-BrU0wmBV.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DL47MVAL.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D Toy Diorama Canvas -->
+      <div id="canvas-wrap" aria-label="3D Cat Shrine"></div>
+
+      <!-- Floating Merit / Wish / Music Note Particles Layer -->
+      <div id="floating-layer" aria-hidden="true"></div>
+
+      <!-- Top HUD -->
+      <header class="top-hud">
+        <div class="merit-cluster">
+          <div class="merit-pill" id="merit-pill">
+            <span class="merit-icon" aria-hidden="true">🪷</span>
+            <div class="merit-readout">
+              <span class="merit-label" data-i18n="merit">Merit</span>
+              <span class="merit-value" id="merit-value">0</span>
+            </div>
+          </div>
+
+          <button class="fortune-meter-btn" id="fortune-meter-btn" type="button">
+            <div class="fortune-ring-wrap">
+              <svg class="fortune-ring" viewBox="0 0 36 36">
+                <circle class="ring-bg" cx="18" cy="18" r="15" />
+                <circle class="ring-fill" id="fortune-ring-fill" cx="18" cy="18" r="15" />
+              </svg>
+              <span class="fortune-icon">🎋</span>
+            </div>
+            <div class="fortune-meter-text">
+              <span class="fortune-meter-title" id="fortune-meter-title">Fortune</span>
+              <span class="fortune-meter-sub" id="fortune-meter-sub">0 / 108</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-pill" id="btn-lang" type="button" title="Language / 语言">
+            <span id="lang-label">中文</span>
+          </button>
+          <button class="icon-pill" id="btn-sound" type="button" aria-label="Toggle Sound">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button class="icon-pill" id="btn-rain" type="button" aria-label="Toggle Ambient">
+            <span id="rain-icon">🌧️</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Location, Home Shortcut, Wish & Combo Strip -->
+      <div class="wish-strip">
+        <button class="location-chip" id="btn-location" type="button">
+          <span id="location-flag">🏠</span>
+          <span id="location-name">Cozy Cat Home</span>
+          <span class="wish-edit-dot">▾</span>
+        </button>
+
+        <button class="home-return-chip hidden" id="btn-go-home" type="button">
+          <span>🏠</span>
+          <span data-i18n="homeLabel">Home</span>
+        </button>
+
+        <button class="wish-chip" id="btn-wish" type="button">
+          <span class="wish-spark">✨</span>
+          <span id="current-wish-text">Merit +1</span>
+          <span class="wish-edit-dot">✎</span>
+        </button>
+
+        <div class="combo-badge hidden" id="combo-badge">
+          <span id="combo-text">x12</span>
+        </div>
+      </div>
+
+      <!-- Subtle First-Time Tap Hint -->
+      <div class="tap-hint" id="tap-hint">
+        <span id="tap-hint-text" data-i18n="tapHint">Tap anywhere to bonk · Pet cat to purr · Drag to peek</span>
+      </div>
+
+      <!-- Solo Bottom Controls -->
+      <footer class="bottom-dock-wrap" id="solo-dock-wrap">
+        <div class="quick-bar">
+          <button class="quick-pill" id="btn-auto" type="button">
+            <span class="quick-emoji">📿</span>
+            <span id="auto-label">Auto-Chant</span>
+          </button>
+          <button class="quick-pill" id="btn-pet" type="button">
+            <span class="quick-emoji">🫶</span>
+            <span data-i18n="pet">Pet</span>
+          </button>
+          <button class="quick-pill" id="btn-weather" type="button">
+            <span class="quick-emoji" id="weather-emoji">🌅</span>
+            <span id="weather-label">Sunset</span>
+          </button>
+        </div>
+
+        <nav class="main-dock main-dock-5" aria-label="Collections">
+          <button class="dock-btn" data-sheet="world" type="button">
+            <span class="dock-emoji">🌍</span>
+            <span class="dock-label" data-i18n="tabWorld">World</span>
+            <span class="dock-dot hidden" id="dot-world"></span>
+          </button>
+          <button class="dock-btn" data-sheet="cats" type="button">
+            <span class="dock-emoji">🐱</span>
+            <span class="dock-label" data-i18n="tabCats">Cats</span>
+            <span class="dock-count" id="cats-count-badge">1/7</span>
+            <span class="dock-dot hidden" id="dot-cats"></span>
+          </button>
+          <button class="dock-btn" data-sheet="band" id="dock-band-btn" type="button">
+            <span class="dock-emoji">🎵</span>
+            <span class="dock-label" data-i18n="tabBand">Band</span>
+            <span class="dock-count" id="band-lock-badge">🔒</span>
+          </button>
+          <button class="dock-btn" data-sheet="style" type="button">
+            <span class="dock-emoji">🎀</span>
+            <span class="dock-label" data-i18n="tabStyle">Style</span>
+            <span class="dock-dot hidden" id="dot-style"></span>
+          </button>
+          <button class="dock-btn" data-sheet="fortunes" type="button">
+            <span class="dock-emoji">📜</span>
+            <span class="dock-label" data-i18n="tabFortunes">Fortunes</span>
+            <span class="dock-count" id="fortune-count-badge">0/12</span>
+          </button>
+        </nav>
+      </footer>
+
+      <!-- 7-Cat Musical Band Stage Controls -->
+      <footer class="band-dock-wrap hidden" id="band-dock-wrap">
+        <div class="band-top-bar">
+          <button class="quick-pill band-exit-btn" id="btn-band-exit" type="button">
+            <span>←</span>
+            <span data-i18n="bandExit">Solo Mode</span>
+          </button>
+
+          <div class="band-mode-switch" role="tablist">
+            <button class="band-mode-btn active" id="btn-band-free" type="button">
+              <span>🎹</span>
+              <span data-i18n="bandFreePlay">Free Play</span>
+            </button>
+            <button class="band-mode-btn" id="btn-band-auto" type="button">
+              <span>🎶</span>
+              <span data-i18n="bandAutoPlay">Auto-Band</span>
+            </button>
+          </div>
+
+          <button class="quick-pill" id="btn-band-octave" type="button">
+            <span>🎼</span>
+            <span id="band-octave-label">Mid</span>
+          </button>
+
+          <button class="quick-pill" id="btn-band-swap" type="button">
+            <span>🔀</span>
+            <span data-i18n="bandSwapCats">Swap Seats</span>
+          </button>
+        </div>
+
+        <!-- Auto-Band Song Player Strip (visible in Auto-Band submode) -->
+        <div class="band-song-bar hidden" id="band-song-bar">
+          <button class="band-play-btn" id="btn-band-play" type="button">▶</button>
+          <button class="band-song-picker" id="btn-band-songbook" type="button">
+            <span class="band-song-emoji" id="band-song-emoji">⭐</span>
+            <span class="band-song-meta">
+              <span class="band-song-title" id="band-song-title">Starry Temple Bell</span>
+              <span class="band-song-sub" id="band-song-sub">C Major · Tap to change song ▾</span>
+            </span>
+          </button>
+          <button class="band-tempo-btn" id="btn-band-tempo" type="button">1×</button>
+        </div>
+
+        <!-- 7 Interactive Wooden Fish Scale Note Pads -->
+        <div class="band-pads" id="band-pads" aria-label="7-Cat Scale Pads"></div>
+      </footer>
+
+      <!-- Slide-up Collection Drawer -->
+      <div class="sheet-backdrop hidden" id="sheet-backdrop"></div>
+      <section class="bottom-sheet hidden" id="bottom-sheet" aria-modal="true" role="dialog">
+        <div class="sheet-handle-bar">
+          <div class="sheet-handle"></div>
+        </div>
+        <div class="sheet-header">
+          <h2 id="sheet-title">World</h2>
+          <div class="sheet-header-right">
+            <span class="sheet-merit-chip">🪷 <strong id="sheet-merit-value">0</strong></span>
+            <button class="sheet-close" id="sheet-close" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="sheet-subtabs hidden" id="sheet-subtabs"></div>
+        <div class="sheet-body" id="sheet-body"></div>
+      </section>
+
+      <!-- Wish Customizer Modal -->
+      <div class="modal-backdrop hidden" id="wish-modal-backdrop">
+        <div class="modal-card wish-modal" role="dialog" aria-modal="true">
+          <div class="modal-head">
+            <h3 data-i18n="wishTitle">Floating Blessing</h3>
+            <button class="sheet-close" id="wish-modal-close" type="button">✕</button>
+          </div>
+          <p class="modal-desc" data-i18n="wishDesc">
+            Choose a blessing or write your own prayer to float up on each tap.
+          </p>
+          <div class="wish-presets" id="wish-presets"></div>
+          <form class="wish-input-row" id="wish-form">
+            <input
+              type="text"
+              id="wish-input"
+              maxlength="18"
+              autocomplete="off"
+              placeholder="Write a wish..."
+            />
+            <button type="submit" class="primary-btn" data-i18n="save">Save</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Fortune Slip (Omikuji) Reveal Modal -->
+      <div class="modal-backdrop hidden" id="fortune-modal-backdrop">
+        <div class="modal-card fortune-card" id="fortune-card" role="dialog" aria-modal="true">
+          <div class="fortune-ribbon" id="fortune-rarity">Great Blessing</div>
+          <div class="fortune-big-emoji" id="fortune-emoji">🐾</div>
+          <h3 class="fortune-title" id="fortune-title">Warm Sunbeam Ahead</h3>
+          <p class="fortune-body" id="fortune-body">
+            A gentle breeze brings unexpected good news today.
+          </p>
+          <div class="fortune-reward" id="fortune-reward">+30 Merit</div>
+          <div class="fortune-new-badge hidden" id="fortune-new-badge">NEW!</div>
+          <button class="primary-btn full-btn" id="fortune-modal-close" type="button" data-i18n="acceptBlessing">
+            Receive Blessing
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOLÉA — Fine Anklet Atelier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-BuxsBOz8.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B2v5BgjS.css">
+  </head>
+  <body>
+    <div id="app" data-theme="day" data-mode="hero">
+      <!-- Full-bleed WebGL2 2.5D G-Buffer Stage -->
+      <canvas id="stage-canvas" aria-label="Interactive anklet virtual try-on canvas"></canvas>
+
+      <!-- Subtle loading veil -->
+      <div id="stage-loader" aria-live="polite">
+        <span class="loader-brand">SOLÉA</span>
+      </div>
+
+      <!-- Top Barless Corner Chrome -->
+      <header class="top-chrome">
+        <button id="brand-btn" class="brand-wordmark" type="button" aria-label="Return to full ankle view">
+          SOLÉA
+        </button>
+
+        <nav class="top-controls" aria-label="Stage controls">
+          <button
+            id="btn-lighting"
+            class="icon-btn"
+            type="button"
+            title="Switch daylight / evening candlelight (L)"
+            aria-label="Toggle evening lighting"
+            aria-pressed="false"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4.2" />
+              <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.2 14.8A8.3 8.3 0 0 1 9.2 3.8a8.4 8.4 0 1 0 11 11Z" />
+            </svg>
+          </button>
+
+          <button
+            id="btn-maps"
+            class="icon-btn"
+            type="button"
+            title="Inspect 4 perception maps (M)"
+            aria-label="Toggle perception map inspector"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" />
+              <path d="m3 12 9 4.5 9-4.5" />
+              <path d="m3 16.5 9 4.5 9-4.5" />
+            </svg>
+          </button>
+
+          <button
+            id="btn-bag"
+            class="icon-btn bag-btn"
+            type="button"
+            title="Atelier bag"
+            aria-label="Open shopping bag"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8.5h12l-1 11.5H7L6 8.5Z" />
+              <path d="M9 8.5V6.8a3 3 0 0 1 6 0v1.7" />
+            </svg>
+            <span id="bag-count" class="bag-count" hidden>0</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Perception Map Inspector HUD (labels + draggable handle + cursor depth readout) -->
+      <div id="map-hud" class="map-hud" aria-hidden="true">
+        <div id="map-label-photo" class="map-tag">Photograph</div>
+        <div id="map-strip-labels" class="map-strip-labels">
+          <span class="map-strip-tag" data-strip="0">Normals</span>
+          <span class="map-strip-tag" data-strip="1">Depth</span>
+          <span class="map-strip-tag" data-strip="2">Segments</span>
+          <span class="map-strip-tag" data-strip="3">Sparkle</span>
+        </div>
+        <div id="map-divider-handle" class="map-divider-handle" title="Drag to sweep perception maps">
+          <span class="handle-grip"></span>
+        </div>
+        <div id="map-readout" class="map-readout">0.72 m / Skin</div>
+      </div>
+
+      <!-- Hover Label for Direct-on-Photo Anklet Hit Testing -->
+      <div id="hover-pill" class="hover-pill" aria-hidden="true">
+        <span id="hover-pill-name"></span>
+        <span class="hover-pill-hint">Inspect</span>
+      </div>
+
+      <!-- Hero Bottom Tray: 6 Floating Transparent Anklet Thumbnails + Wear/Clear All -->
+      <footer id="hero-tray" class="hero-tray">
+        <div class="tray-left">
+          <div id="tray-caption" class="tray-caption" aria-live="polite"></div>
+          <div id="anklet-tray" class="anklet-tray" role="group" aria-label="Anklet collection"></div>
+        </div>
+        <div class="tray-right">
+          <button id="btn-toggle-all" class="text-action" type="button">Clear all</button>
+        </div>
+      </footer>
+
+      <!-- Editorial Macro Detail Overlay (4K Macro · 3D Orbit) -->
+      <aside id="detail-overlay" class="detail-overlay" data-align="right" aria-hidden="true">
+        <div class="detail-inner">
+          <h1 id="detail-title" class="detail-title"></h1>
+          <p id="detail-desc" class="detail-desc"></p>
+
+          <dl class="detail-specs">
+            <div class="spec-row">
+              <dt>Metal</dt>
+              <dd id="spec-metal"></dd>
+            </div>
+            <div class="spec-row">
+              <dt>Stones</dt>
+              <dd id="spec-stones"></dd>
+            </div>
+            <div class="spec-row">
+              <dt>View</dt>
+              <dd id="spec-view"></dd>
+            </div>
+            <div class="spec-row">
+              <dt>Price</dt>
+              <dd id="spec-price" class="tabular"></dd>
+            </div>
+          </dl>
+
+          <div class="detail-actions">
+            <button id="btn-purchase" class="primary-cta" type="button">Purchase</button>
+            <button id="btn-show-stack" class="link-action" type="button">Show with stack</button>
+            <button id="btn-return-ankle" class="link-action" type="button">Return to ankle</button>
+          </div>
+
+          <div class="detail-nav">
+            <button id="btn-prev-item" class="nav-arrow" type="button" aria-label="Previous anklet">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </svg>
+            </button>
+            <span id="detail-counter" class="detail-counter tabular">1 / 6</span>
+            <button id="btn-next-item" class="nav-arrow" type="button" aria-label="Next anklet">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Subtle Drag Hint in Macro Orbit Mode -->
+      <div id="orbit-hint" class="orbit-hint" aria-hidden="true">Drag to orbit</div>
+
+      <!-- Slide-Over Atelier Bag Drawer -->
+      <dialog id="bag-dialog" class="bag-dialog" aria-label="Atelier bag">
+        <div class="bag-panel">
+          <div class="bag-header">
+            <h2>Atelier Bag</h2>
+            <button id="btn-close-bag" class="icon-btn" type="button" aria-label="Close bag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <div id="bag-items" class="bag-items"></div>
+          <div class="bag-footer">
+            <div class="bag-total-row">
+              <span>Subtotal</span>
+              <span id="bag-subtotal" class="tabular">$0</span>
+            </div>
+            <button id="btn-checkout" class="primary-cta full-width" type="button">
+              Reserve in Atelier
+            </button>
+            <p id="bag-status" class="bag-status" aria-live="polite"></p>
+          </div>
+        </div>
+      </dialog>
+    </div>
+
+  </body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6ead8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Meowkugyo · 猫猫木鱼</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-B6PFMqOr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BBylpZK4.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D Toy Diorama Canvas -->
+      <div id="canvas-wrap" aria-label="3D Cat Shrine"></div>
+
+      <!-- Floating Merit / Wish / Music Note Particles Layer -->
+      <div id="floating-layer" aria-hidden="true"></div>
+
+      <!-- Minimalist Top HUD (Single Airy Row) -->
+      <header class="top-hud">
+        <div class="merit-cluster">
+          <div class="merit-pill" id="merit-pill" title="Merit / 功德">
+            <span class="merit-icon" aria-hidden="true">🪷</span>
+            <span class="merit-value" id="merit-value">0</span>
+          </div>
+
+          <div class="combo-badge hidden" id="combo-badge">
+            <span id="combo-text">x12</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-pill" id="btn-rain" type="button" aria-label="Scene Sound Effects" title="Scene Sound Effects / 场景音效">
+            <span id="rain-icon">🎧</span>
+          </button>
+          <button class="icon-pill" id="btn-sound" type="button" aria-label="Toggle Sound" title="Sound / 声音">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button class="icon-pill" id="btn-more" type="button" aria-label="More" title="More / 更多">
+            <span>⋯</span>
+            <span class="dock-dot hidden" id="dot-more"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtle First-Time Tap Hint (auto-fades quickly) -->
+      <div class="tap-hint" id="tap-hint">
+        <span id="tap-hint-text" data-i18n="tapHint">Tap fish or bowl · Pet cat · Drag to peek</span>
+      </div>
+
+      <!-- Solo Unified Single-Row Floating Dock (5 clean buttons total!) -->
+      <footer class="bottom-dock-wrap" id="solo-dock-wrap">
+        <nav class="main-dock unified-dock" aria-label="Controls">
+          <button class="dock-btn dock-action-btn" id="btn-auto" type="button">
+            <span class="dock-emoji">📿</span>
+            <span class="dock-label" id="auto-label">Auto</span>
+          </button>
+          <button class="dock-btn dock-action-btn dock-sleep-btn" id="btn-sleep" type="button">
+            <span class="dock-emoji">🌙</span>
+            <span class="dock-label" data-i18n="sleepBtn">Sleep</span>
+          </button>
+
+          <span class="dock-divider" aria-hidden="true"></span>
+
+          <button class="dock-btn" data-sheet="world" type="button">
+            <span class="dock-emoji">🌍</span>
+            <span class="dock-label" data-i18n="tabWorld">World</span>
+            <span class="dock-dot hidden" id="dot-world"></span>
+          </button>
+          <button class="dock-btn" data-sheet="cats" type="button">
+            <span class="dock-emoji">🐱</span>
+            <span class="dock-label" data-i18n="tabCats">Cats</span>
+            <span class="dock-dot hidden" id="dot-cats"></span>
+          </button>
+          <button class="dock-btn" data-sheet="style" type="button">
+            <span class="dock-emoji">🪵</span>
+            <span class="dock-label" data-i18n="tabStyle">Instruments</span>
+            <span class="dock-dot hidden" id="dot-style"></span>
+          </button>
+        </nav>
+      </footer>
+
+      <!-- 7-Cat Musical Band Stage Controls -->
+      <footer class="band-dock-wrap hidden" id="band-dock-wrap">
+        <div class="band-top-bar">
+          <button class="quick-pill band-exit-btn" id="btn-band-exit" type="button">
+            <span>←</span>
+            <span data-i18n="bandExit">Solo Mode</span>
+          </button>
+
+          <div class="band-mode-switch" role="tablist">
+            <button class="band-mode-btn active" id="btn-band-free" type="button">
+              <span>🎹</span>
+              <span data-i18n="bandFreePlay">Free Play</span>
+            </button>
+            <button class="band-mode-btn" id="btn-band-auto" type="button">
+              <span>🎶</span>
+              <span data-i18n="bandAutoPlay">Auto-Band</span>
+            </button>
+          </div>
+
+          <button class="quick-pill" id="btn-band-inst" type="button">
+            <span id="band-inst-emoji">✨</span>
+            <span id="band-inst-label">Duo</span>
+          </button>
+
+          <button class="quick-pill" id="btn-band-octave" type="button">
+            <span>🎼</span>
+            <span id="band-octave-label">Mid</span>
+          </button>
+
+          <button class="quick-pill" id="btn-band-swap" type="button">
+            <span>🔀</span>
+            <span data-i18n="bandSwapCats">Swap Seats</span>
+          </button>
+        </div>
+
+        <!-- Auto-Band Song Player Strip (visible in Auto-Band submode) -->
+        <div class="band-song-bar hidden" id="band-song-bar">
+          <button class="band-play-btn" id="btn-band-play" type="button">▶</button>
+          <button class="band-song-picker" id="btn-band-songbook" type="button">
+            <span class="band-song-emoji" id="band-song-emoji">⭐</span>
+            <span class="band-song-meta">
+              <span class="band-song-title" id="band-song-title">Starry Temple Bell</span>
+              <span class="band-song-sub" id="band-song-sub">C Major · Tap to change song ▾</span>
+            </span>
+          </button>
+          <button class="band-tempo-btn" id="btn-band-tempo" type="button">1×</button>
+        </div>
+
+        <!-- 7 Interactive Wooden Fish Scale Note Pads -->
+        <div class="band-pads" id="band-pads" aria-label="7-Cat Scale Pads"></div>
+      </footer>
+
+      <!-- Sleep & ASMR Mode Bedside Controls (Clean Single 4-Button Row) -->
+      <footer class="sleep-dock-wrap hidden" id="sleep-dock-wrap">
+        <div class="sleep-bar">
+          <button class="sleep-btn sleep-exit-btn" id="btn-sleep-exit" type="button">
+            <span>←</span>
+            <span data-i18n="sleepExit">Wake Up</span>
+          </button>
+          <button class="sleep-btn sleep-mixer-btn" id="btn-sleep-mixer" type="button">
+            <span>🎧</span>
+            <span data-i18n="sleepMixer">ASMR Mix</span>
+          </button>
+          <button class="sleep-btn" id="btn-sleep-timer" type="button">
+            <span>⏲️</span>
+            <span id="sleep-timer-label">All Night</span>
+          </button>
+          <button class="sleep-btn" id="btn-sleep-dim" type="button">
+            <span>🌑</span>
+            <span data-i18n="sleepDim">Dim</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Live 3D Try-On / Preview Controls (shown while previewing an unowned cat, prop, or scene) -->
+      <footer class="preview-dock-wrap hidden" id="preview-dock-wrap">
+        <div class="preview-badge-pill">
+          <span class="preview-eye">👁️</span>
+          <span id="preview-title">Previewing</span>
+          <span class="preview-hint-sep">·</span>
+          <span id="preview-hint" class="preview-hint-text">Drag to inspect</span>
+        </div>
+        <div class="preview-bar">
+          <button class="quick-pill preview-back-btn" id="btn-preview-back" type="button">
+            <span>←</span>
+            <span data-i18n="previewBack">Back</span>
+          </button>
+          <button class="quick-pill preview-unlock-btn hidden" id="btn-preview-unlock" type="button">
+            <span id="preview-unlock-label">Unlock</span>
+          </button>
+          <button class="quick-pill preview-exit-btn" id="btn-preview-exit" type="button">
+            <span>✕</span>
+            <span data-i18n="previewExit">Exit Preview</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- OLED-Friendly Bedside Dimmer Veil (keeps audio running all night in a dark bedroom) -->
+      <div class="sleep-dim-veil hidden" id="sleep-dim-veil" role="button" tabindex="0" aria-label="Brighten screen">
+        <div class="sleep-dim-content">
+          <div class="sleep-dim-moon">🌙</div>
+          <div class="sleep-dim-clock" id="sleep-dim-clock">23:00</div>
+          <div class="sleep-dim-meta" id="sleep-dim-meta">🪵 44 BPM · 🌧️ Window Rain</div>
+          <div class="sleep-dim-timer hidden" id="sleep-dim-timer"></div>
+          <div class="sleep-dim-hint" data-i18n="sleepDimHint">Eco Night Mode · Tap anywhere to brighten</div>
+        </div>
+      </div>
+
+      <!-- Slide-up Collection Drawer -->
+      <div class="sheet-backdrop hidden" id="sheet-backdrop"></div>
+      <section class="bottom-sheet hidden" id="bottom-sheet" aria-modal="true" role="dialog">
+        <div class="sheet-handle-bar">
+          <div class="sheet-handle"></div>
+        </div>
+        <div class="sheet-header">
+          <h2 id="sheet-title">World</h2>
+          <div class="sheet-header-right">
+            <span class="sheet-merit-chip">🪷 <strong id="sheet-merit-value">0</strong></span>
+            <button class="sheet-close" id="sheet-close" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="sheet-subtabs hidden" id="sheet-subtabs"></div>
+        <div class="sheet-body" id="sheet-body"></div>
+      </section>
+
+      <!-- Wish Customizer Modal -->
+      <div class="modal-backdrop hidden" id="wish-modal-backdrop">
+        <div class="modal-card wish-modal" role="dialog" aria-modal="true">
+          <div class="modal-head">
+            <h3 data-i18n="wishTitle">Floating Blessing</h3>
+            <button class="sheet-close" id="wish-modal-close" type="button">✕</button>
+          </div>
+          <p class="modal-desc" data-i18n="wishDesc">
+            Choose a blessing or write your own prayer to float up on each tap.
+          </p>
+          <div class="wish-presets" id="wish-presets"></div>
+          <form class="wish-input-row" id="wish-form">
+            <input
+              type="text"
+              id="wish-input"
+              maxlength="18"
+              autocomplete="off"
+              placeholder="Write a wish..."
+            />
+            <button type="submit" class="primary-btn" data-i18n="save">Save</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Fortune Slip (Omikuji) Reveal Modal -->
+      <div class="modal-backdrop hidden" id="fortune-modal-backdrop">
+        <div class="modal-card fortune-card" id="fortune-card" role="dialog" aria-modal="true">
+          <div class="fortune-ribbon" id="fortune-rarity">Great Blessing</div>
+          <div class="fortune-big-emoji" id="fortune-emoji">🐾</div>
+          <h3 class="fortune-title" id="fortune-title">Warm Sunbeam Ahead</h3>
+          <p class="fortune-body" id="fortune-body">
+            A gentle breeze brings unexpected good news today.
+          </p>
+          <div class="fortune-reward" id="fortune-reward">+30 Merit</div>
+          <div class="fortune-new-badge hidden" id="fortune-new-badge">NEW!</div>
+          <button class="primary-btn full-btn" id="fortune-modal-close" type="button" data-i18n="acceptBlessing">
+            Receive Blessing
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
