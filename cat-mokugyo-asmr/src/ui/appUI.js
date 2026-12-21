@@ -40,7 +40,15 @@ export class AppUI {
     this.sleepHudIdle = false;
     this._sleepHudTimer = null;
     this.activePreview = null;
-    this._sleepReadout = { clockText: '23:00', timerText: '', dreamMerit: 0, breathPhase: 0, isDeepSleep: false };
+    this._sleepReadout = {
+      clockText: '23:00',
+      timerText: '',
+      dreamMerit: 0,
+      breathPhase: 0,
+      isDeepSleep: false,
+      rateMult: 1.0,
+      effectiveBpm: 54,
+    };
 
     this.el = {
       app: document.getElementById('app'),
@@ -523,12 +531,14 @@ export class AppUI {
     }
   }
 
-  updateSleepReadout({ clockText, timerText, dreamMerit, breathPhase, isDeepSleep } = {}) {
+  updateSleepReadout({ clockText, timerText, dreamMerit, breathPhase, isDeepSleep, rateMult, effectiveBpm } = {}) {
     if (typeof clockText === 'string') this._sleepReadout.clockText = clockText;
     if (typeof timerText === 'string') this._sleepReadout.timerText = timerText;
     if (typeof dreamMerit === 'number') this._sleepReadout.dreamMerit = dreamMerit;
     if (typeof breathPhase === 'number') this._sleepReadout.breathPhase = breathPhase;
     if (typeof isDeepSleep === 'boolean') this._sleepReadout.isDeepSleep = isDeepSleep;
+    if (typeof rateMult === 'number') this._sleepReadout.rateMult = rateMult;
+    if (typeof effectiveBpm === 'number') this._sleepReadout.effectiveBpm = effectiveBpm;
     if (this.store.state.mode === 'sleep') {
       this.renderSleepDock();
     }
@@ -1042,17 +1052,18 @@ export class AppUI {
     if (bowlVolVal) bowlVolVal.textContent = `${Math.round((cfg.bowlVolume ?? 0.56) * 100)}%`;
     const fishBpmVal = this.el.sheetBody.querySelector('[data-asmr-val="fishBpm"]');
     if (fishBpmVal) {
-      const sec = (60 / Math.max(16, cfg.fishBpm)).toFixed(1);
-      fishBpmVal.textContent = `${cfg.fishBpm} BPM · ${sec}s`;
+      const sec = (60 / Math.max(20, cfg.fishBpm)).toFixed(1);
+      const mult = this._sleepReadout.rateMult ?? 1.0;
+      const multNote = cfg.fishSlowDown && mult < 0.995 ? ` · ${mult.toFixed(2)}×` : '';
+      fishBpmVal.textContent = `${cfg.fishBpm} BPM · ${sec}s${multNote}`;
     }
     const bowlEveryVal = this.el.sheetBody.querySelector('[data-asmr-val="bowlEvery"]');
     if (bowlEveryVal) {
-      const be = cfg.bowlEvery ?? 6;
+      const be = cfg.bowlEvery ?? 12;
       if (cfg.fishEnabled) {
         bowlEveryVal.textContent = lang === 'zh' ? `每 ${be} 下` : `Every ${be} knocks`;
       } else {
-        const bowlSec = Math.round(Math.max(6, Math.min(36, be * 1.5)));
-        bowlEveryVal.textContent = lang === 'zh' ? `每 ${bowlSec} 秒` : `Every ${bowlSec}s`;
+        bowlEveryVal.textContent = lang === 'zh' ? `每 ${be} 秒` : `Every ${be}s`;
       }
     }
 
@@ -1138,7 +1149,7 @@ export class AppUI {
       <div class="sleep-section-head">
         <div>
           <div class="sleep-section-title">📿 ${lang === 'zh' ? '木鱼与颂钵敲击频率' : 'Knocking Rate Control'}</div>
-          <div class="sleep-section-sub">${lang === 'zh' ? '自由调节自动模式下的木鱼节奏与颂钵敲击间隔' : 'Customize wooden fish speed & alms bowl cadence in Auto Mode'}</div>
+          <div class="sleep-section-sub">${lang === 'zh' ? '自动与伴眠共用此敲击频率（伴眠中随时间渐慢至 0.7×）' : 'Shared knocking rate across Auto & Sleep (gently eases to 0.7× while sleeping)'}</div>
         </div>
         <button type="button" class="asmr-toggle-btn ${autoOn ? 'on' : ''}" data-auto-main-toggle>
           ${autoOn ? (lang === 'zh' ? '自动开' : 'Auto ON') : lang === 'zh' ? '自动关' : 'Auto OFF'}
@@ -1306,20 +1317,20 @@ export class AppUI {
       </div>
       <div class="asmr-row">
         <div class="asmr-row-top">
-          <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼敲击频率' : 'Wooden Fish Rate'}</span>
-          <span class="asmr-row-val" data-asmr-val="fishBpm">${cfg.fishBpm} BPM · ${(60 / Math.max(16, cfg.fishBpm)).toFixed(1)}s</span>
+          <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼敲击频率（全局共用）' : 'Wooden Fish Rate (Shared)'}</span>
+          <span class="asmr-row-val" data-asmr-val="fishBpm">${cfg.fishBpm} BPM · ${(60 / Math.max(20, cfg.fishBpm)).toFixed(1)}s${cfg.fishSlowDown && (this._sleepReadout.rateMult ?? 1) < 0.995 ? ` · ${(this._sleepReadout.rateMult ?? 1).toFixed(2)}×` : ''}</span>
         </div>
-        <input class="asmr-slider" type="range" min="16" max="54" step="1" value="${cfg.fishBpm}" data-asmr-slider="fishBpm" />
+        <input class="asmr-slider" type="range" min="20" max="90" step="1" value="${cfg.fishBpm}" data-asmr-slider="fishBpm" />
       </div>
       <div class="asmr-row">
         <div class="asmr-row-top">
-          <span class="asmr-row-label">🔔 ${lang === 'zh' ? '颂钵敲击频率' : 'Alms Bowl Rate'}</span>
-          <span class="asmr-row-val" data-asmr-val="bowlEvery">${cfg.fishEnabled ? (lang === 'zh' ? `每 ${cfg.bowlEvery ?? 6} 下` : `Every ${cfg.bowlEvery ?? 6} knocks`) : lang === 'zh' ? `每 ${Math.round(Math.max(6, Math.min(36, (cfg.bowlEvery ?? 6) * 1.5)))} 秒` : `Every ${Math.round(Math.max(6, Math.min(36, (cfg.bowlEvery ?? 6) * 1.5)))}s`}</span>
+          <span class="asmr-row-label">🔔 ${lang === 'zh' ? '颂钵敲击频率（全局共用）' : 'Alms Bowl Rate (Shared)'}</span>
+          <span class="asmr-row-val" data-asmr-val="bowlEvery">${cfg.fishEnabled ? (lang === 'zh' ? `每 ${cfg.bowlEvery ?? 12} 下` : `Every ${cfg.bowlEvery ?? 12} knocks`) : lang === 'zh' ? `每 ${cfg.bowlEvery ?? 12} 秒` : `Every ${cfg.bowlEvery ?? 12}s`}</span>
         </div>
-        <input class="asmr-slider" type="range" min="2" max="24" step="1" value="${cfg.bowlEvery ?? 6}" data-asmr-slider="bowlEvery" />
+        <input class="asmr-slider" type="range" min="2" max="24" step="1" value="${cfg.bowlEvery ?? 12}" data-asmr-slider="bowlEvery" />
       </div>
       <label class="asmr-check-row">
-        <span>🌙 ${this.t('sleepSlowDown')}</span>
+        <span>🌙 ${lang === 'zh' ? '随入睡渐慢（3分 0.9× · 10分 0.8× · 30分 0.7×）' : 'Gradually slow down (3m 0.9× · 10m 0.8× · 30m 0.7×)'}</span>
         <input type="checkbox" ${cfg.fishSlowDown ? 'checked' : ''} data-asmr-slowdown />
       </label>
     `;

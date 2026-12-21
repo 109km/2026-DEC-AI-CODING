@@ -167,31 +167,41 @@ export class GameStore {
     const unlockedCats = Array.from(new Set(rawCats.map(migrateCatId)));
     const equippedCat = migrateCatId(parsed.equippedCat || 'mikan');
 
+    const rawAuto = parsed.autoConfig || {};
     const rawSleep = parsed.sleepConfig || {};
-    const migratedSleep = rawSleep.sleepRhythmV2
-      ? {
-          ...DEFAULT_STATE.sleepConfig,
-          ...rawSleep,
-          propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
-        }
-      : {
-          ...DEFAULT_STATE.sleepConfig,
-          ...rawSleep,
-          fishBpm: !rawSleep.fishBpm || rawSleep.fishBpm >= 42 ? 32 : rawSleep.fishBpm,
-          bowlEnabled: rawSleep.bowlEnabled ?? true,
-          bowlVolume: rawSleep.bowlVolume ?? 0.56,
-          bowlEvery: rawSleep.bowlEvery ?? 6,
-          sleepRhythmV2: true,
-          propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
-        };
+    const sharedFishBpm = Math.max(
+      20,
+      Math.min(90, Math.round(Number(rawAuto.fishBpm ?? DEFAULT_STATE.autoConfig.fishBpm) || 54))
+    );
+    const sharedBowlEvery = Math.max(
+      2,
+      Math.min(24, Math.round(Number(rawAuto.bowlEvery ?? rawSleep.bowlEvery ?? DEFAULT_STATE.autoConfig.bowlEvery) || 12))
+    );
+    const sharedAuto = {
+      ...DEFAULT_STATE.autoConfig,
+      ...rawAuto,
+      fishEnabled: rawAuto.fishEnabled !== false,
+      fishBpm: sharedFishBpm,
+      bowlEnabled: rawAuto.bowlEnabled !== false,
+      bowlEvery: sharedBowlEvery,
+    };
+
+    const migratedSleep = {
+      ...DEFAULT_STATE.sleepConfig,
+      ...rawSleep,
+      fishEnabled: sharedAuto.fishEnabled,
+      fishBpm: sharedAuto.fishBpm,
+      bowlEnabled: sharedAuto.bowlEnabled,
+      bowlEvery: sharedAuto.bowlEvery,
+      bowlVolume: rawSleep.bowlVolume ?? 0.56,
+      sleepRhythmV2: true,
+      propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
+    };
 
     return applyShowcaseUnlocks({
       ...DEFAULT_STATE,
       ...parsed,
-      autoConfig: {
-        ...DEFAULT_STATE.autoConfig,
-        ...(parsed.autoConfig || {}),
-      },
+      autoConfig: sharedAuto,
       sleepConfig: migratedSleep,
       equippedCat,
       unlockedCats,
@@ -582,9 +592,19 @@ export class GameStore {
 
   setAutoConfig(patch) {
     const cur = this.getAutoConfig();
-    this.state.autoConfig = {
+    const next = {
       ...cur,
       ...patch,
+    };
+    this.state.autoConfig = next;
+    // Keep Sleep Mode's knocking rate fields in sync with the single shared rate control
+    const curSleep = this.state.sleepConfig || DEFAULT_STATE.sleepConfig;
+    this.state.sleepConfig = {
+      ...curSleep,
+      fishEnabled: next.fishEnabled,
+      fishBpm: next.fishBpm,
+      bowlEnabled: next.bowlEnabled,
+      bowlEvery: next.bowlEvery,
     };
     this.emit('autoConfig', this.getAutoConfig());
   }
@@ -592,9 +612,14 @@ export class GameStore {
   getSleepConfig() {
     const base = DEFAULT_STATE.sleepConfig;
     const cur = this.state.sleepConfig || {};
+    const shared = this.getAutoConfig();
     return {
       ...base,
       ...cur,
+      fishEnabled: shared.fishEnabled,
+      fishBpm: shared.fishBpm,
+      bowlEnabled: shared.bowlEnabled,
+      bowlEvery: shared.bowlEvery,
       sceneLayerVolumes: { ...(cur.sceneLayerVolumes || {}) },
       propVolumes: { ...base.propVolumes, ...(cur.propVolumes || {}) },
     };
@@ -602,15 +627,27 @@ export class GameStore {
 
   setSleepConfig(patch) {
     const cur = this.getSleepConfig();
+    const nextShared = {
+      ...this.getAutoConfig(),
+      ...(patch.fishEnabled !== undefined ? { fishEnabled: Boolean(patch.fishEnabled) } : {}),
+      ...(patch.fishBpm !== undefined ? { fishBpm: Math.max(20, Math.min(90, Math.round(Number(patch.fishBpm) || 54))) } : {}),
+      ...(patch.bowlEnabled !== undefined ? { bowlEnabled: Boolean(patch.bowlEnabled) } : {}),
+      ...(patch.bowlEvery !== undefined ? { bowlEvery: Math.max(2, Math.min(24, Math.round(Number(patch.bowlEvery) || 12))) } : {}),
+    };
+    this.state.autoConfig = nextShared;
     this.state.sleepConfig = {
       ...cur,
       ...patch,
+      fishEnabled: nextShared.fishEnabled,
+      fishBpm: nextShared.fishBpm,
+      bowlEnabled: nextShared.bowlEnabled,
+      bowlEvery: nextShared.bowlEvery,
       sceneLayerVolumes: patch.sceneLayerVolumes
         ? { ...cur.sceneLayerVolumes, ...patch.sceneLayerVolumes }
         : cur.sceneLayerVolumes,
       propVolumes: patch.propVolumes ? { ...cur.propVolumes, ...patch.propVolumes } : cur.propVolumes,
     };
-    this.emit('sleepConfig', this.state.sleepConfig);
+    this.emit('sleepConfig', this.getSleepConfig());
   }
 
   getSceneLayerVolume(sceneId, layerId, defaultVol = 0.5) {

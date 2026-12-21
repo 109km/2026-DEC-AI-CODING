@@ -566,24 +566,24 @@ export class AsmrSleepEngine {
     this.clockTimers = [];
     this.clockParity = 0;
 
-    // Slow lullaby Wooden Fish + Alms Bowl sleep scheduler
+    // Shared Wooden Fish + Alms Bowl sleep scheduler (gradually eases 1.0x -> 0.9x @3m -> 0.8x @10m -> 0.7x @30m+)
     this.fishTimer = null;
     this.fishEnabled = true;
     this.fishVolume = 0.50;
-    this.fishBpm = 32;
+    this.fishBpm = 54;
     this.fishSlowDown = true;
-    this.effectiveBpm = 32;
+    this.effectiveBpm = 54;
+    this.sleepStartMs = 0;
     this.fishProfile = 'camphor';
     this.fishNoteIndex = 0;
 
-    // Alms Bowl gentle bedtime chimes woven into the slow sleep cadence
+    // Alms Bowl gentle bedtime chimes woven into the shared cadence
     this.bowlEnabled = true;
     this.bowlVolume = 0.56;
     this.bowlProfile = 'brass_temple';
-    this.bowlEvery = 6;
+    this.bowlEvery = 12;
     this.fishBeatsSinceBowl = 0;
     this.breathParity = 0;
-    this.deepSleepBeats = 0;
     this.inDeepSleep = false;
 
     // Active scene & its per-layer volumes
@@ -720,10 +720,10 @@ export class AsmrSleepEngine {
     this.ambientActive = wantAmbient;
     this.rhythmActive = true;
     this.fadeMultiplier = 1.0;
-    this.effectiveBpm = this.fishBpm;
+    this.sleepStartMs = Date.now();
+    this.effectiveBpm = this.getEffectiveBpm();
     this.fishBeatsSinceBowl = 0;
     this.breathParity = 0;
-    this.deepSleepBeats = 0;
     this.inDeepSleep = false;
 
     const now = ctx.currentTime;
@@ -754,7 +754,7 @@ export class AsmrSleepEngine {
   stop({ keepAmbient = false } = {}) {
     this.rhythmActive = false;
     this.inDeepSleep = false;
-    this.deepSleepBeats = 0;
+    this.sleepStartMs = 0;
     this._clearFishTimer();
 
     if (keepAmbient && this.ambientActive) {
@@ -851,10 +851,13 @@ export class AsmrSleepEngine {
     if (typeof fishEnabled === 'boolean') this.fishEnabled = fishEnabled;
     if (typeof fishVolume === 'number') this.fishVolume = fishVolume;
     if (typeof fishBpm === 'number') {
-      this.fishBpm = Math.max(16, Math.min(54, fishBpm));
-      if (bpmChanged) this.effectiveBpm = this.fishBpm;
+      this.fishBpm = Math.max(20, Math.min(90, fishBpm));
+      this.effectiveBpm = this.getEffectiveBpm();
     }
-    if (typeof fishSlowDown === 'boolean') this.fishSlowDown = fishSlowDown;
+    if (typeof fishSlowDown === 'boolean') {
+      this.fishSlowDown = fishSlowDown;
+      this.effectiveBpm = this.getEffectiveBpm();
+    }
     if (bowlProfile) this.bowlProfile = bowlProfile;
     if (typeof bowlEnabled === 'boolean') this.bowlEnabled = bowlEnabled;
     if (typeof bowlVolume === 'number') this.bowlVolume = bowlVolume;
@@ -878,13 +881,8 @@ export class AsmrSleepEngine {
       if (bpmChanged || bowlRateChanged || instrumentToggleChanged || !anyRhythm) {
         this._clearFishTimer();
         this.fishBeatsSinceBowl = 0;
-        this.deepSleepBeats = 0;
-        if (this.inDeepSleep && anyRhythm) {
-          this.inDeepSleep = false;
-          this.onDeepSleep?.(false);
-        }
         if (anyRhythm) this._scheduleNextSleepBeat(false);
-      } else if (anyRhythm && !this.fishTimer && !this.inDeepSleep) {
+      } else if (anyRhythm && !this.fishTimer) {
         this._scheduleNextSleepBeat(false);
       }
     }
@@ -931,7 +929,29 @@ export class AsmrSleepEngine {
     }, 280);
   }
 
-  // ==================== SLOW LULLABY WOODEN FISH + ALMS BOWL SCHEDULER ====================
+  // ==================== SHARED-RATE SLEEP SCHEDULER (1.0x -> 0.9x @3m -> 0.8x @10m -> 0.7x @30m+) ====================
+  _getSleepElapsedSec() {
+    if (!this.rhythmActive || !this.sleepStartMs) return 0;
+    return Math.max(0, (Date.now() - this.sleepStartMs) / 1000);
+  }
+
+  // Smooth piecewise time curve:
+  //   0 min -> 1.00x | 3 min -> 0.90x | 10 min -> 0.80x | 30 min -> 0.70x | 30+ min -> hold steady at 0.70x
+  getSleepRateMultiplier(elapsedSec = this._getSleepElapsedSec()) {
+    if (!this.fishSlowDown) return 1.0;
+    const mins = Math.max(0, elapsedSec / 60);
+    if (mins < 3) return 1.0 - 0.1 * (mins / 3);
+    if (mins < 10) return 0.9 - 0.1 * ((mins - 3) / 7);
+    if (mins < 30) return 0.8 - 0.1 * ((mins - 10) / 20);
+    return 0.7;
+  }
+
+  getEffectiveBpm(elapsedSec = this._getSleepElapsedSec()) {
+    const baseBpm = Math.max(20, Math.min(90, Number(this.fishBpm) || 54));
+    const mult = this.getSleepRateMultiplier(elapsedSec);
+    return Math.max(12, Math.min(90, baseBpm * mult));
+  }
+
   _clearFishTimer() {
     if (this.fishTimer) {
       clearTimeout(this.fishTimer);
@@ -943,9 +963,11 @@ export class AsmrSleepEngine {
     this._clearFishTimer();
     if (!this.rhythmActive || (!this.fishEnabled && !this.bowlEnabled)) return;
 
-    const bpm = Math.max(16, Math.min(56, this.effectiveBpm));
+    const rateMult = this.getSleepRateMultiplier();
+    const bpm = this.getEffectiveBpm();
+    this.effectiveBpm = bpm;
     const baseMs = (60 / bpm) * 1000;
-    const jitter = 1 + (Math.random() - 0.5) * 0.06;
+    const jitter = 1 + (Math.random() - 0.5) * 0.05;
     const delayMs =
       customDelayMs !== null
         ? customDelayMs
@@ -956,53 +978,36 @@ export class AsmrSleepEngine {
     this.fishTimer = window.setTimeout(() => {
       if (!this.rhythmActive || (!this.fishEnabled && !this.bowlEnabled)) return;
 
-      const curBpm = Math.max(16, Math.min(56, this.effectiveBpm));
+      const curMult = this.getSleepRateMultiplier();
+      const curBpm = this.getEffectiveBpm();
+      this.effectiveBpm = curBpm;
       const curBaseMs = (60 / curBpm) * 1000;
       let nextDelayMs = null;
 
-      // Once slow-down reaches its serene 20 BPM floor, softly taper knocking volume over 8 beats into pure deep-sleep ASMR
-      const taperScale = this.fishSlowDown && this.deepSleepBeats > 0 ? Math.max(0.28, 1 - this.deepSleepBeats * 0.09) : 1.0;
-
-      if (this.fishSlowDown && this.deepSleepBeats >= 8) {
-        if (this.bowlEnabled && this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl(0.45);
-          this.onBowlPulse?.();
-        }
-        this.inDeepSleep = true;
-        this._clearFishTimer();
-        this.onDeepSleep?.(true);
-        return;
-      }
-
       if (!this.fishEnabled && this.bowlEnabled) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl(0.84 * taperScale);
+          this._playSoftSleepBowl(0.84);
           this.onBowlPulse?.();
         }
-        nextDelayMs = Math.max(6000, Math.min(36000, Math.round(this.bowlEvery * 1500)));
+        // Solo Alms Bowl slows down cleanly with the exact same 1.0x -> 0.9x -> 0.8x -> 0.7x multiplier
+        const baseBowlMs = Math.max(4000, Math.min(30000, this.bowlEvery * 1000));
+        nextDelayMs = Math.round(baseBowlMs / Math.max(0.7, curMult));
       } else if (this.bowlEnabled && (isFirst || this.fishBeatsSinceBowl >= this.bowlEvery)) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl((isFirst ? 0.86 : 0.80) * taperScale);
+          this._playSoftSleepBowl(isFirst ? 0.86 : 0.80);
           this.onBowlPulse?.();
         }
         this.fishBeatsSinceBowl = 0;
-        nextDelayMs = Math.max(isFirst ? 4400 : 4000, Math.round(curBaseMs * (isFirst ? 2.35 : 2.2)));
+        const bowlPauseMul = isFirst ? 2.6 : 2.4;
+        nextDelayMs = Math.max(2200, Math.min(6400, Math.round(curBaseMs * bowlPauseMul)));
       } else {
-        const breathVel = (this.breathParity % 2 === 0 ? 0.84 : 0.70) * taperScale;
+        const breathVel = this.breathParity % 2 === 0 ? 0.84 : 0.70;
         this.breathParity += 1;
         if (this.soundEngine.soundOn && this.fishVolume > 0.01) {
           this._playSoftSleepMokugyo(breathVel);
           this.onFishPulse?.();
         }
         this.fishBeatsSinceBowl += 1;
-      }
-
-      if (this.fishSlowDown) {
-        if (this.effectiveBpm > 20) {
-          this.effectiveBpm = Math.max(20, this.effectiveBpm - 0.20);
-        } else {
-          this.deepSleepBeats += 1;
-        }
       }
 
       this._scheduleNextSleepBeat(false, nextDelayMs);

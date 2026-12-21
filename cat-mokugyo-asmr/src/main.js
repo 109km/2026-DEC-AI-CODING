@@ -469,6 +469,8 @@ function pushSleepReadout() {
     dreamMerit: dreamMeritEarned,
     breathPhase: diorama.sleepBreathPhase || 0,
     isDeepSleep: Boolean(asmr.inDeepSleep),
+    rateMult: asmr.getSleepRateMultiplier(),
+    effectiveBpm: asmr.getEffectiveBpm(),
   });
 }
 
