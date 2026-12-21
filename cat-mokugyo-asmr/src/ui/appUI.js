@@ -71,6 +71,8 @@ export class AppUI {
       tapHint: document.getElementById('tap-hint'),
       tapHintText: document.getElementById('tap-hint-text'),
       soloDockWrap: document.getElementById('solo-dock-wrap'),
+      btnAutoRate: document.getElementById('btn-auto-rate'),
+      autoRateText: document.getElementById('auto-rate-text'),
       btnBowl: document.getElementById('btn-bowl'),
       btnAuto: document.getElementById('btn-auto'),
       autoLabel: document.getElementById('auto-label'),
@@ -189,6 +191,13 @@ export class AppUI {
     });
     this.el.btnBowl?.addEventListener('click', () => this.cb.onBowlButton?.());
     this.el.btnAuto?.addEventListener('click', () => this.store.toggleAutoChant());
+    this.el.btnAutoRate?.addEventListener('click', () => {
+      if (this.activeSheet === 'scene_audio') {
+        this.closeSheet();
+      } else {
+        this.openSheet('scene_audio');
+      }
+    });
     this.el.btnPet?.addEventListener('click', () => this.cb.onPetButton?.());
     this.el.btnWeather?.addEventListener('click', () => this.store.cycleAtmosphere());
     this.el.btnSleep?.addEventListener('click', () => {
@@ -613,6 +622,26 @@ export class AppUI {
           ? '自动'
           : 'Auto';
     }
+    if (this.el.btnAutoRate && this.el.autoRateText) {
+      const showAutoPill = !isBand && !isSleep && !inPreview && Boolean(s.autoChant);
+      this.el.btnAutoRate.classList.toggle('hidden', !showAutoPill);
+      if (showAutoPill) {
+        const ac = this.store.getAutoConfig();
+        const parts = [];
+        if (ac.fishEnabled) parts.push(`🪵 ${ac.fishBpm} BPM`);
+        if (ac.bowlEnabled) {
+          parts.push(
+            ac.fishEnabled
+              ? lang === 'zh'
+                ? `🔔 每${ac.bowlEvery}下`
+                : `🔔 /${ac.bowlEvery}`
+              : `🔔 ${ac.bowlEvery}s`
+          );
+        }
+        this.el.autoRateText.textContent =
+          parts.length > 0 ? parts.join(' · ') : lang === 'zh' ? '敲击已暂停' : 'Paused';
+      }
+    }
     if (this.el.weatherEmoji) this.el.weatherEmoji.textContent = s.useSceneEnv ? '🌤️' : atmo.emoji;
     if (this.el.weatherLabel) this.el.weatherLabel.textContent = s.useSceneEnv ? this.t('subMood') : atmo.name[lang];
 
@@ -638,10 +667,10 @@ export class AppUI {
     }
 
     if (this.activeSheet) {
-      // Keep slider inputs intact while adjusting ASMR / Scene Sound mix values
+      // Keep slider inputs intact while adjusting ASMR / Scene Sound / Knocking Rate sliders
       if (
         (this.activeSheet === 'sleep_mixer' || this.activeSheet === 'scene_audio') &&
-        (event === 'sleepConfig' || event === 'ambient')
+        (event === 'sleepConfig' || event === 'ambient' || event === 'autoConfig' || event === 'auto')
       ) {
         this.syncSleepMixerValues();
       } else {
@@ -1012,7 +1041,58 @@ export class AppUI {
     const bowlVolVal = this.el.sheetBody.querySelector('[data-asmr-val="bowlVolume"]');
     if (bowlVolVal) bowlVolVal.textContent = `${Math.round((cfg.bowlVolume ?? 0.56) * 100)}%`;
     const fishBpmVal = this.el.sheetBody.querySelector('[data-asmr-val="fishBpm"]');
-    if (fishBpmVal) fishBpmVal.textContent = `${cfg.fishBpm} BPM`;
+    if (fishBpmVal) {
+      const sec = (60 / Math.max(16, cfg.fishBpm)).toFixed(1);
+      fishBpmVal.textContent = `${cfg.fishBpm} BPM · ${sec}s`;
+    }
+    const bowlEveryVal = this.el.sheetBody.querySelector('[data-asmr-val="bowlEvery"]');
+    if (bowlEveryVal) {
+      const be = cfg.bowlEvery ?? 6;
+      if (cfg.fishEnabled) {
+        bowlEveryVal.textContent = lang === 'zh' ? `每 ${be} 下` : `Every ${be} knocks`;
+      } else {
+        const bowlSec = Math.round(Math.max(6, Math.min(36, be * 1.5)));
+        bowlEveryVal.textContent = lang === 'zh' ? `每 ${bowlSec} 秒` : `Every ${bowlSec}s`;
+      }
+    }
+
+    // Sync Auto Mode Knocking Rate controls inside Scene Audio sheet without breaking slider drag
+    const ac = this.store.getAutoConfig();
+    const autoMainToggle = this.el.sheetBody.querySelector('[data-auto-main-toggle]');
+    if (autoMainToggle) {
+      const on = Boolean(this.store.state.autoChant);
+      autoMainToggle.classList.toggle('on', on);
+      autoMainToggle.textContent = on
+        ? lang === 'zh'
+          ? '自动开'
+          : 'Auto ON'
+        : lang === 'zh'
+          ? '自动关'
+          : 'Auto OFF';
+    }
+    const autoFishToggle = this.el.sheetBody.querySelector('[data-auto-fish-toggle]');
+    if (autoFishToggle) {
+      autoFishToggle.classList.toggle('on', ac.fishEnabled);
+      autoFishToggle.textContent = ac.fishEnabled ? (lang === 'zh' ? '开' : 'ON') : lang === 'zh' ? '关' : 'OFF';
+    }
+    const autoBowlToggle = this.el.sheetBody.querySelector('[data-auto-bowl-toggle]');
+    if (autoBowlToggle) {
+      autoBowlToggle.classList.toggle('on', ac.bowlEnabled);
+      autoBowlToggle.textContent = ac.bowlEnabled ? (lang === 'zh' ? '开' : 'ON') : lang === 'zh' ? '关' : 'OFF';
+    }
+    const autoFishBpmVal = this.el.sheetBody.querySelector('[data-auto-val="fishBpm"]');
+    if (autoFishBpmVal) {
+      const sec = (60 / Math.max(20, ac.fishBpm)).toFixed(1);
+      autoFishBpmVal.textContent = `${ac.fishBpm} BPM · ${sec}s`;
+    }
+    const autoBowlEveryVal = this.el.sheetBody.querySelector('[data-auto-val="bowlEvery"]');
+    if (autoBowlEveryVal) {
+      if (ac.fishEnabled) {
+        autoBowlEveryVal.textContent = lang === 'zh' ? `每 ${ac.bowlEvery} 下` : `Every ${ac.bowlEvery} knocks`;
+      } else {
+        autoBowlEveryVal.textContent = lang === 'zh' ? `每 ${ac.bowlEvery} 秒` : `Every ${ac.bowlEvery}s`;
+      }
+    }
 
     const sceneId = this.store.state.activeScene;
     const profile = getSceneAsmrProfile(sceneId);
@@ -1037,10 +1117,74 @@ export class AppUI {
     const sceneId = s.activeScene;
     const profile = getSceneAsmrProfile(sceneId);
     const ambientOn = Boolean(s.ambientOn);
+    const ac = this.store.getAutoConfig();
+    const autoOn = Boolean(s.autoChant);
+    const fishSecStr = (60 / Math.max(20, ac.fishBpm)).toFixed(1);
+    const bowlRateLabel = ac.fishEnabled
+      ? lang === 'zh'
+        ? `每 ${ac.bowlEvery} 下`
+        : `Every ${ac.bowlEvery} knocks`
+      : lang === 'zh'
+        ? `每 ${ac.bowlEvery} 秒`
+        : `Every ${ac.bowlEvery}s`;
 
     const wrap = document.createElement('div');
     wrap.className = 'scene-audio-wrap';
 
+    // 1) WOODEN FISH & ALMS BOWL KNOCKING RATE CONTROL CARD (Auto Mode)
+    const rateCard = document.createElement('div');
+    rateCard.className = 'scene-audio-section';
+    rateCard.innerHTML = `
+      <div class="sleep-section-head">
+        <div>
+          <div class="sleep-section-title">📿 ${lang === 'zh' ? '木鱼与颂钵敲击频率' : 'Knocking Rate Control'}</div>
+          <div class="sleep-section-sub">${lang === 'zh' ? '自由调节自动模式下的木鱼节奏与颂钵敲击间隔' : 'Customize wooden fish speed & alms bowl cadence in Auto Mode'}</div>
+        </div>
+        <button type="button" class="asmr-toggle-btn ${autoOn ? 'on' : ''}" data-auto-main-toggle>
+          ${autoOn ? (lang === 'zh' ? '自动开' : 'Auto ON') : lang === 'zh' ? '自动关' : 'Auto OFF'}
+        </button>
+      </div>
+      <div class="asmr-row">
+        <div class="asmr-row-top">
+          <span class="asmr-row-label">
+            🪵 ${lang === 'zh' ? '木鱼频率' : 'Wooden Fish Rate'}
+            <button type="button" class="rate-mini-toggle ${ac.fishEnabled ? 'on' : ''}" data-auto-fish-toggle>${ac.fishEnabled ? (lang === 'zh' ? '开' : 'ON') : lang === 'zh' ? '关' : 'OFF'}</button>
+          </span>
+          <span class="asmr-row-val" data-auto-val="fishBpm">${ac.fishBpm} BPM · ${fishSecStr}s</span>
+        </div>
+        <input class="asmr-slider" type="range" min="20" max="90" step="1" value="${ac.fishBpm}" data-auto-slider="fishBpm" />
+      </div>
+      <div class="asmr-row">
+        <div class="asmr-row-top">
+          <span class="asmr-row-label">
+            🔔 ${lang === 'zh' ? '颂钵频率' : 'Alms Bowl Rate'}
+            <button type="button" class="rate-mini-toggle ${ac.bowlEnabled ? 'on' : ''}" data-auto-bowl-toggle>${ac.bowlEnabled ? (lang === 'zh' ? '开' : 'ON') : lang === 'zh' ? '关' : 'OFF'}</button>
+          </span>
+          <span class="asmr-row-val" data-auto-val="bowlEvery">${bowlRateLabel}</span>
+        </div>
+        <input class="asmr-slider" type="range" min="2" max="24" step="1" value="${ac.bowlEvery}" data-auto-slider="bowlEvery" />
+      </div>
+    `;
+    rateCard.querySelector('[data-auto-main-toggle]').addEventListener('click', () => {
+      this.store.toggleAutoChant();
+    });
+    rateCard.querySelector('[data-auto-fish-toggle]').addEventListener('click', () => {
+      const cur = this.store.getAutoConfig();
+      this.store.setAutoConfig({ fishEnabled: !cur.fishEnabled });
+    });
+    rateCard.querySelector('[data-auto-bowl-toggle]').addEventListener('click', () => {
+      const cur = this.store.getAutoConfig();
+      this.store.setAutoConfig({ bowlEnabled: !cur.bowlEnabled });
+    });
+    rateCard.querySelector('[data-auto-slider="fishBpm"]').addEventListener('input', (e) => {
+      this.store.setAutoConfig({ fishBpm: Number(e.target.value), fishEnabled: true });
+    });
+    rateCard.querySelector('[data-auto-slider="bowlEvery"]').addEventListener('input', (e) => {
+      this.store.setAutoConfig({ bowlEvery: Number(e.target.value), bowlEnabled: true });
+    });
+    wrap.appendChild(rateCard);
+
+    // 2) SCENE AMBIENT SOUNDSCAPE CARD
     const card = document.createElement('div');
     card.className = 'scene-audio-section';
     card.innerHTML = `
@@ -1147,7 +1291,7 @@ export class AppUI {
       <div class="sleep-section-head" style="margin-top: 10px;">
         <div>
           <div class="sleep-section-title">${bowl.emoji} ${lang === 'zh' ? '助眠颂钵' : 'Sleep Alms Bowl'} · ${bowl.name[lang]}</div>
-          <div class="sleep-section-sub">${lang === 'zh' ? '每六下轻柔木鱼后轻敲一次，长音绵延助眠' : 'Gentle singing-bowl bloom every 6 slow knocks'}</div>
+          <div class="sleep-section-sub">${lang === 'zh' ? '按设定频率轻敲颂钵，长音绵延助眠' : 'Gentle singing-bowl resonance synced to your bowl rate'}</div>
         </div>
         <button type="button" class="asmr-toggle-btn ${bowlOn ? 'on' : ''}" data-asmr-bowl-toggle>
           ${bowlOn ? (lang === 'zh' ? '颂钵开' : 'Bowl ON') : lang === 'zh' ? '颂钵关' : 'Bowl OFF'}
@@ -1162,10 +1306,17 @@ export class AppUI {
       </div>
       <div class="asmr-row">
         <div class="asmr-row-top">
-          <span class="asmr-row-label">⏱️ ${this.t('sleepFishBpm')}</span>
-          <span class="asmr-row-val" data-asmr-val="fishBpm">${cfg.fishBpm} BPM</span>
+          <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼敲击频率' : 'Wooden Fish Rate'}</span>
+          <span class="asmr-row-val" data-asmr-val="fishBpm">${cfg.fishBpm} BPM · ${(60 / Math.max(16, cfg.fishBpm)).toFixed(1)}s</span>
         </div>
-        <input class="asmr-slider" type="range" min="20" max="54" step="1" value="${cfg.fishBpm}" data-asmr-slider="fishBpm" />
+        <input class="asmr-slider" type="range" min="16" max="54" step="1" value="${cfg.fishBpm}" data-asmr-slider="fishBpm" />
+      </div>
+      <div class="asmr-row">
+        <div class="asmr-row-top">
+          <span class="asmr-row-label">🔔 ${lang === 'zh' ? '颂钵敲击频率' : 'Alms Bowl Rate'}</span>
+          <span class="asmr-row-val" data-asmr-val="bowlEvery">${cfg.fishEnabled ? (lang === 'zh' ? `每 ${cfg.bowlEvery ?? 6} 下` : `Every ${cfg.bowlEvery ?? 6} knocks`) : lang === 'zh' ? `每 ${Math.round(Math.max(6, Math.min(36, (cfg.bowlEvery ?? 6) * 1.5)))} 秒` : `Every ${Math.round(Math.max(6, Math.min(36, (cfg.bowlEvery ?? 6) * 1.5)))}s`}</span>
+        </div>
+        <input class="asmr-slider" type="range" min="2" max="24" step="1" value="${cfg.bowlEvery ?? 6}" data-asmr-slider="bowlEvery" />
       </div>
       <label class="asmr-check-row">
         <span>🌙 ${this.t('sleepSlowDown')}</span>
@@ -1188,7 +1339,10 @@ export class AppUI {
       this.store.setSleepConfig({ bowlVolume: Number(e.target.value) / 100 });
     });
     fishSec.querySelector('[data-asmr-slider="fishBpm"]').addEventListener('input', (e) => {
-      this.store.setSleepConfig({ fishBpm: Number(e.target.value) });
+      this.store.setSleepConfig({ fishBpm: Number(e.target.value), fishEnabled: true });
+    });
+    fishSec.querySelector('[data-asmr-slider="bowlEvery"]').addEventListener('input', (e) => {
+      this.store.setSleepConfig({ bowlEvery: Number(e.target.value), bowlEnabled: true });
     });
     fishSec.querySelector('[data-asmr-slowdown]').addEventListener('change', (e) => {
       this.store.setSleepConfig({ fishSlowDown: Boolean(e.target.checked) });

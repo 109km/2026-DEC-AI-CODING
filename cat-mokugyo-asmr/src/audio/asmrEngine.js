@@ -839,6 +839,7 @@ export class AsmrSleepEngine {
     const sceneChanged = sceneId && sceneId !== this.sceneId;
     const catChanged = catId && catId !== this.catId;
     const bpmChanged = typeof fishBpm === 'number' && fishBpm !== this.fishBpm;
+    const bowlRateChanged = typeof bowlEvery === 'number' && Math.max(2, Math.min(24, bowlEvery)) !== this.bowlEvery;
     const instrumentToggleChanged =
       (typeof fishEnabled === 'boolean' && fishEnabled !== this.fishEnabled) ||
       (typeof bowlEnabled === 'boolean' && bowlEnabled !== this.bowlEnabled);
@@ -850,14 +851,14 @@ export class AsmrSleepEngine {
     if (typeof fishEnabled === 'boolean') this.fishEnabled = fishEnabled;
     if (typeof fishVolume === 'number') this.fishVolume = fishVolume;
     if (typeof fishBpm === 'number') {
-      this.fishBpm = fishBpm;
-      if (bpmChanged) this.effectiveBpm = fishBpm;
+      this.fishBpm = Math.max(16, Math.min(54, fishBpm));
+      if (bpmChanged) this.effectiveBpm = this.fishBpm;
     }
     if (typeof fishSlowDown === 'boolean') this.fishSlowDown = fishSlowDown;
     if (bowlProfile) this.bowlProfile = bowlProfile;
     if (typeof bowlEnabled === 'boolean') this.bowlEnabled = bowlEnabled;
     if (typeof bowlVolume === 'number') this.bowlVolume = bowlVolume;
-    if (typeof bowlEvery === 'number') this.bowlEvery = Math.max(3, Math.min(16, bowlEvery));
+    if (typeof bowlEvery === 'number') this.bowlEvery = Math.max(2, Math.min(24, bowlEvery));
     if (sceneLayerVolumes) {
       this.sceneLayerVolumes = sceneLayerVolumes;
     }
@@ -874,11 +875,16 @@ export class AsmrSleepEngine {
 
     if (this.rhythmActive) {
       const anyRhythm = this.fishEnabled || this.bowlEnabled;
-      if (bpmChanged || instrumentToggleChanged || !anyRhythm) {
+      if (bpmChanged || bowlRateChanged || instrumentToggleChanged || !anyRhythm) {
         this._clearFishTimer();
         this.fishBeatsSinceBowl = 0;
+        this.deepSleepBeats = 0;
+        if (this.inDeepSleep && anyRhythm) {
+          this.inDeepSleep = false;
+          this.onDeepSleep?.(false);
+        }
         if (anyRhythm) this._scheduleNextSleepBeat(false);
-      } else if (anyRhythm && !this.fishTimer) {
+      } else if (anyRhythm && !this.fishTimer && !this.inDeepSleep) {
         this._scheduleNextSleepBeat(false);
       }
     }
@@ -937,7 +943,7 @@ export class AsmrSleepEngine {
     this._clearFishTimer();
     if (!this.rhythmActive || (!this.fishEnabled && !this.bowlEnabled)) return;
 
-    const bpm = Math.max(20, Math.min(56, this.effectiveBpm));
+    const bpm = Math.max(16, Math.min(56, this.effectiveBpm));
     const baseMs = (60 / bpm) * 1000;
     const jitter = 1 + (Math.random() - 0.5) * 0.06;
     const delayMs =
@@ -950,7 +956,7 @@ export class AsmrSleepEngine {
     this.fishTimer = window.setTimeout(() => {
       if (!this.rhythmActive || (!this.fishEnabled && !this.bowlEnabled)) return;
 
-      const curBpm = Math.max(20, Math.min(56, this.effectiveBpm));
+      const curBpm = Math.max(16, Math.min(56, this.effectiveBpm));
       const curBaseMs = (60 / curBpm) * 1000;
       let nextDelayMs = null;
 
@@ -973,7 +979,7 @@ export class AsmrSleepEngine {
           this._playSoftSleepBowl(0.84 * taperScale);
           this.onBowlPulse?.();
         }
-        nextDelayMs = Math.max(10500, Math.round(curBaseMs * 5.6));
+        nextDelayMs = Math.max(6000, Math.min(36000, Math.round(this.bowlEvery * 1500)));
       } else if (this.bowlEnabled && (isFirst || this.fishBeatsSinceBowl >= this.bowlEvery)) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
           this._playSoftSleepBowl((isFirst ? 0.86 : 0.80) * taperScale);

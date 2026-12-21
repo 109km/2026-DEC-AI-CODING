@@ -11,33 +11,70 @@
  *                             then seamlessly begins the next Qi-Yu verse.
  */
 
-function buildLiturgicalCycle({ includeOpeningBowl = false } = {}) {
+function buildLiturgicalCycle({
+  includeOpeningBowl = false,
+  fishEnabled = true,
+  fishBpm = 54,
+  bowlEnabled = true,
+  bowlEvery = 12,
+} = {}) {
   const steps = [];
+  const bpm = Math.max(20, Math.min(90, Number(fishBpm) || 54));
+  const steadyMs = Math.round(60000 / bpm);
+  const count = Math.max(2, Math.min(24, Math.round(Number(bowlEvery) || 12)));
+
+  // Solo Alms Bowl mode (Wooden Fish turned off)
+  if (!fishEnabled && bowlEnabled) {
+    const bowlGapMs = Math.max(4000, Math.min(30000, count * 1000));
+    steps.push({ instrument: 'bowl', velocity: 0.94, delayAfterMs: bowlGapMs, phase: 'solo_bowl' });
+    return steps;
+  }
+
+  // Solo Wooden Fish mode (Alms Bowl turned off)
+  if (fishEnabled && !bowlEnabled) {
+    for (let i = 0; i < 8; i++) {
+      const mod = i % 4;
+      const velocity = mod === 0 ? 0.94 : mod === 2 ? 0.88 : mod === 1 ? 0.84 : 0.82;
+      steps.push({ instrument: 'fish', velocity, delayAfterMs: steadyMs, phase: 'steady' });
+    }
+    return steps;
+  }
+
+  // Both off -> idle
+  if (!fishEnabled && !bowlEnabled) {
+    return steps;
+  }
 
   // 1. 起磬 — Opening Invocation Bowl (only on the very first verse when Auto-Chant begins)
   if (includeOpeningBowl) {
-    steps.push({ instrument: 'bowl', velocity: 0.92, delayAfterMs: 4200, phase: 'opening_bowl' });
+    const openPause = Math.max(1600, Math.min(4200, Math.round(steadyMs * 2.8)));
+    steps.push({ instrument: 'bowl', velocity: 0.92, delayAfterMs: openPause, phase: 'opening_bowl' });
   }
 
-  // 2. 起鱼 — 3 unhurried wooden fish knocks emerging softly from the bronze ring
-  steps.push({ instrument: 'fish', velocity: 0.76, delayAfterMs: 1550, phase: 'qiyu' });
-  steps.push({ instrument: 'fish', velocity: 0.84, delayAfterMs: 1350, phase: 'qiyu' });
-  steps.push({ instrument: 'fish', velocity: 0.90, delayAfterMs: 1200, phase: 'qiyu' });
-
-  // 3. 静心正行 — 16 calm breath-paced wooden fish knocks (~53.5 BPM, matching the serene bowl tempo)
-  for (let i = 0; i < 16; i++) {
-    const mod = i % 4;
-    const velocity = mod === 0 ? 0.94 : mod === 2 ? 0.88 : mod === 1 ? 0.84 : 0.82;
-    steps.push({ instrument: 'fish', velocity, delayAfterMs: 1120, phase: 'steady' });
+  // 2. 起鱼 + 静心正行 + 煞板 — Total `count` wooden fish knocks smoothly matched to player's BPM & bowl rate
+  if (count >= 8) {
+    // Graceful temple opening (2 knocks) -> steady core (count - 4 knocks) -> widening closing (2 knocks)
+    steps.push({ instrument: 'fish', velocity: 0.78, delayAfterMs: Math.round(steadyMs * 1.25), phase: 'qiyu' });
+    steps.push({ instrument: 'fish', velocity: 0.86, delayAfterMs: Math.round(steadyMs * 1.1), phase: 'qiyu' });
+    const coreCount = count - 4;
+    for (let i = 0; i < coreCount; i++) {
+      const mod = i % 4;
+      const velocity = mod === 0 ? 0.94 : mod === 2 ? 0.88 : mod === 1 ? 0.84 : 0.82;
+      steps.push({ instrument: 'fish', velocity, delayAfterMs: steadyMs, phase: 'steady' });
+    }
+    steps.push({ instrument: 'fish', velocity: 0.86, delayAfterMs: Math.round(steadyMs * 1.15), phase: 'shaban' });
+    steps.push({ instrument: 'fish', velocity: 0.80, delayAfterMs: Math.round(steadyMs * 1.1), phase: 'shaban' });
+  } else {
+    for (let i = 0; i < count; i++) {
+      const mod = i % 2;
+      const velocity = mod === 0 ? 0.92 : 0.84;
+      steps.push({ instrument: 'fish', velocity, delayAfterMs: steadyMs, phase: 'steady' });
+    }
   }
 
-  // 4. 煞板收尾 — Traditional closing deceleration (3 widening knocks preparing for stillness)
-  steps.push({ instrument: 'fish', velocity: 0.88, delayAfterMs: 1320, phase: 'shaban' });
-  steps.push({ instrument: 'fish', velocity: 0.82, delayAfterMs: 1560, phase: 'shaban' });
-  steps.push({ instrument: 'fish', velocity: 0.78, delayAfterMs: 1250, phase: 'shaban' });
-
-  // 5. 收磬止静 — Solemn closing Alms Bowl + 6.8s stillness letting the 8–10.5s bronze ring dissolve naturally
-  steps.push({ instrument: 'bowl', velocity: 0.95, delayAfterMs: 6800, phase: 'closing_bowl' });
+  // 3. 收磬止静 — Closing Alms Bowl with natural breathing sustain scaled smoothly to tempo
+  const closingPause = Math.max(2200, Math.min(6400, Math.round(steadyMs * (count >= 8 ? 3.8 : 2.6))));
+  steps.push({ instrument: 'bowl', velocity: 0.95, delayAfterMs: closingPause, phase: 'closing_bowl' });
 
   return steps;
 }
@@ -50,15 +87,51 @@ export class MonkRhythmSequencer {
     this.steps = [];
     this.cursor = 0;
     this.cycleIndex = 0;
+    this.config = {
+      fishEnabled: true,
+      fishBpm: 54,
+      bowlEnabled: true,
+      bowlEvery: 12,
+    };
+  }
+
+  setConfig(patch = {}) {
+    const prev = this.config;
+    const next = {
+      fishEnabled: patch.fishEnabled !== undefined ? Boolean(patch.fishEnabled) : prev.fishEnabled,
+      fishBpm: patch.fishBpm !== undefined ? Math.max(20, Math.min(90, Number(patch.fishBpm) || 54)) : prev.fishBpm,
+      bowlEnabled: patch.bowlEnabled !== undefined ? Boolean(patch.bowlEnabled) : prev.bowlEnabled,
+      bowlEvery: patch.bowlEvery !== undefined ? Math.max(2, Math.min(24, Number(patch.bowlEvery) || 12)) : prev.bowlEvery,
+    };
+    const changed =
+      next.fishEnabled !== prev.fishEnabled ||
+      next.fishBpm !== prev.fishBpm ||
+      next.bowlEnabled !== prev.bowlEnabled ||
+      next.bowlEvery !== prev.bowlEvery;
+    this.config = next;
+    if (!changed || !this.running) return;
+
+    // Live-apply updated rate cleanly on the next beat without jarring double-knocks
+    this.steps = buildLiturgicalCycle({ ...this.config, includeOpeningBowl: false });
+    this.cursor = 0;
+    if (this.steps.length === 0) {
+      if (this.timer) {
+        clearTimeout(this.timer);
+        this.timer = null;
+      }
+    } else if (!this.timer) {
+      this.timer = window.setTimeout(() => this._tick(), 260);
+    }
   }
 
   start() {
     this.stop();
     this.running = true;
     this.cycleIndex = 0;
-    this.steps = buildLiturgicalCycle({ includeOpeningBowl: true });
+    this.steps = buildLiturgicalCycle({ ...this.config, includeOpeningBowl: true });
     this.cursor = 0;
-    // Brief poised breath before the monk strikes the opening Alms Bowl
+    if (this.steps.length === 0) return;
+    // Brief poised breath before the monk strikes the opening Alms Bowl / Wooden Fish
     this.timer = window.setTimeout(() => this._tick(), 180);
   }
 
@@ -72,19 +145,21 @@ export class MonkRhythmSequencer {
 
   _tick() {
     if (!this.running) return;
+    if (this.steps.length === 0) return;
     if (this.cursor >= this.steps.length) {
       this.cycleIndex += 1;
-      // Subsequent cycles flow naturally from the closing bowl straight into 起鱼 (no double bowl!)
-      this.steps = buildLiturgicalCycle({ includeOpeningBowl: false });
+      // Subsequent cycles flow naturally from the closing bowl straight into the next verse
+      this.steps = buildLiturgicalCycle({ ...this.config, includeOpeningBowl: false });
       this.cursor = 0;
+      if (this.steps.length === 0) return;
     }
 
     const step = this.steps[this.cursor++];
     this.onStrike?.(step);
 
-    // Subtle organic wrist feel (±22ms on calm steady knocks, poised exactness on bowls)
-    const jitter = step.phase === 'steady' ? Math.round((Math.random() - 0.5) * 44) : 0;
-    const waitMs = Math.max(400, step.delayAfterMs + jitter);
+    // Subtle organic wrist feel (±18ms on steady knocks, poised exactness on bowls)
+    const jitter = step.phase === 'steady' ? Math.round((Math.random() - 0.5) * 36) : 0;
+    const waitMs = Math.max(380, step.delayAfterMs + jitter);
     this.timer = window.setTimeout(() => this._tick(), waitMs);
   }
 }

@@ -85,6 +85,12 @@ const DEFAULT_STATE = {
   soundOn: true,
   ambientOn: false,
   autoChant: false,
+  autoConfig: {
+    fishEnabled: true,
+    fishBpm: 54,
+    bowlEnabled: true,
+    bowlEvery: 12,
+  },
   // Band Mode state
   mode: 'solo', // 'solo' | 'band' | 'sleep'
   bandSubMode: 'free', // 'free' | 'song'
@@ -182,6 +188,10 @@ export class GameStore {
     return applyShowcaseUnlocks({
       ...DEFAULT_STATE,
       ...parsed,
+      autoConfig: {
+        ...DEFAULT_STATE.autoConfig,
+        ...(parsed.autoConfig || {}),
+      },
       sleepConfig: migratedSleep,
       equippedCat,
       unlockedCats,
@@ -555,6 +565,28 @@ export class GameStore {
     }
     this.emit('mode', nextMode);
     return { ok: true };
+  }
+
+  getAutoConfig() {
+    const base = DEFAULT_STATE.autoConfig;
+    const cur = this.state.autoConfig || {};
+    return {
+      ...base,
+      ...cur,
+      fishEnabled: cur.fishEnabled !== false,
+      fishBpm: Math.max(20, Math.min(90, Math.round(Number(cur.fishBpm) || base.fishBpm))),
+      bowlEnabled: cur.bowlEnabled !== false,
+      bowlEvery: Math.max(2, Math.min(24, Math.round(Number(cur.bowlEvery) || base.bowlEvery))),
+    };
+  }
+
+  setAutoConfig(patch) {
+    const cur = this.getAutoConfig();
+    this.state.autoConfig = {
+      ...cur,
+      ...patch,
+    };
+    this.emit('autoConfig', this.getAutoConfig());
   }
 
   getSleepConfig() {

@@ -388,6 +388,7 @@ const monkRhythm = new MonkRhythmSequencer({
 });
 
 function syncAutoChant() {
+  monkRhythm.setConfig(store.getAutoConfig());
   if (store.state.autoChant && store.state.mode === 'solo') {
     monkRhythm.start();
   } else {
@@ -706,6 +707,8 @@ store.subscribe((state, event, payload) => {
     asmr.syncSoundEnabled(state.soundOn);
   } else if (event === 'auto') {
     syncAutoChant();
+  } else if (event === 'autoConfig') {
+    monkRhythm.setConfig(store.getAutoConfig());
   }
 });
 
