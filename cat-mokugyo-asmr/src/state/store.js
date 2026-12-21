@@ -15,6 +15,7 @@ import {
   WISH_PRESETS,
   getSceneById,
 } from '../data/catalog.js';
+import { IS_XHS_BUILD, xhsGetStorage, xhsSetStorage } from '../platform/xhsBridge.js';
 
 const STORAGE_KEY = 'meowkugyo_save_v2';
 const UNLOCK_ALL_SHOWCASE = false; // Normal Merit progression from the beginning
@@ -119,6 +120,7 @@ const DEFAULT_STATE = {
 };
 
 function detectDefaultLang() {
+  if (IS_XHS_BUILD) return 'zh';
   try {
     const navLang = (navigator.language || 'en').toLowerCase();
     return navLang.startsWith('zh') ? 'zh' : 'en';
@@ -130,90 +132,122 @@ function detectDefaultLang() {
 export class GameStore {
   constructor() {
     this.listeners = new Set();
+    this._saveTimer = null;
     this.state = this.load();
     this.combo = 0;
     this.lastTapMs = 0;
+    if (IS_XHS_BUILD) {
+      this._hydrateFromXhsStorage();
+    }
+  }
+
+  _normalizeLoadedState(parsed) {
+    if (!parsed || typeof parsed !== 'object') {
+      return applyShowcaseUnlocks({ ...DEFAULT_STATE, lang: detectDefaultLang() });
+    }
+    const unlockedScenes = ['home', ...SCENES.map((s) => s.id)];
+    const activeScene = unlockedScenes.includes(parsed.activeScene) ? parsed.activeScene : 'home';
+    const unlockedFish = Array.isArray(parsed.unlockedFish) ? parsed.unlockedFish : ['camphor'];
+    const unlockedBowls = Array.isArray(parsed.unlockedBowls) && parsed.unlockedBowls.length > 0
+      ? parsed.unlockedBowls
+      : ['brass_temple'];
+    const equippedBowl = BOWL_SKINS.some((b) => b.id === parsed.equippedBowl)
+      ? parsed.equippedBowl
+      : 'brass_temple';
+    const bandSeatOrder = normalizeBandSeatOrder(parsed.bandSeatOrder);
+
+    const rawCats = Array.isArray(parsed.unlockedCats) ? parsed.unlockedCats : ['mikan'];
+    const migrateCatId = (id) => (id === 'matcha' || id === 'lihua' ? 'persian' : id === 'chai' ? 'mainecoon' : id);
+    const unlockedCats = Array.from(new Set(rawCats.map(migrateCatId)));
+    const equippedCat = migrateCatId(parsed.equippedCat || 'mikan');
+
+    const rawSleep = parsed.sleepConfig || {};
+    const migratedSleep = rawSleep.sleepRhythmV2
+      ? {
+          ...DEFAULT_STATE.sleepConfig,
+          ...rawSleep,
+          propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
+        }
+      : {
+          ...DEFAULT_STATE.sleepConfig,
+          ...rawSleep,
+          fishBpm: !rawSleep.fishBpm || rawSleep.fishBpm >= 42 ? 32 : rawSleep.fishBpm,
+          bowlEnabled: rawSleep.bowlEnabled ?? true,
+          bowlVolume: rawSleep.bowlVolume ?? 0.56,
+          bowlEvery: rawSleep.bowlEvery ?? 6,
+          sleepRhythmV2: true,
+          propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
+        };
+
+    return applyShowcaseUnlocks({
+      ...DEFAULT_STATE,
+      ...parsed,
+      sleepConfig: migratedSleep,
+      equippedCat,
+      unlockedCats,
+      equippedHat: 'none',
+      unlockedHats: ['none'],
+      unlockedFish,
+      unlockedBowls,
+      equippedBowl,
+      unlockedDecor: [],
+      placedDecor: [],
+      unlockedScenes,
+      activeScene,
+      bandSeatOrder,
+      collectedFortunes: Array.isArray(parsed.collectedFortunes) ? parsed.collectedFortunes : [],
+      autoChant: false,
+      mode: 'solo',
+      bandPlaying: false,
+    });
+  }
+
+  _hydrateFromXhsStorage() {
+    xhsGetStorage(STORAGE_KEY).then((parsed) => {
+      if (!parsed || typeof parsed !== 'object') return;
+      const hydrated = this._normalizeLoadedState(parsed);
+      // Merge merit non-destructively in case user already tapped before async hydration resolved
+      hydrated.merit = Math.max(hydrated.merit || 0, this.state.merit || 0);
+      hydrated.totalTaps = Math.max(hydrated.totalTaps || 0, this.state.totalTaps || 0);
+      this.state = hydrated;
+      for (const fn of this.listeners) {
+        fn(this.state, 'hydrate', null);
+      }
+    });
   }
 
   load() {
+    if (__XHS_MINITOOL__) {
+      return applyShowcaseUnlocks({ ...DEFAULT_STATE, lang: detectDefaultLang() });
+    }
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         return applyShowcaseUnlocks({ ...DEFAULT_STATE, lang: detectDefaultLang() });
       }
-      const parsed = JSON.parse(raw);
-      // Keep every scene unlocked so players can freely explore every destination & its unique ASMR soundscape
-      const unlockedScenes = ['home', ...SCENES.map((s) => s.id)];
-      const activeScene = unlockedScenes.includes(parsed.activeScene) ? parsed.activeScene : 'home';
-      const unlockedFish = Array.isArray(parsed.unlockedFish) ? parsed.unlockedFish : ['camphor'];
-      const unlockedBowls = Array.isArray(parsed.unlockedBowls) && parsed.unlockedBowls.length > 0
-        ? parsed.unlockedBowls
-        : ['brass_temple'];
-      const equippedBowl = BOWL_SKINS.some((b) => b.id === parsed.equippedBowl)
-        ? parsed.equippedBowl
-        : 'brass_temple';
-      const bandSeatOrder = normalizeBandSeatOrder(parsed.bandSeatOrder);
-
-      const rawCats = Array.isArray(parsed.unlockedCats) ? parsed.unlockedCats : ['mikan'];
-      // Seamless migration: replace legacy 'matcha'/'lihua' -> 'persian' and 'chai' -> 'mainecoon'
-      const migrateCatId = (id) => (id === 'matcha' || id === 'lihua' ? 'persian' : id === 'chai' ? 'mainecoon' : id);
-      const unlockedCats = Array.from(new Set(rawCats.map(migrateCatId)));
-      const equippedCat = migrateCatId(parsed.equippedCat || 'mikan');
-
-      const rawSleep = parsed.sleepConfig || {};
-      const migratedSleep = rawSleep.sleepRhythmV2
-        ? {
-            ...DEFAULT_STATE.sleepConfig,
-            ...rawSleep,
-            propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
-          }
-        : {
-            ...DEFAULT_STATE.sleepConfig,
-            ...rawSleep,
-            // Upgrade legacy 44 BPM fast sleep default -> slow hypnotic 32 BPM + Alms Bowl enabled
-            fishBpm: !rawSleep.fishBpm || rawSleep.fishBpm >= 42 ? 32 : rawSleep.fishBpm,
-            bowlEnabled: rawSleep.bowlEnabled ?? true,
-            bowlVolume: rawSleep.bowlVolume ?? 0.56,
-            bowlEvery: rawSleep.bowlEvery ?? 6,
-            sleepRhythmV2: true,
-            propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
-          };
-
-      return applyShowcaseUnlocks({
-        ...DEFAULT_STATE,
-        ...parsed,
-        sleepConfig: migratedSleep,
-        equippedCat,
-        unlockedCats,
-        equippedHat: 'none',
-        unlockedHats: ['none'],
-        unlockedFish,
-        unlockedBowls,
-        equippedBowl,
-        unlockedDecor: [],
-        placedDecor: [],
-        unlockedScenes,
-        activeScene,
-        bandSeatOrder,
-        collectedFortunes: Array.isArray(parsed.collectedFortunes) ? parsed.collectedFortunes : [],
-        autoChant: false,
-        mode: 'solo',
-        bandPlaying: false,
-      });
+      return this._normalizeLoadedState(JSON.parse(raw));
     } catch {
       return applyShowcaseUnlocks({ ...DEFAULT_STATE, lang: detectDefaultLang() });
     }
   }
 
   save() {
+    const toPersist = {
+      ...this.state,
+      autoChant: false,
+      mode: 'solo',
+      bandPlaying: false,
+    };
+    if (__XHS_MINITOOL__) {
+      if (this._saveTimer) clearTimeout(this._saveTimer);
+      this._saveTimer = setTimeout(() => {
+        this._saveTimer = null;
+        xhsSetStorage(STORAGE_KEY, toPersist);
+      }, 280);
+      return;
+    }
     try {
-      const toPersist = {
-        ...this.state,
-        autoChant: false,
-        mode: 'solo',
-        bandPlaying: false,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist));
     } catch {
       // Ignore private browsing / quota issues gracefully
     }

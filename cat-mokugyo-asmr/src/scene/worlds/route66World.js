@@ -445,7 +445,7 @@ function getDinerInteriorTexture() {
   return tex;
 }
 
-// Stratified Monument Valley terracotta canyon rock texture (soft painterly bands, not harsh stripes!)
+// Stratified Monument Valley terracotta canyon rock texture (rich layered sedimentary bands & vertical cliff shading!)
 let mesaStrataTexCache = null;
 function getMesaStrataTexture() {
   if (mesaStrataTexCache) return mesaStrataTexCache;
@@ -455,33 +455,330 @@ function getMesaStrataTexture() {
   const ctx = c.getContext('2d');
 
   const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0.0, '#c67360');
-  g.addColorStop(0.28, '#a65854');
-  g.addColorStop(0.56, '#844650');
-  g.addColorStop(0.82, '#693949');
-  g.addColorStop(1.0, '#4d3041');
+  g.addColorStop(0.0, '#d98569');
+  g.addColorStop(0.22, '#be685b');
+  g.addColorStop(0.46, '#9c4f53');
+  g.addColorStop(0.74, '#763e4d');
+  g.addColorStop(1.0, '#4f3041');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Broad organic sandstone strata bands + gentle weathered cliff shadows
+  // Organic painterly sedimentary strata bands
   [
-    [22, 18, 'rgba(244, 166, 124, 0.14)'],
-    [66, 22, 'rgba(54, 24, 38, 0.14)'],
-    [118, 24, 'rgba(232, 142, 108, 0.11)'],
-    [168, 20, 'rgba(48, 22, 36, 0.12)'],
+    [14, 12, 'rgba(255, 198, 152, 0.20)'],
+    [40, 18, 'rgba(54, 22, 36, 0.16)'],
+    [76, 14, 'rgba(246, 162, 120, 0.18)'],
+    [110, 20, 'rgba(46, 20, 34, 0.16)'],
+    [152, 16, 'rgba(232, 138, 108, 0.14)'],
+    [186, 18, 'rgba(42, 18, 32, 0.15)'],
   ].forEach(([y, h, col]) => {
     ctx.fillStyle = col;
     ctx.fillRect(0, y, 512, h);
   });
-  for (let x = 20; x < 512; x += 44) {
-    ctx.fillStyle = 'rgba(44, 20, 34, 0.10)';
-    ctx.fillRect(x, 0, 8, 120 + (x % 42));
+  // Soft vertical canyon erosion flutes
+  for (let x = 10; x < 512; x += 26) {
+    const gr = ctx.createLinearGradient(x, 0, x + 14, 0);
+    gr.addColorStop(0, 'rgba(40, 16, 30, 0.0)');
+    gr.addColorStop(0.5, 'rgba(40, 16, 30, 0.14)');
+    gr.addColorStop(1, 'rgba(40, 16, 30, 0.0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(x, 0, 14, 140 + (x % 60));
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   mesaStrataTexCache = tex;
+  return tex;
+}
+
+// Retro 1957 Convertible Ribbed Burgundy Carpet + Quilted Cream-Leather Center Mat Texture
+let cabinMatTexCache = null;
+function getConvertibleCabinMatTexture() {
+  if (cabinMatTexCache) return cabinMatTexCache;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Rich cherry-burgundy velour base
+  const bg = ctx.createRadialGradient(256, 256, 30, 256, 256, 320);
+  bg.addColorStop(0, '#9a283c');
+  bg.addColorStop(0.65, '#7e1e30');
+  bg.addColorStop(1, '#5e1423');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Fine horizontal automotive carpet ribbing
+  for (let y = 0; y < 512; y += 8) {
+    ctx.fillStyle = y % 16 === 0 ? 'rgba(255,220,210,0.06)' : 'rgba(20,5,12,0.12)';
+    ctx.fillRect(0, y, 512, 3);
+  }
+
+  // Bespoke 1950s Cream-and-Gold Diamond-Quilted Center Lounge Mat under the cat & instruments!
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(86, 108, 340, 296, 38);
+  ctx.fillStyle = '#f6e7cc';
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#d42238';
+  ctx.stroke();
+  ctx.clip();
+
+  // Soft diamond stitching pattern
+  ctx.strokeStyle = 'rgba(182, 134, 96, 0.34)';
+  ctx.lineWidth = 2;
+  for (let i = -320; i < 640; i += 34) {
+    ctx.beginPath();
+    ctx.moveTo(i, 90);
+    ctx.lineTo(i + 320, 420);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(i + 320, 90);
+    ctx.lineTo(i, 420);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Inner cream piping line
+  ctx.strokeStyle = 'rgba(255, 245, 224, 0.72)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(100, 122, 312, 268, 28);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  cabinMatTexCache = tex;
+  return tex;
+}
+
+// Retro 1957 Pleated Cream & Crimson Leather Bench Seat Texture
+let leatherPleatTexCache = null;
+function getPleatedLeatherTexture() {
+  if (leatherPleatTexCache) return leatherPleatTexCache;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f7ebd4';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Soft vertical vintage tuck-and-roll leather pleats
+  for (let x = 0; x < 512; x += 32) {
+    const pg = ctx.createLinearGradient(x, 0, x + 32, 0);
+    pg.addColorStop(0.0, '#d8c29e');
+    pg.addColorStop(0.18, '#fbf2e0');
+    pg.addColorStop(0.50, '#fff9ec');
+    pg.addColorStop(0.84, '#ead7b7');
+    pg.addColorStop(1.0, '#cbb28c');
+    ctx.fillStyle = pg;
+    ctx.fillRect(x, 0, 32, 256);
+  }
+  // Classic cherry-red horizontal shoulder accent stripe with chrome piping
+  ctx.fillStyle = '#c4243a';
+  ctx.fillRect(0, 26, 512, 28);
+  ctx.fillStyle = '#f8f4ee';
+  ctx.fillRect(0, 22, 512, 4);
+  ctx.fillRect(0, 54, 512, 4);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  leatherPleatTexCache = tex;
+  return tex;
+}
+
+// Retro 1950s Gas Pump Analog Price & Gallons Meter Dial Texture
+let gasDialTexCache = null;
+function getGasPumpDialTexture() {
+  if (gasDialTexCache) return gasDialTexCache;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#f9eed5';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#332830';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 236, 236);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#b92638';
+  ctx.font = '800 22px Arial, sans-serif';
+  ctx.fillText('THIS SALE', 128, 48);
+
+  // Black mechanical roller windows
+  ctx.fillStyle = '#1e1b22';
+  ctx.fillRect(36, 62, 184, 46);
+  ctx.fillStyle = '#fff5dc';
+  ctx.font = '900 34px "Courier New", monospace';
+  ctx.fillText('$ 1 . 4 5', 128, 96);
+
+  ctx.fillStyle = '#332830';
+  ctx.font = '800 20px Arial, sans-serif';
+  ctx.fillText('GALLONS', 128, 140);
+  ctx.fillStyle = '#1e1b22';
+  ctx.fillRect(46, 152, 164, 42);
+  ctx.fillStyle = '#ffe59c';
+  ctx.font = '900 32px "Courier New", monospace';
+  ctx.fillText('0 5 . 0', 128, 183);
+
+  ctx.fillStyle = '#b92638';
+  ctx.font = '800 18px Arial, sans-serif';
+  ctx.fillText('29¢ PER GALLON', 128, 226);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  gasDialTexCache = tex;
+  return tex;
+}
+
+// Glowing Vintage Milk-Glass "66 GAS" Pump Globe Emblem Texture
+let gasGlobeTexCache = null;
+function getGasGlobeTexture() {
+  if (gasGlobeTexCache) return gasGlobeTexCache;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 124);
+  g.addColorStop(0, '#fffdf0');
+  g.addColorStop(0.76, '#ffe9b2');
+  g.addColorStop(1, '#f4bc68');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(128, 128, 124, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#c82538';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(128, 128, 108, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#c82538';
+  ctx.font = '900 32px Arial, sans-serif';
+  ctx.fillText('ROUTE', 128, 86);
+  ctx.fillStyle = '#231c28';
+  ctx.font = '900 84px "Arial Black", sans-serif';
+  ctx.fillText('66', 128, 152);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  gasGlobeTexCache = tex;
+  return tex;
+}
+
+// Warm Illuminated 1950s Chrome-Framed Glass Diner Door Texture (with specular streaks & "OPEN" sign!)
+let dinerDoorTexCache = null;
+function getDinerDoorGlassTexture() {
+  if (dinerDoorTexCache) return dinerDoorTexCache;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 384;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createLinearGradient(0, 0, 0, 384);
+  g.addColorStop(0, '#f4b56a');
+  g.addColorStop(0.55, '#ffd894');
+  g.addColorStop(1, '#c97c46');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 384);
+
+  // Subtle interior checkered floor hint + warm booth silhouette behind glass
+  ctx.fillStyle = 'rgba(130, 56, 62, 0.25)';
+  ctx.fillRect(0, 210, 256, 174);
+
+  // Diagonal glossy glass specular reflections
+  ctx.fillStyle = 'rgba(255, 252, 240, 0.26)';
+  ctx.beginPath();
+  ctx.moveTo(20, 0);
+  ctx.lineTo(90, 0);
+  ctx.lineTo(0, 180);
+  ctx.lineTo(0, 110);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(140, 0);
+  ctx.lineTo(175, 0);
+  ctx.lineTo(20, 310);
+  ctx.lineTo(0, 310);
+  ctx.closePath();
+  ctx.fill();
+
+  // Glowing pink-and-cyan "OPEN" neon window sign positioned cleanly on the RIGHT door glass pane (clear of center stile!)
+  ctx.fillStyle = '#2b183a';
+  ctx.beginPath();
+  ctx.roundRect(142, 82, 102, 52, 11);
+  ctx.fill();
+  ctx.strokeStyle = '#6cf8f2';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 28px "Arial Rounded MT Bold", Arial, sans-serif';
+  ctx.shadowColor = '#ff3678';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = '#ff98be';
+  ctx.fillText('OPEN', 193, 109);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff3f8';
+  ctx.fillText('OPEN', 193, 109);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  dinerDoorTexCache = tex;
+  return tex;
+}
+
+// 1957 Convertible Chrome Dashboard Instrument Cluster Texture
+let dashGaugeTexCache = null;
+function getDashGaugeTexture() {
+  if (dashGaugeTexCache) return dashGaugeTexCache;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d4dce8';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = '#26202e';
+  ctx.fillRect(10, 14, 492, 100);
+
+  // Three circular retro chrome gauges
+  for (const [gx, rad] of [[118, 36], [202, 26], [42, 24]]) {
+    ctx.fillStyle = '#f8eed4';
+    ctx.beginPath();
+    ctx.arc(gx, 64, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#cfd9e8';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = '#d42238';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(gx, 64);
+    ctx.lineTo(gx + rad * 0.55, 64 - rad * 0.45);
+    ctx.stroke();
+  }
+  // Vintage chrome radio speaker grille in center
+  ctx.fillStyle = '#c8d2e2';
+  for (let y = 32; y <= 92; y += 12) {
+    ctx.fillRect(264, y, 118, 5);
+  }
+  // Chrome glovebox handle on right
+  ctx.fillStyle = '#e8eef8';
+  ctx.fillRect(420, 54, 52, 16);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  dashGaugeTexCache = tex;
   return tex;
 }
 
@@ -669,18 +966,21 @@ function buildSculpted1957Convertible() {
   car.add(skirt);
 
   // B. OPEN CONVERTIBLE CABIN FLOOR, SIDE DOOR SILLS, TUFTED SEAT BACKREST & DASHBOARD! (x in [-3.20..+3.15])
-  const cabinFloorGeo = new THREE.ExtrudeGeometry(makeRoundedRectShape(6.35, 3.65, 0.42), {
-    depth: 0.03,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.03,
-    bevelSegments: 2,
+  const cabinFloorMat = new THREE.MeshStandardMaterial({
+    map: getConvertibleCabinMatTexture(),
+    roughness: 0.78,
   });
-  cabinFloorGeo.rotateX(Math.PI / 2);
-  const cabinFloor = new THREE.Mesh(cabinFloorGeo, cabinCarpet);
-  cabinFloor.position.set(-0.02, -0.012, 0);
+  const cabinFloor = new THREE.Mesh(new THREE.PlaneGeometry(6.25, 3.62), cabinFloorMat);
+  cabinFloor.rotation.x = -Math.PI / 2;
+  cabinFloor.position.set(-0.02, -0.002, 0);
   cabinFloor.receiveShadow = true;
   car.add(cabinFloor);
+  // Subtle brushed chrome interior door sill threshold trim plates
+  for (const side of [-1, 1]) {
+    const sillPlate = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.015, 0.14), chromeMat);
+    sillPlate.position.set(-0.02, 0.004, side * 1.76);
+    car.add(sillPlate);
+  }
 
   // Sculpted side door upper rails (front +Z sill slightly lower so cat paws & wooden fish stay 100% clear!)
   for (const side of [-1, 1]) {
@@ -742,19 +1042,28 @@ function buildSculpted1957Convertible() {
     car.add(mHead);
   }
 
-  // Plush tufted cream-leather rear convertible seat bolsters tucked cleanly behind Band cats (x = -3.18)!
+  // Plush cohesive sculpted 1957 tuck-and-roll pleated leather bench backrest tucked cleanly on the rear (-X)!
   const rearSeatGrp = new THREE.Group();
-  rearSeatGrp.position.set(-3.16, 0.26, 0);
-  for (let c = -3; c <= 3; c++) {
-    const bolster = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.22, 0.32, 8, 12),
-      c % 2 === 0 ? creamLeather : leatherStitch
-    );
-    bolster.position.set(0, 0, c * 0.48);
-    bolster.rotation.z = 0.18;
-    bolster.castShadow = true;
-    rearSeatGrp.add(bolster);
-  }
+  rearSeatGrp.position.set(-3.08, 0.24, 0);
+  const pleatedMat = new THREE.MeshStandardMaterial({
+    map: getPleatedLeatherTexture(),
+    roughness: 0.62,
+  });
+  const benchGeo = new THREE.BoxGeometry(0.38, 0.66, 3.48, 4, 4, 16);
+  const benchMesh = new THREE.Mesh(benchGeo, pleatedMat);
+  benchMesh.rotation.z = 0.22;
+  benchMesh.castShadow = true;
+  rearSeatGrp.add(benchMesh);
+  // Smooth rounded cream top roll & chrome shoulder trim bar across the rear seat
+  const topRoll = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 3.16, 8, 14), creamLeather);
+  topRoll.rotation.x = Math.PI / 2;
+  topRoll.position.set(-0.08, 0.34, 0);
+  topRoll.castShadow = true;
+  rearSeatGrp.add(topRoll);
+  const seatChromeBar = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 3.24, 6, 10), chromeMat);
+  seatChromeBar.rotation.x = Math.PI / 2;
+  seatChromeBar.position.set(0.12, 0.42, 0);
+  rearSeatGrp.add(seatChromeBar);
   car.add(rearSeatGrp);
 
   // Sleek folded cream convertible soft-top boot cover perched right behind the rear seat (-X)!
@@ -799,25 +1108,36 @@ function buildSculpted1957Convertible() {
   centerSpear.position.set(4.46, 0.49, 0);
   car.add(centerSpear);
 
-  // Curved Cherry-Red & Chrome Dashboard Cowl + Classic Steering Wheel cleanly ahead of Band cats (x = +3.18)!
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 3.55), cherryRed);
-  dash.position.set(3.2, 0.26, 0);
+  // Curved Cherry-Red & Chrome Dashboard Cowl + Gauge Cluster + Properly Mounted Steering Wheel!
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 3.58), cherryRed);
+  dash.position.set(3.22, 0.24, 0);
   car.add(dash);
-  const dashTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 3.45), chromeMat);
-  dashTrim.position.set(2.98, 0.32, 0);
+  const dashTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 3.38), chromeMat);
+  dashTrim.position.set(2.97, 0.27, 0);
   car.add(dashTrim);
+  const dashGaugeFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.26, 0.24),
+    new THREE.MeshBasicMaterial({ map: getDashGaugeTexture() })
+  );
+  dashGaugeFace.rotation.y = -Math.PI / 2;
+  dashGaugeFace.position.set(2.925, 0.27, 0);
+  car.add(dashGaugeFace);
 
-  // Vintage 1957 Two-Tone Steering Wheel tucked cleanly at x = +2.86, z = -0.78 (100% clear of ALL 7 Band cats!)
+  // Vintage 1957 Two-Tone Steering Wheel mounted solidly INTO the dashboard cowl (+X)!
   const wheelGrp = new THREE.Group();
-  wheelGrp.position.set(2.86, 0.52, -0.78);
+  wheelGrp.position.set(2.74, 0.44, -0.78);
   wheelGrp.rotation.y = Math.PI / 2;
-  wheelGrp.rotation.x = -0.34;
-  wheelGrp.add(new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.046, 10, 22), creamCove));
-  wheelGrp.add(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.024, 8, 18), chromeMat));
-  wheelGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), cherryRed));
-  const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.46, 8), chromeMat);
+  wheelGrp.rotation.x = -0.32;
+  wheelGrp.add(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 10, 22), creamCove));
+  wheelGrp.add(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 18), chromeMat));
+  wheelGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), cherryRed));
+  // Spoke bar across steering wheel
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.045, 0.03), chromeMat);
+  wheelGrp.add(spoke);
+  // Column goes forward (+Z in local wheel space = +X in car space) right into the dashboard!
+  const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.44, 8), chromeMat);
   steerCol.rotation.x = Math.PI / 2;
-  steerCol.position.z = -0.22;
+  steerCol.position.z = 0.22;
   wheelGrp.add(steerCol);
   car.add(wheelGrp);
 
@@ -1188,7 +1508,7 @@ function buildSculptedCatDiner() {
   lowerMesh.receiveShadow = true;
   diner.add(lowerMesh);
 
-  // Real 3D wrap-around crimson & chrome Art-Deco base molding bands!
+  // Real 3D wrap-around crimson & chrome Art-Deco base molding bands (clean outer clearance -> zero clipping!)
   for (const [ry, rMat, rad] of [
     [floorY + 0.28, brightChrome, 0.055],
     [floorY + 0.52, boothRed, 0.048],
@@ -1197,7 +1517,7 @@ function buildSculptedCatDiner() {
     [floorY + 1.24, brightChrome, 0.065],
   ]) {
     const band = new THREE.Mesh(
-      new THREE.TubeGeometry(makeRoundedPerimeterCurve(10.74, 4.24, 1.02, ry), 52, rad, 8, true),
+      new THREE.TubeGeometry(makeRoundedPerimeterCurve(10.84, 4.34, 1.05, ry), 52, rad, 8, true),
       rMat
     );
     band.position.set(0.35, 0, -0.2);
@@ -1352,8 +1672,11 @@ function buildSculptedCatDiner() {
   vestFrame.position.set(0, 1.48, 0.12);
   vest.add(vestFrame);
 
-  // Glowing golden entryway backdrop & twin rounded chrome glass doors
-  const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.38), warmWallMat);
+  // Glowing illuminated glass double diner doors with diagonal specular sheen & glowing "OPEN" neon sign!
+  const doorGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 2.38),
+    new THREE.MeshBasicMaterial({ map: getDinerDoorGlassTexture() })
+  );
   doorGlow.position.set(0, 1.24, 0.61);
   vest.add(doorGlow);
 
@@ -1396,8 +1719,8 @@ function buildSculptedCatDiner() {
     vest.add(cTube);
   }
 
-  // 3D Checkered Diner Entrance Steps (strictly non-overlapping stair geometry -> ZERO z-fighting!)
-  const stepMat = new THREE.MeshStandardMaterial({ map: getCheckerTexture(), roughness: 0.52 });
+  // 3D Terrazzo Diner Entrance Steps with Chrome Nosing Strips + Burgundy Welcome Mat (ZERO moiré!)
+  const stepMat = new THREE.MeshStandardMaterial({ map: getSidewalkTexture(), roughness: 0.68 });
   const stepSpecs = [
     { w: 2.18, h: 0.42, d: 0.34, z: 0.79 },
     { w: 2.30, h: 0.28, d: 0.34, z: 1.14 },
@@ -1407,12 +1730,22 @@ function buildSculptedCatDiner() {
     const step = new THREE.Mesh(new THREE.BoxGeometry(sp.w, sp.h, sp.d), stepMat);
     step.position.set(0, sp.h / 2 + 0.005, sp.z);
     vest.add(step);
+    const nosing = new THREE.Mesh(new THREE.BoxGeometry(sp.w + 0.02, 0.035, 0.04), brightChrome);
+    nosing.position.set(0, sp.h - 0.01, sp.z + sp.d / 2);
+    vest.add(nosing);
   }
+  const welcomeMat = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.024, 0.56), boothRed);
+  welcomeMat.position.set(0, 0.018, 1.98);
+  vest.add(welcomeMat);
+  const welcomeTrim = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.028, 0.42), creamFormica);
+  welcomeTrim.position.set(0, 0.020, 1.98);
+  vest.add(welcomeTrim);
   diner.add(vest);
 
-  // G. HERO 3D ROOFTOP "ROUTE 66 / CAT DINER" NEON MARQUEE SIGN + SWEEPING ARCHED NEON STRUTS!
+  // G. HERO 3D ROOFTOP "ROUTE 66 / CAT DINER" NEON MARQUEE SIGN (100% clear above roof dome + full sky headroom!)
   const signGrp = new THREE.Group();
-  signGrp.position.set(0.35, floorY + 5.18, 0.55);
+  signGrp.position.set(0.35, floorY + 5.42, 0.55);
+  signGrp.scale.setScalar(0.90);
 
   // Sculpted beveled dark-plum marquee cabinet
   const signCabinetGeo = new THREE.ExtrudeGeometry(makeRoundedRectShape(6.2, 2.55, 0.46), {
@@ -1485,25 +1818,37 @@ function buildSculptedCatDiner() {
   pumpBody.castShadow = true;
   gasPump.add(pumpBody);
 
-  // Chrome trim band & glowing vintage price dial
-  const pumpTrim = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.1, 0.78), brightChrome);
+  // Chrome trim band & authentic retro mechanical price/gallons fuel dial (generous outer clearance -> ZERO Z-fighting!)
+  // Note: pumpBody beveled footprint is 1.08 wide x 0.78 deep (z in [-0.39..+0.39]).
+  const pumpTrim = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.11, 0.86), brightChrome);
   pumpTrim.position.y = 1.18;
   gasPump.add(pumpTrim);
-  const pumpDial = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.08), warmPendantMat);
-  pumpDial.position.set(0, 1.72, 0.38);
-  gasPump.add(pumpDial);
-  const pumpDialBezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.64, 0.06), brightChrome);
-  pumpDialBezel.position.set(0, 1.72, 0.36);
+  const pumpDialBezel = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.68, 0.08), brightChrome);
+  pumpDialBezel.position.set(0, 1.72, 0.40);
   gasPump.add(pumpDialBezel);
+  const pumpDialFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.66, 0.58),
+    new THREE.MeshBasicMaterial({ map: getGasPumpDialTexture() })
+  );
+  pumpDialFace.position.set(0, 1.72, 0.452);
+  gasPump.add(pumpDialFace);
 
-  // Glowing milk-glass vintage globe on top
-  const globeNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.18, 12), brightChrome);
-  globeNeck.position.y = 2.42;
+  // Glowing vintage milk-glass "ROUTE 66 GAS" circular emblem globe on top!
+  const globeNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.22, 12), brightChrome);
+  globeNeck.position.y = 2.45;
   gasPump.add(globeNeck);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), warmPendantMat);
-  globe.scale.set(1, 1, 0.65);
-  globe.position.y = 2.76;
-  gasPump.add(globe);
+  const globeRim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.18, 20), boothRed);
+  globeRim.rotation.x = Math.PI / 2;
+  globeRim.position.y = 2.80;
+  gasPump.add(globeRim);
+  const globeFaceMat = new THREE.MeshBasicMaterial({ map: getGasGlobeTexture() });
+  const globeFront = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), globeFaceMat);
+  globeFront.position.set(0, 2.80, 0.105);
+  gasPump.add(globeFront);
+  const globeBack = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), globeFaceMat);
+  globeBack.rotation.y = Math.PI;
+  globeBack.position.set(0, 2.80, -0.105);
+  gasPump.add(globeBack);
 
   // Curved black rubber fuel hose hanging on the left side!
   const hoseCurve = new THREE.CatmullRomCurve3([
@@ -1650,10 +1995,10 @@ function buildSculptedRoadsideCluster() {
   shadow.position.y = 0.01;
   cluster.add(shadow);
 
-  // Organic Mojave sandstone base mound
-  const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.35, 0.36, 16), sandMoundMat);
-  mound.scale.set(1.18, 1.0, 0.88);
-  mound.position.y = 0.18;
+  // Gently domed Mojave desert sand drift blending seamlessly into the desert floor (no flat stand disc!)
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(2.35, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), sandMoundMat);
+  mound.scale.set(1.18, 0.18, 0.92);
+  mound.position.y = -0.04;
   mound.receiveShadow = true;
   cluster.add(mound);
 
@@ -1682,6 +2027,18 @@ function buildSculptedRoadsideCluster() {
   const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), cactusMat);
   topCap.position.y = 3.64;
   tallCactus.add(topCap);
+  // Delicate creamy saguaro crown blossoms on cactus tips!
+  const bloomMat = makeMat(0xfff1c4, { roughness: 0.62 });
+  const centerMat = makeMat(0xf5b841, { roughness: 0.55 });
+  for (let b = 0; b < 5; b++) {
+    const ba = (b / 5) * Math.PI * 2;
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), bloomMat);
+    petal.position.set(Math.cos(ba) * 0.14, 3.98, Math.sin(ba) * 0.14);
+    tallCactus.add(petal);
+  }
+  const bCore = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), centerMat);
+  bCore.position.y = 4.02;
+  tallCactus.add(bCore);
 
   // Left & Right graceful saguaro arms (TubeGeometry + rounded caps)
   const leftArmCurve = new THREE.CatmullRomCurve3([
@@ -1798,9 +2155,9 @@ function buildMonumentValleyMesa({
   const mesaMat = new THREE.MeshStandardMaterial({
     map: getMesaStrataTexture(),
     color: tintColor,
-    roughness: 0.94,
+    roughness: 0.92,
     metalness: 0.02,
-    flatShading: true,
+    flatShading: false,
     transparent: hazeOpacity < 1.0,
     opacity: hazeOpacity,
   });
@@ -2112,16 +2469,17 @@ export function buildRoute66DinerWorld() {
   roadMesh.receiveShadow = true;
   group.add(roadMesh);
 
-  // 3. HERO LANDMARK: True 3D Sculpted 1950s Stainless-Steel "ROUTE 66 CAT DINER" + Interior Booths + Gas Pump + Palms!
+  // 3. HERO LANDMARK: True 3D Sculpted 1950s Stainless-Steel "ROUTE 66 CAT DINER" framed cleanly inside twilight sky!
   const { diner, neonPink, neonCyan } = buildSculptedCatDiner();
-  diner.position.set(3.8, -1.75, -10.5);
-  diner.rotation.y = -0.13;
+  diner.scale.setScalar(0.84);
+  diner.position.set(2.35, -1.75, -11.4);
+  diner.rotation.y = -0.09;
   group.add(diner);
 
   // 4. LEFT ROADSIDE: True 3D Sculpted Ribbed Saguaro Cacti + Weathered "US ROUTE 66" Shield + Glowing Lantern!
   const roadside = buildSculptedRoadsideCluster();
-  roadside.position.set(-7.5, -1.75, -7.6);
-  roadside.rotation.y = 0.18;
+  roadside.position.set(-7.6, -1.75, -8.2);
+  roadside.rotation.y = 0.22;
   group.add(roadside);
 
   // Sculpted mini saguaro cactus clusters with curved arms + rocks flanking the outer Mojave desert!
@@ -2161,8 +2519,8 @@ export function buildRoute66DinerWorld() {
 
   // 5. TOWERING 3D MONUMENT VALLEY CATHEDRAL MESAS, MISTY CANYON RIM, RETRO STRIPED SUN & CLOUDS!
   const sun = buildStripedSunsetSun();
-  sun.position.set(-9.4, 5.9, -35.5);
-  sun.scale.setScalar(1.18);
+  sun.position.set(-8.6, 3.10, -35.5);
+  sun.scale.setScalar(0.76);
   sun.rotation.y = 0.22;
   group.add(sun);
 

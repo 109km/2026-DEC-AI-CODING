@@ -37,8 +37,10 @@ export class AppUI {
     this.comboHideTimer = null;
     this.padTimers = new Map();
     this.sleepDimmed = false;
+    this.sleepHudIdle = false;
+    this._sleepHudTimer = null;
     this.activePreview = null;
-    this._sleepReadout = { clockText: '23:00', timerText: '', dreamMerit: 0 };
+    this._sleepReadout = { clockText: '23:00', timerText: '', dreamMerit: 0, breathPhase: 0, isDeepSleep: false };
 
     this.el = {
       app: document.getElementById('app'),
@@ -106,6 +108,11 @@ export class AppUI {
       bandPads: document.getElementById('band-pads'),
       // Sleep & ASMR Mode Bedside controls
       sleepDockWrap: document.getElementById('sleep-dock-wrap'),
+      sleepBedsideHeader: document.getElementById('sleep-bedside-header'),
+      sleepBedsideClock: document.getElementById('sleep-bedside-clock'),
+      sleepBreathDot: document.getElementById('sleep-breath-dot'),
+      sleepBreathCue: document.getElementById('sleep-breath-cue'),
+      sleepBedsideDream: document.getElementById('sleep-bedside-dream'),
       sleepStatusFish: document.getElementById('sleep-status-fish'),
       sleepStatusScene: document.getElementById('sleep-status-scene'),
       sleepStatusDream: document.getElementById('sleep-status-dream'),
@@ -216,6 +223,15 @@ export class AppUI {
     this.el.sleepDimVeil?.addEventListener('click', () => {
       this.setSleepDimmed(false);
     });
+
+    // Wake auto-hidden Sleep HUD smoothly on any interaction
+    const wakeSleepHud = () => {
+      if (this.store.state.mode === 'sleep') {
+        this.resetSleepHudAutoHide();
+      }
+    };
+    window.addEventListener('pointerdown', wakeSleepHud, { passive: true });
+    window.addEventListener('keydown', wakeSleepHud);
 
     // Live 3D Preview Bar controls
     this.el.btnPreviewBack?.addEventListener('click', () => {
@@ -430,6 +446,10 @@ export class AppUI {
 
   openSheet(sheetName) {
     this.activeSheet = sheetName;
+    if (this.store.state.mode === 'sleep') {
+      this._setSleepHudIdle(false);
+      this._clearSleepHudTimer();
+    }
     this.el.sheetBackdrop.classList.remove('hidden');
     this.el.bottomSheet.classList.remove('hidden');
     this.el.dockBtns.forEach((b) => b.classList.toggle('active', b.dataset.sheet === sheetName));
@@ -450,24 +470,56 @@ export class AppUI {
     this.el.dockBtns.forEach((b) => b.classList.remove('active'));
     this.el.btnMore?.classList.remove('active');
     this.el.btnRain?.classList.toggle('active', Boolean(this.store.state.ambientOn));
+    if (this.store.state.mode === 'sleep') {
+      this.resetSleepHudAutoHide();
+    }
+  }
+
+  _clearSleepHudTimer() {
+    if (this._sleepHudTimer) {
+      clearTimeout(this._sleepHudTimer);
+      this._sleepHudTimer = null;
+    }
+  }
+
+  _setSleepHudIdle(idle) {
+    this.sleepHudIdle = Boolean(idle);
+    this.el.app?.classList.toggle('is-sleep-hud-idle', this.sleepHudIdle);
+  }
+
+  resetSleepHudAutoHide() {
+    this._clearSleepHudTimer();
+    this._setSleepHudIdle(false);
+    if (this.store.state.mode !== 'sleep' || this.activeSheet || this.sleepDimmed) return;
+    this._sleepHudTimer = window.setTimeout(() => {
+      if (this.store.state.mode === 'sleep' && !this.activeSheet && !this.sleepDimmed) {
+        this._setSleepHudIdle(true);
+      }
+    }, 5000);
   }
 
   setSleepDimmed(dimmed) {
     this.sleepDimmed = Boolean(dimmed);
     if (this.sleepDimmed) {
       this.closeSheet();
+      this._clearSleepHudTimer();
+      this._setSleepHudIdle(false);
     }
     this.el.sleepDimVeil?.classList.toggle('hidden', !this.sleepDimmed);
     this.cb.onSleepDimChange?.(this.sleepDimmed);
     if (this.sleepDimmed) {
       this.renderSleepDock();
+    } else if (this.store.state.mode === 'sleep') {
+      this.resetSleepHudAutoHide();
     }
   }
 
-  updateSleepReadout({ clockText, timerText, dreamMerit } = {}) {
+  updateSleepReadout({ clockText, timerText, dreamMerit, breathPhase, isDeepSleep } = {}) {
     if (typeof clockText === 'string') this._sleepReadout.clockText = clockText;
     if (typeof timerText === 'string') this._sleepReadout.timerText = timerText;
     if (typeof dreamMerit === 'number') this._sleepReadout.dreamMerit = dreamMerit;
+    if (typeof breathPhase === 'number') this._sleepReadout.breathPhase = breathPhase;
+    if (typeof isDeepSleep === 'boolean') this._sleepReadout.isDeepSleep = isDeepSleep;
     if (this.store.state.mode === 'sleep') {
       this.renderSleepDock();
     }
@@ -537,12 +589,17 @@ export class AppUI {
     this.el.soloDockWrap.classList.toggle('hidden', isBand || isSleep || inPreview);
     this.el.bandDockWrap.classList.toggle('hidden', !isBand);
     this.el.sleepDockWrap?.classList.toggle('hidden', !isSleep);
+    this.el.sleepBedsideHeader?.classList.toggle('hidden', !isSleep);
     this.el.previewDockWrap?.classList.toggle('hidden', !inPreview);
     if (inPreview) {
       this._refreshPreviewBanner();
     }
-    if (!isSleep && this.sleepDimmed) {
-      this.setSleepDimmed(false);
+    if (!isSleep) {
+      this._clearSleepHudTimer();
+      this._setSleepHudIdle(false);
+      if (this.sleepDimmed) this.setSleepDimmed(false);
+    } else if (!this._sleepHudTimer && !this.sleepHudIdle && !this.activeSheet && !this.sleepDimmed) {
+      this.resetSleepHudAutoHide();
     }
 
     // Solo Unified Dock states
@@ -638,6 +695,34 @@ export class AppUI {
     if (this.el.sleepTimerLabel) this.el.sleepTimerLabel.textContent = timerText;
     this.el.btnSleepTimer?.classList.toggle('active', cfg.timerMinutes > 0);
     this.el.btnSleepMixer?.classList.toggle('active', this.activeSheet === 'sleep_mixer');
+
+    // Sync Bedside Floating Clock & Guided Breath Whisper
+    if (this.el.sleepBedsideClock) {
+      this.el.sleepBedsideClock.textContent = this._sleepReadout.clockText || '23:00';
+    }
+    if (this.el.sleepBedsideDream) {
+      this.el.sleepBedsideDream.classList.toggle('hidden', dream <= 0);
+      this.el.sleepBedsideDream.textContent = `🌙 +${dream}`;
+    }
+    const isInhale = (this._sleepReadout.breathPhase || 0) < 0.4;
+    if (this.el.sleepBreathDot) {
+      this.el.sleepBreathDot.classList.toggle('is-inhale', isInhale);
+      this.el.sleepBreathDot.classList.toggle('is-exhale', !isInhale);
+    }
+    if (this.el.sleepBreathCue) {
+      if (this._sleepReadout.isDeepSleep) {
+        this.el.sleepBreathCue.textContent =
+          lang === 'zh' ? '深度安眠 · 纯享白噪' : 'Deep Sleep · Pure ASMR';
+      } else {
+        this.el.sleepBreathCue.textContent = isInhale
+          ? lang === 'zh'
+            ? '轻吸… 跟随光晕'
+            : 'Inhale gently…'
+          : lang === 'zh'
+            ? '缓呼… 放松入眠'
+            : 'Exhale slowly…';
+      }
+    }
 
     // Sync OLED Bedside Dimmer Veil readouts
     if (this.el.sleepDimClock) {
@@ -1157,7 +1242,11 @@ export class AppUI {
       slider.value = String(vol);
       slider.setAttribute('data-asmr-layer-slider', layer.id);
       slider.addEventListener('input', (e) => {
-        this.store.setSceneLayerVolume(activeSceneId, layer.id, Number(e.target.value) / 100);
+        const nextVol = Number(e.target.value) / 100;
+        if (!this.store.state.ambientOn && nextVol > 0) {
+          this.store.setAmbientOn(true);
+        }
+        this.store.setSceneLayerVolume(activeSceneId, layer.id, nextVol);
       });
       row.appendChild(slider);
       sceneSec.appendChild(row);

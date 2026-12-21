@@ -1767,11 +1767,17 @@ export function createCatRig(catConfig, hatId = 'none') {
   leftArmInner.add(leftMitt);
   leftPawPivot.add(leftArmInner);
 
-  // Calibrated bowlMalletHoldAnchor inside leftPawPivot: hovers cleanly over the Alms Bowl rim on the left (-X)!
+  // Normalize mallet length across cat sizes so giant cats (Maneki / Maine Coon) strike the exact same fish & bowl contact points!
+  const malletReachScale = 1 / sizeScale;
+
+  // Calibrated bowlMalletHoldAnchor inside leftPawPivot: aims cleanly at the Alms Bowl cat-side rim (-X)!
   const bowlMalletHoldAnchor = new THREE.Object3D();
   bowlMalletHoldAnchor.position.set(0.04, -0.10, 0.34);
-  bowlMalletHoldAnchor.rotation.set(-0.22, 0.06, -0.06);
+  bowlMalletHoldAnchor.rotation.set(-0.22, 0.04, -0.04);
   leftPawPivot.add(bowlMalletHoldAnchor);
+  const bowlStrikerTip = new THREE.Object3D();
+  bowlStrikerTip.position.set(0, 0, 0.56 * malletReachScale);
+  bowlMalletHoldAnchor.add(bowlStrikerTip);
   bodyPivot.add(leftPawPivot);
 
   // Resting anchor on the left side of the cushion when the cat naps
@@ -1780,26 +1786,27 @@ export function createCatRig(catConfig, hatId = 'none') {
   bowlMalletAsideAnchor.rotation.set(0.14, 0.46, -0.06);
   root.add(bowlMalletAsideAnchor);
 
-  // Sandalwood & Suede Singing-Bowl Striker (颂钵槌)
+  // Sandalwood & Suede Singing-Bowl Striker (颂钵槌) — sized so suede tip lands cleanly on the bowl's upper rim!
   const bowlMalletGroup = new THREE.Group();
+  bowlMalletGroup.scale.setScalar(malletReachScale);
   const darkSandalMat = makePlushMat(0x5e3422, { roughness: 0.42, metalness: 0.06 });
   const suedeTipMat = makePlushMat(0xdca86c, { roughness: 0.84 });
   const brassFerruleMat = makePlushMat(0xf0c75e, { roughness: 0.25, metalness: 0.72 });
 
-  const bowlStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.78, 12), darkSandalMat);
+  const bowlStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.60, 12), darkSandalMat);
   bowlStick.rotation.x = Math.PI / 2;
-  bowlStick.position.z = 0.33;
+  bowlStick.position.z = 0.24;
   bowlStick.castShadow = true;
   bowlMalletGroup.add(bowlStick);
 
-  const bowlTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.11, 8, 14), suedeTipMat);
+  const bowlTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.10, 8, 14), suedeTipMat);
   bowlTip.rotation.x = Math.PI / 2;
-  bowlTip.position.z = 0.74;
+  bowlTip.position.z = 0.56;
   bowlTip.castShadow = true;
   bowlMalletGroup.add(bowlTip);
 
   const bowlFerrule = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.014, 10, 20), brassFerruleMat);
-  bowlFerrule.position.z = 0.65;
+  bowlFerrule.position.z = 0.48;
   bowlMalletGroup.add(bowlFerrule);
   root.add(bowlMalletGroup);
 
@@ -1819,11 +1826,14 @@ export function createCatRig(catConfig, hatId = 'none') {
   rightArmInner.add(rightMitt);
   rightPawPivot.add(rightArmInner);
 
-  // Calibrated malletHoldAnchor inside rightPawPivot: hovers cleanly over the Wooden Fish on the right (+X)!
+  // Calibrated malletHoldAnchor inside rightPawPivot: hovers outward over the Wooden Fish (+X), completely clear of the cat's face!
   const malletHoldAnchor = new THREE.Object3D();
-  malletHoldAnchor.position.set(-0.04, -0.10, 0.34);
-  malletHoldAnchor.rotation.set(-0.22, -0.06, 0.06);
+  malletHoldAnchor.position.set(0.05, -0.10, 0.34);
+  malletHoldAnchor.rotation.set(-0.08, 0.16, 0.04);
   rightPawPivot.add(malletHoldAnchor);
+  const fishBeaterTip = new THREE.Object3D();
+  fishBeaterTip.position.set(0, 0, 0.78 * malletReachScale);
+  malletHoldAnchor.add(fishBeaterTip);
   bodyPivot.add(rightPawPivot);
 
   // Resting anchor on the right side of the cushion when the cat naps
@@ -1834,6 +1844,7 @@ export function createCatRig(catConfig, hatId = 'none') {
 
   // Plush Temple Mallet (木鱼槌) — matches Picture 1 & Cat Studio!
   const malletGroup = new THREE.Group();
+  malletGroup.scale.setScalar(malletReachScale);
   const woodMat = makePlushMat(0xa65c2e, { roughness: 0.44, metalness: 0.05 });
   const beaterMat = makePlushMat(0xfff3e0, { roughness: 0.78 });
   const bandMat = makePlushMat(0xd64538, { roughness: 0.54 });
@@ -2288,9 +2299,13 @@ export function createCatRig(catConfig, hatId = 'none') {
     malletGroup,
     malletHoldAnchor,
     malletAsideAnchor,
+    fishBeaterTip,
     bowlMalletGroup,
     bowlMalletHoldAnchor,
     bowlMalletAsideAnchor,
+    bowlStrikerTip,
+    beaterWorldRadius: 0.105 * 1.12,
+    bowlTipWorldRadius: 0.056 * 1.12,
     tailPivot,
     tailMidPivot,
     tailTipPivot,

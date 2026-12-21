@@ -34,15 +34,15 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Wooden Wall Clock', zh: '木钟滴答' },
         desc: { en: 'Gentle 60 BPM vintage home pendulum tick-tock', zh: '复古木质挂钟舒缓轻柔的滴答声' },
         defaultVol: 0.56,
-        synth: { kind: 'clock', intervalMs: 1000, tickFreq: 1180, tockFreq: 920, bodyFreq: 440, scale: 0.24 },
+        synth: { kind: 'clock', clockRate: 1.12, intervalMs: 1000, tickFreq: 1180, tockFreq: 920, bodyFreq: 440, scale: 0.42 },
       },
       {
         id: 'cozy_hearth',
         emoji: '🔥',
         name: { en: 'Fireplace Crackles', zh: '壁炉噼啪' },
-        desc: { en: 'Crisp indoor wood pops with a whisper-soft ember bed', zh: '清脆温暖的壁炉木柴爆裂声' },
-        defaultVol: 0.56,
-        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.36, logPopRate: 0.24, logPopGain: 0.28 },
+        desc: { en: 'Warm, quiet indoor fireplace embers & soft dry wood pops', zh: '温暖沉静的室内壁炉炭火与轻柔木柴噼啪声' },
+        defaultVol: 0.58,
+        synth: { kind: 'hearth', fireVariant: 'indoor_hearth', scale: 0.44, logPopRate: 0.24, logPopGain: 0.28 },
       },
       {
         id: 'window_rain',
@@ -243,9 +243,9 @@ export const SCENE_ASMR_PROFILES = {
         id: 'drifting_sand',
         emoji: '✨',
         name: { en: 'Golden Sand Whisper', zh: '流沙轻响' },
-        desc: { en: 'Delicate silky sand grains shifting softly (whisper-light)', zh: '微风拂过金沙表层的细腻轻沙声' },
-        defaultVol: 0.36,
-        synth: { kind: 'sand_whisper', freq: 2100, scale: 0.17 },
+        desc: { en: 'Continuous silky sand grains drifting softly across the dunes', zh: '连绵细腻、轻柔流动的沙漠金沙声' },
+        defaultVol: 0.42,
+        synth: { kind: 'sand_whisper', freq: 2150, scale: 0.20, continuous: true },
       },
     ],
   },
@@ -369,7 +369,7 @@ export const SCENE_ASMR_PROFILES = {
   usa_diner: {
     emoji: '🪩',
     name: { en: 'Route 66 Neon Diner', zh: '66号公路霓虹' },
-    desc: { en: 'Passing Route 66 cars, vintage vinyl crackle, coffee cups & distant thunder', zh: '66号公路夜车、黑胶噼啪、咖啡杯轻碰与远方闷雷' },
+    desc: { en: 'Passing Route 66 cars, cozy diner roof rain, coffee cups & distant mesa thunder', zh: '66号公路夜车、雨打车顶铁篷、咖啡杯微沸与远方闷雷' },
     layers: [
       {
         id: 'diner_highway',
@@ -377,15 +377,15 @@ export const SCENE_ASMR_PROFILES = {
         name: { en: 'Highway Night Cruisers', zh: '公路夜车驶过' },
         desc: { en: 'Distant midnight cars gliding softly past the neon diner', zh: '窗外66号公路偶尔温柔驶过的远方夜车声' },
         defaultVol: 0.58,
-        synth: { kind: 'highway_pass', scale: 0, passRate: 0.42, passGain: 0.30 },
+        synth: { kind: 'highway_pass', scale: 0.34, passRate: 0.42, passGain: 0.30 },
       },
       {
-        id: 'diner_vinyl',
-        emoji: '📻',
-        name: { en: 'Jukebox Vinyl Crackle', zh: '黑胶唱片噼啪' },
-        desc: { en: 'Crisp nostalgic analog record pops & soft turntable warmth', zh: '真实治愈的黑胶唱片细碎爆音与模拟暖噪' },
-        defaultVol: 0.62,
-        synth: { kind: 'vinyl', scale: 0.24 },
+        id: 'diner_car_rain',
+        emoji: '🌧️',
+        name: { en: 'Car Roof & Diner Rain', zh: '雨打车顶铁篷' },
+        desc: { en: 'Warm soothing twilight rain pattering gently on the car & steel diner canopy', zh: '温暖治愈的暮色细雨轻轻敲打在车顶与铁皮雨篷上' },
+        defaultVol: 0.66,
+        synth: { kind: 'rain', surface: 'car_roof', scale: 0.24 },
       },
       {
         id: 'diner_coffee',
@@ -398,17 +398,17 @@ export const SCENE_ASMR_PROFILES = {
       {
         id: 'desert_thunder',
         emoji: '🌩️',
-        name: { en: 'Distant Mesa Thunder', zh: '公路远雷与雨' },
-        desc: { en: 'Soft rolling desert thunder & light neon-window rain', zh: '遥远公路天际温柔滚过的闷雷与窗外微雨' },
+        name: { en: 'Distant Mesa Thunder', zh: '峡谷远方闷雷' },
+        desc: { en: 'Deep slow desert thunder rolling gently beyond the red-rock mesas', zh: '遥远红岩峡谷天际缓慢温柔滚过的低沉闷雷' },
         defaultVol: 0.52,
-        synth: { kind: 'thunder', surface: 'glass', scale: 0.12, thunderRate: 0.44, thunderGain: 0.34, dripRate: 0.32, dripGain: 0.09 },
+        synth: { kind: 'thunder', surface: 'glass', scale: 0.04, thunderRate: 0.44, thunderGain: 0.36, dripRate: 0.22, dripGain: 0.07 },
       },
     ],
   },
   usa_canyon: {
     emoji: '🌌',
     name: { en: 'Starlight Canyon Camp', zh: '星光峡谷营地' },
-    desc: { en: 'Crackling campfire logs, canyon owl & crickets, mountain creek & cat purr', zh: '峡谷篝火噼啪、夜鸮虫鸣、山涧溪流与营地猫呼噜' },
+    desc: { en: 'Crackling campfire logs, canyon owl & crickets, mountain creek & simmering camp kettle', zh: '峡谷篝火噼啪、夜鸮虫鸣、山涧溪流与篝火铁壶煮水' },
     layers: [
       {
         id: 'canyon_campfire',
@@ -435,12 +435,12 @@ export const SCENE_ASMR_PROFILES = {
         synth: { kind: 'water_brook', scale: 0.21, dripRate: 0.28, dripGain: 0.09 },
       },
       {
-        id: 'camp_cat_purr',
-        emoji: '🐱',
-        name: { en: 'Fireside Cat Purr', zh: '营地猫呼噜' },
-        desc: { en: 'Sleepy companion cat purring warmly beside the embers', zh: '依偎在篝火暖意旁的猫咪安稳呼噜声' },
-        defaultVol: 0.52,
-        synth: { kind: 'cat_purr', scale: 0.40 },
+        id: 'camp_kettle',
+        emoji: '🫖',
+        name: { en: 'Campfire Kettle Simmer', zh: '篝火铁壶煮水' },
+        desc: { en: 'Cast-iron camp kettle gently bubbling & simmering over the embers', zh: '挂在篝火三角架上的铸铁壶咕嘟咕嘟轻沸煮水声' },
+        defaultVol: 0.54,
+        synth: { kind: 'camp_kettle', scale: 0.34 },
       },
     ],
   },
@@ -486,31 +486,31 @@ export const SCENE_ASMR_PROFILES = {
   eu_palace: {
     emoji: '👑',
     name: { en: 'Royal Velvet Salon', zh: '凡尔赛丝绒镜厅' },
-    desc: { en: 'Parchment book pages, ornate grandfather clock, marble hearth & crystal glass', zh: '古籍羊皮翻页、古董座钟、大理石壁炉与水晶微响' },
+    desc: { en: 'Tall window night rain, stately grandfather clock, indoor marble fireplace & crystal glass', zh: '宫窗夜雨轻敲、古董落地座钟、室内大理石壁炉与水晶微响' },
     layers: [
       {
-        id: 'royal_pages',
-        emoji: '📖',
-        name: { en: 'Antique Library Pages', zh: '古籍羊皮翻页' },
-        desc: { en: 'Slow stately turns of heavy parchment pages & feather quill', zh: '丝绒镜厅书案间缓慢优雅的古书翻页与羽毛笔轻写' },
-        defaultVol: 0.58,
-        synth: { kind: 'pen_pages', style: 'parchment', scale: 0, pageRate: 0.48, pageGain: 0.26 },
+        id: 'palace_window_rain',
+        emoji: '🌧️',
+        name: { en: 'Tall Window Night Rain', zh: '宫窗夜雨' },
+        desc: { en: 'Gentle night raindrops tapping softly on the tall arched palace glass', zh: '夜雨细密轻敲凡尔赛高拱玻璃窗的室内安眠雨声' },
+        defaultVol: 0.56,
+        synth: { kind: 'palace_window_rain', scale: 0.42 },
       },
       {
         id: 'grandfather_clock',
         emoji: '🕰️',
         name: { en: 'Palace Grandfather Clock', zh: '古董落地座钟' },
-        desc: { en: 'Deep, stately slow pendulum tick-tock in a quiet velvet salon', zh: '沉稳浑厚的宫廷古董座钟慢摆滴答声' },
-        defaultVol: 0.64,
-        synth: { kind: 'clock', intervalMs: 1250, tickFreq: 760, tockFreq: 600, bodyFreq: 290, scale: 0.28 },
+        desc: { en: 'Authentic deep mahogany pendulum tick-tock in a quiet velvet salon', zh: '真实沉稳的古董红木落地座钟慢摆滴答声' },
+        defaultVol: 0.66,
+        synth: { kind: 'clock', clockRate: 0.96, intervalMs: 1050, tickFreq: 760, tockFreq: 600, bodyFreq: 290, scale: 0.48 },
       },
       {
         id: 'marble_fireplace',
         emoji: '🔥',
         name: { en: 'Marble Fireplace', zh: '大理石壁炉' },
-        desc: { en: 'Rich aristocratic hearth logs crackling softly in candlelight', zh: '大理石壁炉中深沉温暖的炉火木柴噼啪声' },
-        defaultVol: 0.56,
-        synth: { kind: 'hearth', fireVariant: 'hearth', scale: 0.34, logPopRate: 0.22, logPopGain: 0.25 },
+        desc: { en: 'Cozy stone-enclosed parlor hearth embers crackling softly indoors', zh: '大理石壁炉膛内低沉温暖的室内炉火与炭火轻爆' },
+        defaultVol: 0.60,
+        synth: { kind: 'hearth', fireVariant: 'indoor_hearth', scale: 0.46, logPopRate: 0.20, logPopGain: 0.22 },
       },
       {
         id: 'chandelier_crystal',
@@ -529,10 +529,27 @@ export function getSceneAsmrProfile(sceneId) {
 }
 
 export class AsmrSleepEngine {
-  constructor(soundEngine, { onFishPulse, onBowlPulse } = {}) {
+  constructor(soundEngine, { onFishPulse, onBowlPulse, onDeepSleep } = {}) {
     this.soundEngine = soundEngine;
     this.onFishPulse = onFishPulse;
     this.onBowlPulse = onBowlPulse;
+    this.onDeepSleep = onDeepSleep;
+    if (this.soundEngine) {
+      this.soundEngine.onSampleDecoded = (key) => {
+        if ((key === 'foley:fire_hearth' || key === 'foley:indoor_fireplace') && this.ambientActive) {
+          this._syncSceneLayers({ rebuildFire: true });
+        } else if (key === 'foley:grandfather_clock' && this.ambientActive) {
+          this._syncSceneLayers({ rebuildClock: true });
+          this._rebuildClockLoops();
+        } else if (key === 'foley:palace_window_rain' && this.ambientActive) {
+          this._syncSceneLayers({ rebuildWindowRain: true });
+        } else if (key === 'foley:highway_cars' && this.ambientActive) {
+          this._syncSceneLayers({ rebuildHighway: true });
+        } else if (key === 'foley:camp_kettle' && this.ambientActive) {
+          this._syncSceneLayers({ rebuildKettle: true });
+        }
+      };
+    }
 
     this.active = false;
     this.ambientActive = false;
@@ -566,6 +583,8 @@ export class AsmrSleepEngine {
     this.bowlEvery = 6;
     this.fishBeatsSinceBowl = 0;
     this.breathParity = 0;
+    this.deepSleepBeats = 0;
+    this.inDeepSleep = false;
 
     // Active scene & its per-layer volumes
     this.sceneId = 'home';
@@ -587,44 +606,50 @@ export class AsmrSleepEngine {
     }
 
     if (!this.noiseBuffer) {
+      const xf = Math.floor(ctx.sampleRate * 0.16);
       const len = Math.floor(ctx.sampleRate * 4.0);
+      const rawLen = len + xf;
       const buf = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
-        const out = buf.getChannelData(ch);
+        const tmp = new Float32Array(rawLen);
         let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
-        for (let i = 0; i < len; i++) {
+        for (let i = 0; i < rawLen; i++) {
           const w = Math.random() * 2 - 1;
           b0 = 0.99765 * b0 + w * 0.099046;
           b1 = 0.96300 * b1 + w * 0.2965164;
           b2 = 0.57000 * b2 + w * 1.0526913;
           b3 = 0.1848 * w;
-          out[i] = (b0 + b1 + b2 + b3) * 0.12;
+          tmp[i] = (b0 + b1 + b2 + b3) * 0.12;
         }
-        const xf = Math.floor(ctx.sampleRate * 0.08);
+        const out = buf.getChannelData(ch);
         for (let i = 0; i < xf; i++) {
-          const t = i / xf;
-          out[i] = out[i] * t + out[len - xf + i] * (1 - t);
+          const s = 0.5 - 0.5 * Math.cos((i / xf) * Math.PI);
+          out[i] = tmp[i] * Math.sin(s * Math.PI * 0.5) + tmp[len + i] * Math.cos(s * Math.PI * 0.5);
         }
+        for (let i = xf; i < len; i++) out[i] = tmp[i];
       }
       this.noiseBuffer = buf;
     }
 
     if (!this.brownBuffer) {
+      const xf = Math.floor(ctx.sampleRate * 0.20);
       const len = Math.floor(ctx.sampleRate * 4.0);
+      const rawLen = len + xf;
       const buf = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
-        const out = buf.getChannelData(ch);
+        const tmp = new Float32Array(rawLen);
         let last = 0;
-        for (let i = 0; i < len; i++) {
+        for (let i = 0; i < rawLen; i++) {
           const w = Math.random() * 2 - 1;
           last = (last + 0.02 * w) / 1.02;
-          out[i] = last * 2.6;
+          tmp[i] = last * 2.6;
         }
-        const xf = Math.floor(ctx.sampleRate * 0.1);
+        const out = buf.getChannelData(ch);
         for (let i = 0; i < xf; i++) {
-          const t = i / xf;
-          out[i] = out[i] * t + out[len - xf + i] * (1 - t);
+          const s = 0.5 - 0.5 * Math.cos((i / xf) * Math.PI);
+          out[i] = tmp[i] * Math.sin(s * Math.PI * 0.5) + tmp[len + i] * Math.cos(s * Math.PI * 0.5);
         }
+        for (let i = xf; i < len; i++) out[i] = tmp[i];
       }
       this.brownBuffer = buf;
     }
@@ -681,32 +706,55 @@ export class AsmrSleepEngine {
   }
 
   start(config = {}) {
+    const prevScene = this.sceneId;
+    const wasAmbientActive = this.ambientActive;
+    const hadRunningLayers = this.layerGroups.size > 0;
     this.syncConfig(config);
     const ctx = this._ensureCtx();
     if (!ctx) return;
 
+    const wantAmbient = typeof config.ambientOn === 'boolean' ? config.ambientOn : wasAmbientActive;
+    const sameSceneAlreadyPlaying = wasAmbientActive && hadRunningLayers && prevScene === this.sceneId;
+
     this.active = true;
-    this.ambientActive = true;
+    this.ambientActive = wantAmbient;
     this.rhythmActive = true;
     this.fadeMultiplier = 1.0;
     this.effectiveBpm = this.fishBpm;
     this.fishBeatsSinceBowl = 0;
     this.breathParity = 0;
+    this.deepSleepBeats = 0;
+    this.inDeepSleep = false;
 
     const now = ctx.currentTime;
     const targetMaster = this.soundEngine.soundOn ? 0.95 : 0.0001;
     this.busGain.gain.cancelScheduledValues(now);
-    this.busGain.gain.setTargetAtTime(targetMaster, now, 0.35);
+    this.busGain.gain.setTargetAtTime(targetMaster, now, 0.25);
 
-    this._syncSceneLayers({ forceRebuild: true });
-    this._rebuildClockLoops();
-    this._startEventLoops();
-    this._playSceneWelcomeSignature();
+    if (wantAmbient) {
+      // Preserve the already-playing scene soundscape untouched when entering Sleep Mode (no restart, no welcome chime!)
+      if (!sameSceneAlreadyPlaying) {
+        this._syncSceneLayers({ forceRebuild: true });
+        this._rebuildClockLoops();
+        if (this.eventTimers.length === 0) {
+          this._startEventLoops();
+        }
+      }
+    } else if (wasAmbientActive || hadRunningLayers) {
+      this._clearEventLoops();
+      this._clearClockLoops();
+      const oldLayers = Array.from(this.layerGroups.values());
+      this.layerGroups.clear();
+      oldLayers.forEach((g) => this._disposeGroup(g));
+    }
+
     this._scheduleNextSleepBeat(true);
   }
 
   stop({ keepAmbient = false } = {}) {
     this.rhythmActive = false;
+    this.inDeepSleep = false;
+    this.deepSleepBeats = 0;
     this._clearFishTimer();
 
     if (keepAmbient && this.ambientActive) {
@@ -861,7 +909,7 @@ export class AsmrSleepEngine {
           this._playPenAndPage(s.style || 'fountain', vol * (s.pageGain || 0.26));
           break;
         }
-        if (s.kind === 'highway_pass') {
+        if (s.kind === 'highway_pass' && !this.soundEngine.sampleBuffers?.has('foley:highway_cars')) {
           this._playHighwayPassBy(vol * (s.passGain || 0.30));
           break;
         }
@@ -906,21 +954,35 @@ export class AsmrSleepEngine {
       const curBaseMs = (60 / curBpm) * 1000;
       let nextDelayMs = null;
 
+      // Once slow-down reaches its serene 20 BPM floor, softly taper knocking volume over 8 beats into pure deep-sleep ASMR
+      const taperScale = this.fishSlowDown && this.deepSleepBeats > 0 ? Math.max(0.28, 1 - this.deepSleepBeats * 0.09) : 1.0;
+
+      if (this.fishSlowDown && this.deepSleepBeats >= 8) {
+        if (this.bowlEnabled && this.soundEngine.soundOn && this.bowlVolume > 0.01) {
+          this._playSoftSleepBowl(0.45);
+          this.onBowlPulse?.();
+        }
+        this.inDeepSleep = true;
+        this._clearFishTimer();
+        this.onDeepSleep?.(true);
+        return;
+      }
+
       if (!this.fishEnabled && this.bowlEnabled) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl(0.84);
+          this._playSoftSleepBowl(0.84 * taperScale);
           this.onBowlPulse?.();
         }
         nextDelayMs = Math.max(10500, Math.round(curBaseMs * 5.6));
       } else if (this.bowlEnabled && (isFirst || this.fishBeatsSinceBowl >= this.bowlEvery)) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl(isFirst ? 0.86 : 0.80);
+          this._playSoftSleepBowl((isFirst ? 0.86 : 0.80) * taperScale);
           this.onBowlPulse?.();
         }
         this.fishBeatsSinceBowl = 0;
         nextDelayMs = Math.max(isFirst ? 4400 : 4000, Math.round(curBaseMs * (isFirst ? 2.35 : 2.2)));
       } else {
-        const breathVel = this.breathParity % 2 === 0 ? 0.84 : 0.70;
+        const breathVel = (this.breathParity % 2 === 0 ? 0.84 : 0.70) * taperScale;
         this.breathParity += 1;
         if (this.soundEngine.soundOn && this.fishVolume > 0.01) {
           this._playSoftSleepMokugyo(breathVel);
@@ -929,8 +991,12 @@ export class AsmrSleepEngine {
         this.fishBeatsSinceBowl += 1;
       }
 
-      if (this.fishSlowDown && this.effectiveBpm > 22) {
-        this.effectiveBpm = Math.max(22, this.effectiveBpm - 0.14);
+      if (this.fishSlowDown) {
+        if (this.effectiveBpm > 20) {
+          this.effectiveBpm = Math.max(20, this.effectiveBpm - 0.20);
+        } else {
+          this.deepSleepBeats += 1;
+        }
       }
 
       this._scheduleNextSleepBeat(false, nextDelayMs);
@@ -939,25 +1005,35 @@ export class AsmrSleepEngine {
 
   _playSoftSleepMokugyo(breathVel = 0.78) {
     if (!this.soundEngine.ctx || !this.busGain) return;
+    // Keep the exact same natural Wooden Fish sound effect as normal mode (zero pitch drop or muffling filter!)
     this.soundEngine.playRealMokugyo(this.fishProfile, {
-      velocity: this.fishVolume * breathVel,
-      softSleep: true,
+      velocity: Math.min(1.0, Math.max(0.25, this.fishVolume * 1.15) * breathVel),
+      softSleep: false,
       targetNode: this.busGain,
     });
   }
 
   _playSoftSleepBowl(velScale = 0.82) {
     if (!this.soundEngine.ctx || !this.busGain) return;
+    // Keep the exact same natural Alms Bowl sound effect as normal mode (zero pitch drop or muffling filter!)
     this.soundEngine.playAlmsBowlNote(this.bowlProfile, null, {
       durationSec: 9.0,
-      velocity: this.bowlVolume * velScale,
-      softSleep: true,
+      velocity: Math.min(1.0, Math.max(0.25, this.bowlVolume * 1.15) * velScale),
+      softSleep: false,
       targetNode: this.busGain,
     });
   }
 
   // ==================== CONTINUOUS BEDS (STRICTLY WHISPER-QUIET — ZERO LOUD WIND!) ====================
-  _syncSceneLayers({ forceRebuild = false, rebuildPurr = false } = {}) {
+  _syncSceneLayers({
+    forceRebuild = false,
+    rebuildPurr = false,
+    rebuildFire = false,
+    rebuildClock = false,
+    rebuildWindowRain = false,
+    rebuildHighway = false,
+    rebuildKettle = false,
+  } = {}) {
     const ctx = this.soundEngine.ctx;
     if (!ctx || !this.busGain) return;
 
@@ -965,7 +1041,16 @@ export class AsmrSleepEngine {
     const validKeys = new Set(prof.layers.map((l) => `${this.sceneId}:${l.id}`));
 
     for (const [key, grp] of this.layerGroups.entries()) {
-      if (forceRebuild || !validKeys.has(key) || (rebuildPurr && grp.kind === 'cat_purr')) {
+      if (
+        forceRebuild ||
+        !validKeys.has(key) ||
+        (rebuildPurr && grp.kind === 'cat_purr') ||
+        (rebuildFire && grp.kind === 'hearth') ||
+        (rebuildClock && grp.kind === 'clock') ||
+        (rebuildWindowRain && grp.kind === 'palace_window_rain') ||
+        (rebuildHighway && grp.kind === 'highway_pass') ||
+        (rebuildKettle && grp.kind === 'camp_kettle')
+      ) {
         this._disposeGroup(grp);
         this.layerGroups.delete(key);
       }
@@ -1024,35 +1109,182 @@ export class AsmrSleepEngine {
       src.start(ctx.currentTime, Math.random() * 1.2);
       nodes.push(src);
     } else if (kind === 'hearth') {
-      // 4-layer physically modeled wood combustion buffer (organic flame licks + micro-sizzle + clustered dry wood snaps)
+      // REAL recorded wood fire loops: stone-enclosed indoor fireplace (CC0 22s) OR outdoor campfire/hearth (18s)
       const variant = s.fireVariant || 'hearth';
-      const buf = this._getFoleyBuffer(`fire:${variant}`, (c) => createRealisticFireBuffer(c, variant));
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.connect(gain);
-      src.start(ctx.currentTime, Math.random() * 2.0);
-      nodes.push(src);
+      const isIndoor = variant === 'indoor_hearth';
+      const foleyKey = isIndoor ? 'foley:indoor_fireplace' : 'foley:fire_hearth';
+      const realFireBuf = this.soundEngine.sampleBuffers?.get(foleyKey);
+      if (realFireBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = realFireBuf;
+        src.loop = true;
+        src.playbackRate.value = variant === 'campfire' ? 0.94 : variant === 'candle' ? 1.14 : 1.0;
+
+        if (variant === 'candle') {
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 620;
+          const cg = ctx.createGain();
+          cg.gain.value = 0.62;
+          src.connect(hp);
+          hp.connect(cg);
+          cg.connect(gain);
+        } else if (variant === 'campfire') {
+          const warm = ctx.createBiquadFilter();
+          warm.type = 'lowshelf';
+          warm.frequency.value = 220;
+          warm.gain.value = 3.2;
+          const boost = ctx.createGain();
+          boost.gain.value = 1.25;
+          src.connect(warm);
+          warm.connect(boost);
+          boost.connect(gain);
+        } else if (isIndoor) {
+          const boost = ctx.createGain();
+          boost.gain.value = 1.18;
+          src.connect(boost);
+          boost.connect(gain);
+        } else {
+          const boost = ctx.createGain();
+          boost.gain.value = 1.15;
+          src.connect(boost);
+          boost.connect(gain);
+        }
+        src.start(ctx.currentTime, Math.random() * 6.0);
+        nodes.push(src);
+      } else {
+        // Trigger decode if raw bytes arrived; hot-swaps automatically via onSampleDecoded!
+        this.soundEngine._decodeSampleKey?.(foleyKey);
+        const buf = this._getFoleyBuffer(`fire:${variant}`, (c) => createRealisticFireBuffer(c, isIndoor ? 'hearth' : variant));
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 2.0);
+        nodes.push(src);
+      }
+    } else if (kind === 'clock') {
+      // REAL recorded antique mahogany grandfather clock pendulum tick-tock (16.000s exact 8-cycle loop!)
+      const realClockBuf = this.soundEngine.sampleBuffers?.get('foley:grandfather_clock');
+      if (realClockBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = realClockBuf;
+        src.loop = true;
+        src.playbackRate.value = s.clockRate || 1.0;
+        const boost = ctx.createGain();
+        boost.gain.value = 1.15;
+        src.connect(boost);
+        boost.connect(gain);
+        src.start(ctx.currentTime, Math.floor(Math.random() * 6) * 2.0);
+        nodes.push(src);
+      } else {
+        // Trigger decode; fallback synthetic pendulum timer runs in _rebuildClockLoops until decoded (no noise bed!)
+        this.soundEngine._decodeSampleKey?.('foley:grandfather_clock');
+        return null;
+      }
+    } else if (kind === 'palace_window_rain') {
+      // REAL recorded CC0 interior rain tapping on glass windowpanes (20.0s seamless stereo loop!)
+      const realWinRainBuf = this.soundEngine.sampleBuffers?.get('foley:palace_window_rain');
+      if (realWinRainBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = realWinRainBuf;
+        src.loop = true;
+        const boost = ctx.createGain();
+        boost.gain.value = 1.12;
+        src.connect(boost);
+        boost.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 6.0);
+        nodes.push(src);
+      } else {
+        this.soundEngine._decodeSampleKey?.('foley:palace_window_rain');
+        const buf = this._getFoleyBuffer('rain:glass', (c) => createRealisticRainBuffer(c, 'glass'));
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 2.0);
+        nodes.push(src);
+      }
     } else if (kind === 'rain' || kind === 'thunder') {
-      // Sample-accurate raindrop patter impacts (NOT flat bandpass noise!)
+      // Sample-accurate raindrop patter with dual phase-drifting voices (zero loop seam or repetition!)
       const surface = s.surface || 'glass';
       const buf = this._getFoleyBuffer(`rain:${surface}`, (c) => createRealisticRainBuffer(c, surface));
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.connect(gain);
-      src.start(ctx.currentTime, Math.random() * 1.8);
-      nodes.push(src);
+      const voiceSpecs = [
+        { rate: 1.0, vol: 0.74, offset: Math.random() * 2.0 },
+        { rate: 0.94, vol: 0.66, offset: (buf.duration * 0.52 + Math.random() * 1.2) % buf.duration },
+      ];
+      voiceSpecs.forEach((vs) => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.playbackRate.value = vs.rate;
+        const vg = ctx.createGain();
+        vg.gain.value = vs.vol;
+        src.connect(vg);
+        vg.connect(gain);
+        src.start(ctx.currentTime, vs.offset);
+        nodes.push(src);
+      });
     } else if (kind === 'water_brook' || kind === 'water_lap') {
-      // Minnaert micro-bubble brook & organic wave lap buffer
+      // Minnaert micro-bubble brook & organic wave lap with dual phase-drifting voices (100% seamless infinite flow!)
       const mode = kind === 'water_brook' ? 'brook' : 'lap';
       const buf = this._getFoleyBuffer(`water:${mode}`, (c) => createRealisticWaterBuffer(c, mode));
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.connect(gain);
-      src.start(ctx.currentTime, Math.random() * 2.0);
-      nodes.push(src);
+      const voiceSpecs = [
+        { rate: 1.0, vol: 0.74, offset: Math.random() * 2.0 },
+        { rate: mode === 'brook' ? 0.92 : 0.89, vol: 0.64, offset: (buf.duration * 0.47 + Math.random() * 1.5) % buf.duration },
+      ];
+      voiceSpecs.forEach((vs) => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.playbackRate.value = vs.rate;
+        const vg = ctx.createGain();
+        vg.gain.value = vs.vol;
+        src.connect(vg);
+        vg.connect(gain);
+        src.start(ctx.currentTime, vs.offset);
+        nodes.push(src);
+      });
+    } else if (kind === 'highway_pass') {
+      // REAL field-recorded Public Domain passing highway cars (18s seamless equal-power crossfaded stereo!)
+      const realCarBuf = this.soundEngine.sampleBuffers?.get('foley:highway_cars');
+      if (realCarBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = realCarBuf;
+        src.loop = true;
+        const boost = ctx.createGain();
+        boost.gain.value = 1.15;
+        src.connect(boost);
+        boost.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 6.0);
+        nodes.push(src);
+      } else {
+        // Trigger decode if raw bytes arrived; hot-swaps automatically via onSampleDecoded!
+        this.soundEngine._decodeSampleKey?.('foley:highway_cars');
+      }
+    } else if (kind === 'camp_kettle') {
+      // REAL recorded Public Domain bubbling cast-iron camp kettle simmer (7.4s seamless stereo loop!)
+      const realKettleBuf = this.soundEngine.sampleBuffers?.get('foley:camp_kettle');
+      if (realKettleBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = realKettleBuf;
+        src.loop = true;
+        const boost = ctx.createGain();
+        boost.gain.value = 1.05;
+        src.connect(boost);
+        boost.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 3.0);
+        nodes.push(src);
+      } else {
+        this.soundEngine._decodeSampleKey?.('foley:camp_kettle');
+        const buf = this._getFoleyBuffer('simmer:1650', (c) => createRealisticSimmerBuffer(c, 1650));
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 2.0);
+        nodes.push(src);
+      }
     } else if (kind === 'vinyl') {
       // Authentic 33 1/3 RPM vinyl dust ticks & subtle turntable warmth
       const buf = this._getFoleyBuffer('vinyl:33', (c) => createRealisticVinylBuffer(c));
@@ -1073,15 +1305,38 @@ export class AsmrSleepEngine {
       src.start(ctx.currentTime, Math.random() * 2.0);
       nodes.push(src);
     } else if (kind === 'sand_whisper') {
-      // Organic intermittent granular rustle with silent gaps (zero steady wind hiss!)
+      // Continuous silky sand drift (for Golden Sand Whisper) OR gentle intermittent rustle (palm / papel picado)
       const cf = Math.round(s.freq || 1650);
-      const buf = this._getFoleyBuffer(`rustle:${cf}`, (c) => createRealisticRustleBuffer(c, cf));
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.connect(gain);
-      src.start(ctx.currentTime, Math.random() * 2.0);
-      nodes.push(src);
+      const isCont = Boolean(s.continuous);
+      const buf = this._getFoleyBuffer(`rustle:${cf}:${isCont ? 'cont' : 'gust'}`, (c) =>
+        createRealisticRustleBuffer(c, cf, { continuous: isCont })
+      );
+      if (isCont) {
+        // Dual phase-drifting stereo voices so Golden Sand Whisper flows continuously without any pause or loop feel!
+        const voiceSpecs = [
+          { rate: 1.0, vol: 0.74, offset: Math.random() * 2.5 },
+          { rate: 0.91, vol: 0.68, offset: (buf.duration * 0.48 + Math.random() * 1.5) % buf.duration },
+        ];
+        voiceSpecs.forEach((vs) => {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.playbackRate.value = vs.rate;
+          const vg = ctx.createGain();
+          vg.gain.value = vs.vol;
+          src.connect(vg);
+          vg.connect(gain);
+          src.start(ctx.currentTime, vs.offset);
+          nodes.push(src);
+        });
+      } else {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(gain);
+        src.start(ctx.currentTime, Math.random() * 2.0);
+        nodes.push(src);
+      }
     } else {
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
@@ -1111,12 +1366,15 @@ export class AsmrSleepEngine {
   _rebuildClockLoops() {
     this._clearClockLoops();
     if (!this.ambientActive) return;
+    // When the real recorded grandfather clock loop is decoded, let it drive all clock layers cleanly (no synthetic double-tick!)
+    if (this.soundEngine.sampleBuffers?.has('foley:grandfather_clock')) return;
     const prof = getSceneAsmrProfile(this.sceneId);
     for (const layer of prof.layers) {
       if (layer.synth?.kind === 'clock') {
         const s = layer.synth;
         const id = window.setInterval(() => {
           if (!this.ambientActive || !this.soundEngine.soundOn) return;
+          if (this.soundEngine.sampleBuffers?.has('foley:grandfather_clock')) return;
           const vol = this._getLayerVol(layer);
           if (vol <= 0.02) return;
           const isTick = this.clockParity % 2 === 0;
@@ -1147,8 +1405,9 @@ export class AsmrSleepEngine {
           const vol = this._getLayerVol(layer);
           if (vol <= 0.03) continue;
           const s = layer.synth || {};
-          if (s.logPopRate && Math.random() < s.logPopRate) {
-            // Random sub-second offset so occasional dry log cracks never feel quantized to a grid!
+          const fireFoleyKey = s.fireVariant === 'indoor_hearth' ? 'foley:indoor_fireplace' : 'foley:fire_hearth';
+          if (s.logPopRate && !this.soundEngine.sampleBuffers?.has(fireFoleyKey) && Math.random() < s.logPopRate) {
+            // Only synthesize extra pops when the real studio fire recording is unavailable
             const jitterMs = Math.floor(Math.random() * 950);
             window.setTimeout(() => {
               if (this.ambientActive && this.soundEngine.soundOn) {
@@ -1198,7 +1457,7 @@ export class AsmrSleepEngine {
           if (s.kind === 'pen_pages' && Math.random() < (s.pageRate || 0.50)) {
             this._playPenAndPage(s.style || 'fountain', vol * (s.pageGain || 0.26));
           }
-          if (s.kind === 'highway_pass' && Math.random() < (s.passRate || 0.42)) {
+          if (s.kind === 'highway_pass' && !this.soundEngine.sampleBuffers?.has('foley:highway_cars') && Math.random() < (s.passRate || 0.42)) {
             this._playHighwayPassBy(vol * (s.passGain || 0.30));
           }
           if (s.chimeRate && Math.random() < s.chimeRate) {

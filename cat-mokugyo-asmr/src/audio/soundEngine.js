@@ -1,5 +1,6 @@
 import { getNoteByBowlId, getNoteByFishId, getScaleFrequency } from '../data/worldSongs.js';
 import { createShortPetPurrBuffer } from './realisticFoley.js';
+import { IS_XHS_BUILD } from '../platform/xhsBridge.js';
 
 // Zero-latency Web Audio procedural synthesizer for cozy wooden fish, musical scales, singing bowl, purr, and temple rain.
 
@@ -32,23 +33,96 @@ export class SoundEngine {
     this.rainNodes = null;
     this.chimeTimer = null;
 
-    // Pre-fetched real studio-recorded wooden fish (41 KB) & long-sustain alms bowl (421 KB) samples
+    // Pre-fetched real studio-recorded wooden fish (41 KB), alms bowl (421 KB) & seamless real wood fire (141 KB) samples
     this.sampleRawBytes = new Map();
     this.sampleBuffers = new Map();
     this.sampleDecoding = new Set();
-    this._prefetchAllRealSamples();
+    this.onSampleDecoded = null;
+    // Pooled native <audio> elements for Xiaohongshu offline zip builds (zero fetch() calls!)
+    this.localAudioPools = new Map();
+    if (!__XHS_MINITOOL__) {
+      this._prefetchAllRealSamples();
+    }
   }
 
   _getSampleUrl(kind, profile) {
+    if (__XHS_MINITOOL__) {
+      return `./assets/audio/${kind}_${profile}.mp3`;
+    }
     const base = (import.meta.env?.BASE_URL || './').replace(/\/?$/, '/');
     return `${base}assets/audio/${kind}_${profile}.mp3`;
   }
 
+  _playLocalMp3(key, url, volume = 0.9, playbackRate = 1.0, onFallback = null) {
+    if (typeof Audio === 'undefined') {
+      if (onFallback) onFallback();
+      return false;
+    }
+    let pool = this.localAudioPools.get(key);
+    if (!pool) {
+      pool = { idx: 0, els: [] };
+      this.localAudioPools.set(key, pool);
+    }
+    if (pool.els.length < 3) {
+      const a = new Audio();
+      a.preload = 'auto';
+      a.playsInline = true;
+      a.src = url;
+      pool.els.push(a);
+    }
+    const el = pool.els[pool.idx % pool.els.length];
+    pool.idx = (pool.idx + 1) % 3;
+    try {
+      el.pause();
+      el.currentTime = 0;
+    } catch {
+      // Ignore seek error before metadata loads
+    }
+    try {
+      el.volume = Math.max(0.05, Math.min(1, volume));
+      el.playbackRate = Math.max(0.8, Math.min(1.25, playbackRate));
+    } catch {
+      // iOS WebView ignores volume assignment gracefully
+    }
+    try {
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (onFallback) onFallback();
+        });
+      }
+      return true;
+    } catch {
+      if (onFallback) onFallback();
+      return false;
+    }
+  }
+
+  pauseAllLocalAudio() {
+    this.localAudioPools.forEach((pool) => {
+      pool.els.forEach((el) => {
+        try {
+          el.pause();
+          el.currentTime = 0;
+        } catch {
+          // Ignore
+        }
+      });
+    });
+  }
+
   _prefetchAllRealSamples() {
+    if (__XHS_MINITOOL__) return;
     if (typeof fetch !== 'function') return;
     const all = [
       ...FISH_SAMPLE_PROFILES.map((p) => [`fish:${p}`, this._getSampleUrl('fish', p)]),
       ...BOWL_SAMPLE_PROFILES.map((p) => [`bowl:${p}`, this._getSampleUrl('bowl', p)]),
+      ['foley:fire_hearth', this._getSampleUrl('foley', 'fire_hearth')],
+      ['foley:indoor_fireplace', this._getSampleUrl('foley', 'indoor_fireplace')],
+      ['foley:grandfather_clock', this._getSampleUrl('foley', 'grandfather_clock')],
+      ['foley:palace_window_rain', this._getSampleUrl('foley', 'palace_window_rain')],
+      ['foley:highway_cars', `${this._getSampleUrl('foley', 'highway_cars')}?v=2`],
+      ['foley:camp_kettle', this._getSampleUrl('foley', 'camp_kettle')],
     ];
     all.forEach(([key, url]) => {
       fetch(url)
@@ -75,6 +149,7 @@ export class SoundEngine {
       .decodeAudioData(raw.slice(0))
       .then((audioBuf) => {
         this.sampleBuffers.set(key, audioBuf);
+        this.onSampleDecoded?.(key, audioBuf);
       })
       .catch(() => {
         // Ignore decode errors; fallback synthesizer remains active
@@ -122,9 +197,15 @@ export class SoundEngine {
       // Cached 2.8ms padded cotton-mallet contact + wood-grain excitation impulse (instant fallback while MP3 decodes)
       this.malletExcBuffers = [0, 1, 2, 3].map(() => this._createMalletImpulse(this.ctx));
 
-      // Decode all already-prefetched real wooden fish & alms bowl MP3 samples right away!
+      // Decode all already-prefetched real wooden fish, alms bowl & wood fire MP3 samples right away!
       FISH_SAMPLE_PROFILES.forEach((p) => this._decodeSampleKey(`fish:${p}`));
       BOWL_SAMPLE_PROFILES.forEach((p) => this._decodeSampleKey(`bowl:${p}`));
+      this._decodeSampleKey('foley:fire_hearth');
+      this._decodeSampleKey('foley:indoor_fireplace');
+      this._decodeSampleKey('foley:grandfather_clock');
+      this._decodeSampleKey('foley:palace_window_rain');
+      this._decodeSampleKey('foley:highway_cars');
+      this._decodeSampleKey('foley:camp_kettle');
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -191,6 +272,7 @@ export class SoundEngine {
     }
     if (!on) {
       this.stopRain();
+      this.pauseAllLocalAudio();
     } else if (this.ambientOn) {
       this.startRain();
     }
@@ -345,7 +427,20 @@ export class SoundEngine {
     const now = ctx.currentTime;
     const dest = targetNode || this.masterGain;
 
-    // 1) Primary Path: Play the REAL studio-recorded wooden fish AudioBuffer!
+    // 0) Xiaohongshu offline zip path: play local package MP3 directly via pooled <audio> (zero fetch()!)
+    if (IS_XHS_BUILD) {
+      const safeProfile = FISH_SAMPLE_PROFILES.includes(profile) ? profile : 'camphor';
+      const url = this._getSampleUrl('fish', safeProfile);
+      const baseRate = softSleep ? 0.965 : 1.0;
+      const rate = baseRate * (1 + (Math.random() - 0.5) * 0.022);
+      const vol = (softSleep ? 0.72 : 0.92) * velocity;
+      this._playLocalMp3(`fish:${safeProfile}`, url, vol, rate, () => {
+        this._playSynthMokugyoFallback(ctx, dest, safeProfile, velocity, softSleep);
+      });
+      return;
+    }
+
+    // 1) Primary Path (Web): Play the REAL studio-recorded wooden fish AudioBuffer!
     const sampleBuf = this.sampleBuffers.get(`fish:${profile}`) || this.sampleBuffers.get('fish:camphor');
     if (sampleBuf) {
       const src = ctx.createBufferSource();
@@ -388,6 +483,11 @@ export class SoundEngine {
     this._decodeSampleKey(`fish:${profile}`);
 
     // 2) Instant-boot fallback while the ~5 KB sample finishes decoding
+    this._playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep);
+  }
+
+  _playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep) {
+    const now = ctx.currentTime;
     if (!this.malletExcBuffers?.length) return;
 
     // 7 realistic carved wooden-fish acoustic bodies (fallback)
@@ -497,6 +597,18 @@ export class SoundEngine {
     const now = ctx.currentTime;
     const dest = targetNode || this.masterGain;
 
+    // 0) Xiaohongshu offline zip path: play local package MP3 directly via pooled <audio> (zero fetch()!)
+    if (IS_XHS_BUILD) {
+      const safeProfile = BOWL_SAMPLE_PROFILES.includes(profile) ? profile : 'brass_temple';
+      const url = this._getSampleUrl('bowl', safeProfile);
+      const rate = (softSleep ? 0.975 : 1.0) * (1 + (Math.random() - 0.5) * 0.016);
+      const vol = (softSleep ? 0.52 : 0.86) * velocity;
+      this._playLocalMp3(`bowl:${safeProfile}`, url, vol, rate, () => {
+        this._playSynthBowlFallback(ctx, dest, safeProfile, durationSec, velocity, softSleep);
+      });
+      return;
+    }
+
     // 1) Primary Path: Play the REAL studio-recorded Alms Bowl / Singing Bowl AudioBuffer as in reality!
     const sampleBuf = this.sampleBuffers.get(`bowl:${profile}`) || this.sampleBuffers.get('bowl:brass_temple');
     if (sampleBuf) {
@@ -536,6 +648,11 @@ export class SoundEngine {
     this._decodeSampleKey(`bowl:${profile}`);
 
     // 2) Instant-boot fallback while the MP3 finishes decoding
+    this._playSynthBowlFallback(ctx, dest, profile, durationSec, velocity, softSleep);
+  }
+
+  _playSynthBowlFallback(ctx, dest, profile, durationSec, velocity, softSleep) {
+    const now = ctx.currentTime;
     const fallbackFreqs = {
       brass_temple: 498,
       celadon_zen: 680,

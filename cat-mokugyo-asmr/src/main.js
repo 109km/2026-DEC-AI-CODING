@@ -7,6 +7,16 @@ import { BandSequencer } from './audio/bandSequencer.js';
 import { MonkRhythmSequencer } from './audio/monkRhythm.js';
 import { DioramaScene } from './scene/DioramaScene.js';
 import { AppUI } from './ui/appUI.js';
+import {
+  IS_XHS_BUILD,
+  bindAppHeightVariable,
+  detectCssCapabilities,
+  setScreenKeepOn,
+  triggerHaptic,
+} from './platform/xhsBridge.js';
+
+detectCssCapabilities();
+bindAppHeightVariable();
 
 const store = new GameStore();
 const sound = new SoundEngine();
@@ -17,14 +27,9 @@ let sleepTimerSettingMin = 0;
 let sleepTimerRemainingSec = 0;
 let sleepTimerEnded = false;
 let dreamMeritEarned = 0;
-let wakeLockSentinel = null;
 
 function haptic(ms = 12) {
-  try {
-    if (navigator.vibrate) navigator.vibrate(ms);
-  } catch {
-    // Ignore on unsupported mobile browsers
-  }
+  triggerHaptic(ms >= 16 ? 'heavy' : ms >= 13 ? 'medium' : 'light');
 }
 
 const MIN_FISH_KNOCK_MS = 350; // Calm max knocking speed (~2.85 knocks/s, ~1/2 of full mallet cycle)
@@ -223,6 +228,12 @@ const diorama = new DioramaScene(document.getElementById('canvas-wrap'), {
 const asmr = new AsmrSleepEngine(sound, {
   onFishPulse: () => diorama.triggerSleepFishPulse(),
   onBowlPulse: () => diorama.triggerSleepBowlPulse(),
+  onDeepSleep: (deep) => {
+    if (store.state.mode === 'sleep') {
+      diorama.setSleepFishActive(!deep);
+      pushSleepReadout();
+    }
+  },
 });
 
 const ui = new AppUI(store, {
@@ -420,6 +431,7 @@ function buildAsmrConfig() {
     bowlVolume: cfg.bowlVolume ?? 0.56,
     bowlEvery: cfg.bowlEvery ?? 6,
     sceneLayerVolumes: cfg.sceneLayerVolumes || {},
+    ambientOn: Boolean(s.ambientOn),
   };
 }
 
@@ -438,25 +450,11 @@ function formatCountdown(sec) {
 }
 
 async function requestWakeLock() {
-  try {
-    if ('wakeLock' in navigator && navigator.wakeLock?.request) {
-      wakeLockSentinel = await navigator.wakeLock.request('screen');
-      wakeLockSentinel.addEventListener?.('release', () => {
-        wakeLockSentinel = null;
-      });
-    }
-  } catch {
-    // Ignore on browsers/contexts that do not allow Wake Lock
-  }
+  await setScreenKeepOn(true);
 }
 
 function releaseWakeLock() {
-  try {
-    wakeLockSentinel?.release?.();
-  } catch {
-    // Ignore release errors
-  }
-  wakeLockSentinel = null;
+  setScreenKeepOn(false);
 }
 
 function pushSleepReadout() {
@@ -468,6 +466,8 @@ function pushSleepReadout() {
     clockText: formatClockNow(),
     timerText,
     dreamMerit: dreamMeritEarned,
+    breathPhase: diorama.sleepBreathPhase || 0,
+    isDeepSleep: Boolean(asmr.inDeepSleep),
   });
 }
 
@@ -484,6 +484,7 @@ function enterSleepMode() {
   asmr.start(buildAsmrConfig());
   requestWakeLock();
   pushSleepReadout();
+  ui.resetSleepHudAutoHide();
 
   if (sleepTickTimer) clearInterval(sleepTickTimer);
   sleepTickTimer = window.setInterval(() => {
@@ -531,14 +532,43 @@ function exitSleepMode() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && store.state.mode === 'sleep' && !wakeLockSentinel) {
-    requestWakeLock();
+  const hidden = document.visibilityState === 'hidden';
+  if (hidden) {
+    diorama.setPaused(true);
+    monkRhythm.stop();
+    if (IS_XHS_BUILD) {
+      sound.pauseAllLocalAudio();
+      if (store.state.mode === 'sleep') {
+        asmr.stop({ keepAmbient: false });
+      } else if (store.state.ambientOn) {
+        asmr.setAmbientActive(false);
+      }
+      if (sound.ctx && sound.ctx.state === 'running') {
+        sound.ctx.suspend().catch(() => {});
+      }
+    }
+  } else {
+    diorama.setPaused(false);
+    if (IS_XHS_BUILD) {
+      if (sound.ctx && sound.ctx.state === 'suspended') {
+        sound.ctx.resume().catch(() => {});
+      }
+      if (store.state.mode === 'sleep' && !sleepTimerEnded) {
+        asmr.start(buildAsmrConfig());
+      } else if (store.state.ambientOn && store.state.soundOn) {
+        asmr.setAmbientActive(true, buildAsmrConfig());
+      }
+    }
+    syncAutoChant();
+    if (store.state.mode === 'sleep') {
+      requestWakeLock();
+    }
   }
 });
 
-// Initial 3D scene hydration from saved state (plus dev-only ?preview=<sceneId>&placeAll=1&hat=<id>&mode=sleep inspection hooks)
+// Initial 3D scene hydration from saved state (dev-only inspection hooks disabled in XHS production build)
 let devInitialMode = null;
-if (import.meta.env.DEV) {
+if (!IS_XHS_BUILD && import.meta.env.DEV) {
   const params = new URLSearchParams(window.location.search);
   const previewId = params.get('preview');
   const placeAll = params.get('placeAll');
@@ -665,13 +695,28 @@ store.subscribe((state, event, payload) => {
     sound.setSoundOn(state.soundOn);
     asmr.syncSoundEnabled(state.soundOn);
   } else if (event === 'ambient') {
-    if (state.mode !== 'sleep') {
-      asmr.setAmbientActive(state.ambientOn, buildAsmrConfig());
-    }
+    asmr.setAmbientActive(state.ambientOn, buildAsmrConfig());
+  } else if (event === 'hydrate') {
+    diorama.setSceneTheme(store.getActiveScene());
+    diorama.setCat(store.getCat(), state.equippedHat);
+    diorama.setMokugyo(store.getFish());
+    diorama.setAlmsBowl(store.getBowl());
+    diorama.setAtmosphere(store.getAtmosphere());
+    sound.setSoundOn(state.soundOn);
+    asmr.syncSoundEnabled(state.soundOn);
   } else if (event === 'auto') {
     syncAutoChant();
   }
 });
+
+// Dismiss static first-screen boot splash smoothly once scene & UI are mounted
+const bootSplash = document.getElementById('boot-splash');
+if (bootSplash) {
+  bootSplash.classList.add('is-ready');
+  window.setTimeout(() => {
+    if (bootSplash.parentNode) bootSplash.parentNode.removeChild(bootSplash);
+  }, 360);
+}
 
 if (devInitialMode) {
   store.setMode(devInitialMode);

@@ -35,11 +35,14 @@ body {
   color: var(--ink);
   background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
   touch-action: manipulation;
+  -webkit-touch-callout: none;
 }
 
 #app {
   position: relative;
-  width: 100vw;
+  width: 100%;
+  height: 100vh;
+  height: var(--app-height, 100vh);
   height: 100dvh;
   overflow: hidden;
   background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.25) 0%, transparent 62%),
@@ -49,7 +52,10 @@ body {
 
 #canvas-wrap {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 1;
   cursor: pointer;
 }
@@ -63,7 +69,10 @@ body {
 
 #floating-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 4;
   pointer-events: none;
   overflow: hidden;
@@ -120,7 +129,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 8px;
+  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 14px) 18px 8px;
   pointer-events: none;
 }
 
@@ -326,7 +335,7 @@ body {
 /* ======================== WISH & LOCATION STRIP ======================== */
 .wish-strip {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 66px);
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 66px);
   left: 0;
   right: 0;
   z-index: 9;
@@ -341,7 +350,7 @@ body {
 
 @media (min-width: 760px) {
   .wish-strip {
-    top: calc(env(safe-area-inset-top, 0px) + 17px);
+    top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 17px);
     z-index: 11;
   }
 }
@@ -399,7 +408,7 @@ body {
 .tap-hint {
   position: absolute;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 136px);
+  bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 136px);
   transform: translateX(-50%);
   z-index: 6;
   pointer-events: none;
@@ -435,7 +444,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 9px;
-  padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  padding: 8px 14px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 14px);
   pointer-events: none;
 }
 
@@ -581,7 +590,10 @@ body {
 /* ======================== SLIDE-UP COLLECTION SHEET ======================== */
 .sheet-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 20;
   background: rgba(38, 23, 13, 0.22);
   backdrop-filter: blur(2px);
@@ -595,7 +607,8 @@ body {
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
+  max-height: 58vh;
   max-height: 58dvh;
   z-index: 25;
   display: flex;
@@ -606,7 +619,7 @@ body {
   border-top-left-radius: 30px;
   border-top-right-radius: 30px;
   box-shadow: 0 -14px 40px rgba(48, 26, 12, 0.18), var(--inner-glow);
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding-bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
   animation: sheetSlideUp 0.24s cubic-bezier(0.22, 0.9, 0.34, 1);
 }
 
@@ -729,7 +742,7 @@ body {
 .item-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .item-card {
@@ -813,12 +826,18 @@ body {
 
 .card-action-btn {
   width: 100%;
-  padding: 8px 10px;
+  min-height: 38px;
+  padding: 9px 12px;
   border-radius: 12px;
   border: none;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
   transition: transform 0.12s ease, opacity 0.16s ease;
 }
@@ -905,7 +924,10 @@ body {
 /* ======================== MODALS (WISH & FORTUNE) ======================== */
 .modal-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 40;
   background: rgba(34, 20, 12, 0.45);
   backdrop-filter: blur(4px);
@@ -1096,7 +1118,6 @@ body {
   .top-hud {
     padding: 16px 24px 8px;
   }
-  .item-grid,
   .fortune-album-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1447,7 +1468,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding: 8px 10px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
   pointer-events: none;
 }
 
@@ -1698,7 +1719,7 @@ body {
 }
 
 #app.is-band .tap-hint {
-  top: calc(env(safe-area-inset-top, 0px) + 106px);
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 106px);
   bottom: auto;
 }
 
@@ -1805,7 +1826,7 @@ body {
 }
 
 #app.is-sleep .tap-hint {
-  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 64px);
   bottom: auto;
   background: rgba(26, 20, 24, 0.56);
   border-color: rgba(246, 212, 146, 0.18);
@@ -1818,12 +1839,122 @@ body {
   right: 0;
   bottom: 0;
   z-index: 24;
-  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  padding: 0 12px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 14px);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  transition: opacity 0.75s ease, transform 0.75s ease;
+}
+
+/* Automatic Warm Bedside Nightfall Vignette (Sleep Mode only) */
+.sleep-night-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(255, 178, 92, 0.05) 0%, rgba(28, 16, 12, 0.24) 58%, rgba(10, 7, 16, 0.66) 100%);
+  transition: opacity 1.15s ease;
+}
+
+#app.is-sleep .sleep-night-vignette {
+  opacity: 1;
+}
+
+/* Serene Floating Bedside Clock & Guided Breath Whisper (Sleep Mode only) */
+.sleep-bedside-header {
+  position: fixed;
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.9s ease, top 0.8s ease;
+}
+
+.sleep-bedside-clock {
+  font-size: 2.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 232, 192, 0.82);
+  text-shadow: 0 2px 18px rgba(14, 8, 6, 0.65);
+}
+
+.sleep-breath-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(24, 17, 16, 0.44);
+  border: 1px solid rgba(255, 214, 146, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(252, 232, 196, 0.78);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.sleep-breath-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd180;
+  box-shadow: 0 0 10px rgba(255, 206, 118, 0.85);
+  transform: scale(0.75);
+  transition: transform 3.8s ease-in-out, opacity 3.8s ease-in-out;
+}
+
+.sleep-breath-dot.is-inhale {
+  transform: scale(1.28);
+  opacity: 1;
+}
+
+.sleep-breath-dot.is-exhale {
+  transform: scale(0.68);
+  opacity: 0.52;
+}
+
+.sleep-bedside-dream {
+  margin-left: 2px;
+  padding-left: 7px;
+  border-left: 1px solid rgba(255, 218, 156, 0.25);
+  color: #fbd68d;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Smooth 5-second Auto-Hide HUD in Sleep Mode (zero distractions!) */
+#app.is-sleep .top-hud {
+  transition: opacity 0.75s ease, transform 0.75s ease;
+}
+
+#app.is-sleep.is-sleep-hud-idle .top-hud {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+#app.is-sleep.is-sleep-hud-idle .sleep-dock-wrap {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+#app.is-sleep.is-sleep-hud-idle .sleep-bedside-header {
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 20px);
+  opacity: 0.44;
 }
 
 .sleep-status-pill {
@@ -2155,7 +2286,10 @@ body {
 /* Dark OLED Bedside Dimmer Veil */
 .sleep-dim-veil {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 90;
   background: rgba(7, 6, 13, 0.92);
   display: flex;
@@ -2235,7 +2369,7 @@ body {
 /* ======================== SIMPLE ZEN MOBILE UI (< 760px) ======================== */
 @media (max-width: 759px) {
   .top-hud {
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 6px;
+    padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 10px) 14px 6px;
     gap: 8px;
   }
 
@@ -2277,7 +2411,7 @@ body {
 
   /* Keep upper sky & cat clear: hide extra location/wish chips (keep Home shortcut & Combo) */
   .wish-strip {
-    top: calc(env(safe-area-inset-top, 0px) + 54px);
+    top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 54px);
     padding: 0 14px;
   }
 
@@ -2287,7 +2421,7 @@ body {
   }
 
   .tap-hint {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
+    bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 124px);
     font-size: 0.7rem;
     padding: 5px 12px;
   }
@@ -2295,7 +2429,7 @@ body {
   /* Bottom Controls: 2 clean calm pills + 1 sleek 4-tab dock (zero wrapping!) */
   .bottom-dock-wrap {
     gap: 8px;
-    padding: 6px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    padding: 6px 14px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
   }
 
   .quick-bar {
@@ -2349,7 +2483,7 @@ body {
 
   /* Sleep / ASMR Mode on Mobile: single clean 4-button bedside bar */
   .sleep-dock-wrap {
-    padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    padding: 8px 12px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
     gap: 6px;
   }
 
@@ -2384,29 +2518,54 @@ body {
 .card-actions-row {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: 8px;
+  margin-top: 2px;
 }
 
 .card-actions-row .card-action-btn {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 8px 6px;
-  font-size: 0.76rem;
+  min-height: 38px;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 .card-preview-btn {
   flex: 0 0 auto;
-  padding: 8px 10px;
+  min-height: 38px;
+  padding: 9px 13px;
   border-radius: 12px;
   border: 1px solid rgba(162, 114, 72, 0.24);
   background: rgba(255, 249, 238, 0.95);
   color: var(--ink);
   font-family: inherit;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
   transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+@media (max-width: 440px) {
+  .card-actions-row {
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+  .card-actions-row .card-action-btn,
+  .card-preview-btn {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 10px;
+  }
 }
 
 .card-preview-btn:hover {
@@ -2462,7 +2621,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 9px;
-  padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: 8px 14px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
   pointer-events: none;
 }
 
@@ -2645,7 +2804,7 @@ body {
 
 /* Position subtle tap hint cleanly above the single unified bottom dock */
 .tap-hint {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 86px);
+  bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 86px);
 }
 
 /* Unified single-row floating Zen dock (5 buttons + subtle hairline divider) */
@@ -2691,7 +2850,7 @@ body {
 
 @media (max-width: 759px) {
   .tap-hint {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
+    bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 80px);
   }
 
   .main-dock.unified-dock {
@@ -2828,4 +2987,135 @@ body {
   border-radius: 999px;
   background: linear-gradient(90deg, #ebb252, #d87b3a);
   transition: width 0.25s ease;
+}
+
+/* ======================== CHROME 61 FLEX-GAP BASELINE & XHS 2D FALLBACK ======================== */
+.sheet-body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+.top-actions > * + * {
+  margin-left: 4px;
+}
+.supports-flex-gap .top-actions > * + * {
+  margin-left: 0;
+}
+
+.main-dock.unified-dock > * + * {
+  margin-left: 4px;
+}
+.supports-flex-gap .main-dock.unified-dock > * + * {
+  margin-left: 0;
+}
+
+.sleep-bar > * + * {
+  margin-left: 6px;
+}
+.supports-flex-gap .sleep-bar > * + * {
+  margin-left: 0;
+}
+
+.more-menu-list > * + * {
+  margin-top: 10px;
+}
+.supports-flex-gap .more-menu-list > * + * {
+  margin-top: 0;
+}
+
+.webgl-context-notice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(58, 36, 20, 0.84);
+  color: #fff6e6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.fallback-2d-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 20px 110px;
+  background: radial-gradient(circle at 50% 42%, #fff8eb 0%, #f1dec0 65%, #e5cb9f 100%);
+}
+
+.fallback-2d-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8a5f3c;
+  background: rgba(255, 252, 245, 0.82);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+
+.fallback-2d-cat {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 2px solid rgba(162, 114, 72, 0.25);
+  background: rgba(255, 252, 245, 0.92);
+  box-shadow: 0 14px 30px rgba(96, 56, 24, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-bottom: 24px;
+}
+
+.fallback-2d-cat-emoji {
+  font-size: 4.5rem;
+  line-height: 1;
+}
+
+.fallback-2d-instruments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fallback-2d-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 108px;
+  height: 92px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(162, 114, 72, 0.26);
+  background: rgba(255, 250, 240, 0.94);
+  color: #4d2f1a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(96, 56, 24, 0.12);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.fallback-2d-btn + .fallback-2d-btn {
+  margin-left: 16px;
+}
+
+.fallback-2d-btn:active,
+.fallback-2d-btn.bonk {
+  transform: scale(0.92);
+}
+
+.fallback-2d-inst-emoji {
+  font-size: 2rem;
+  margin-bottom: 4px;
 }

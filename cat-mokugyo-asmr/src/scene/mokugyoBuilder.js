@@ -1215,5 +1215,5 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
   addCustomFishEyes(detailShift, baseSkinId, bodyMat, slotMat, goldMat);
   addCustomFishCraftDetails(detailShift, baseSkinId, bodyMat, slotMat, goldMat);
 
-  return { root, fishPivot, bodyMat };
+  return { root, fishPivot, bodyMat, accentColor: c?.accent || 0xffd57e };
 }

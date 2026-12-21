@@ -58,27 +58,33 @@ function makeBiquad(type, freq, Q, sr) {
   };
 }
 
-// Exact sample-continuous overlap-and-trim seamless loop:
-// Generates `durSec + xfSec` samples, blends the tail `[newLen .. len-1]` smoothly into `[0 .. xf-1]`,
-// and returns a buffer of length `newLen` so sample `newLen - 1` transitions directly into sample `0` with ZERO click!
-function makeSeamlessLoop(ctx, rawBuf, xfSec = 0.18) {
+// Exact warm-started, phase-locked overlap-and-trim seamless loop:
+// Callers generate `warmSec + loopSec + xfSec` seconds of audio with any periodic modulation
+// locked to `loopSec` (NOT the total raw length!). We discard the cold-filter `warmSec` startup,
+// then equal-power crossfade the phase-matched tail `[warm + loopLen .. warm + loopLen + xf)`
+// smoothly into `[warm .. warm + xf)`, returning an exact `loopLen`-sample buffer where
+// sample `loopLen - 1` flows into sample `0` with warmed filters, identical wave phase,
+// matched RMS energy, and ZERO click or volume jump!
+function makeSeamlessLoop(ctx, rawBuf, xfSec = 0.6, warmSec = 0.35) {
   const sr = rawBuf.sampleRate;
   const fullLen = rawBuf.length;
-  const xf = Math.min(Math.floor(sr * xfSec), Math.floor(fullLen * 0.2));
-  const outLen = fullLen - xf;
+  const warm = Math.min(Math.floor(sr * warmSec), Math.floor(fullLen * 0.12));
+  const xf = Math.min(Math.floor(sr * xfSec), Math.floor((fullLen - warm) * 0.25));
+  const outLen = fullLen - warm - xf;
   const outBuf = ctx.createBuffer(rawBuf.numberOfChannels, outLen, sr);
   for (let ch = 0; ch < rawBuf.numberOfChannels; ch++) {
     const src = rawBuf.getChannelData(ch);
     const dst = outBuf.getChannelData(ch);
     for (let i = 0; i < xf; i++) {
-      const t = i / xf;
-      // Equal-power sin/cos crossfade preserves RMS energy smoothly across the loop seam
-      const a = Math.sin(t * Math.PI * 0.5);
-      const b = Math.cos(t * Math.PI * 0.5);
-      dst[i] = src[i] * a + src[outLen + i] * b;
+      // Smooth S-curve equal-power crossfade (zero slope at both endpoints -> completely inaudible seam!)
+      const u = i / xf;
+      const smooth = 0.5 - 0.5 * Math.cos(u * Math.PI);
+      const a = Math.sin(smooth * Math.PI * 0.5);
+      const b = Math.cos(smooth * Math.PI * 0.5);
+      dst[i] = src[warm + i] * a + src[warm + outLen + i] * b;
     }
     for (let i = xf; i < outLen; i++) {
-      dst[i] = src[i];
+      dst[i] = src[warm + i];
     }
   }
   return outBuf;
@@ -137,7 +143,10 @@ function rmsNormalizeWithLimiter(buf, targetRms = 0.11, ceiling = 0.82) {
 //   (D) Occasional woody split thud + short hissing sap spit
 export function createRealisticFireBuffer(ctx, variant = 'hearth') {
   const sr = ctx.sampleRate;
-  const durSec = variant === 'candle' ? 6.0 : 8.0;
+  const loopSec = variant === 'candle' ? 6.0 : 8.0;
+  const warmSec = 0.35;
+  const xfSec = 0.65;
+  const durSec = warmSec + loopSec + xfSec;
   const len = Math.floor(sr * durSec);
   const buf = ctx.createBuffer(2, len, sr);
   const L = buf.getChannelData(0);
@@ -179,8 +188,8 @@ export function createRealisticFireBuffer(ctx, variant = 'hearth') {
       flareEnv *= Math.exp(-3.4 / sr);
 
       const t = i / sr;
-      // Periodic-friendly slow draft sway so loop boundary matches smoothly
-      const draft = 0.72 + 0.28 * Math.sin((2 * Math.PI * t) / durSec);
+      // Phase-locked to EXACT final loop period `loopSec` so head & tail match seamlessly!
+      const draft = 0.74 + 0.26 * Math.sin((2 * Math.PI * t) / loopSec);
       const env = (lickEnv * lickEnv * 0.75 + flareEnv * 0.55) * draft;
 
       const nL = Math.random() * 2 - 1;
@@ -307,7 +316,7 @@ export function createRealisticFireBuffer(ctx, variant = 'hearth') {
     }
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.22);
+  const looped = makeSeamlessLoop(ctx, buf, xfSec, warmSec);
   return rmsNormalizeWithLimiter(looped, isCandle ? 0.045 : isCamp ? 0.125 : 0.105, isCandle ? 0.56 : 0.82);
 }
 
@@ -445,52 +454,77 @@ export function createRealisticCatPurrBuffer(ctx, catId = 'mikan') {
     R[i] = i >= delaySamples ? L[i - delaySamples] * 0.96 : out * 0.96;
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.16);
+  const looped = makeSeamlessLoop(ctx, buf, 0.16, 0.0);
   return softNormalize(looped, 0.76);
 }
 
-// ==================== 3. REAL RAINDROP PATTER BUFFER (GLASS / EAVES / BAMBOO) ====================
+// ==================== 3. REAL RAINDROP PATTER BUFFER (GLASS / EAVES / BAMBOO / CAR_ROOF) ====================
 // Thousands of tiny broadband droplet micro-impacts over a whisper-soft distant wash
 export function createRealisticRainBuffer(ctx, surface = 'glass') {
   const sr = ctx.sampleRate;
-  const durSec = 6.0;
+  const isCarRoof = surface === 'car_roof';
+  const loopSec = isCarRoof ? 10.0 : 8.0;
+  const warmSec = 0.35;
+  const xfSec = 1.35;
+  const durSec = warmSec + loopSec + xfSec;
   const len = Math.floor(sr * durSec);
   const buf = ctx.createBuffer(2, len, sr);
   const L = buf.getChannelData(0);
   const R = buf.getChannelData(1);
 
-  // Whisper-soft distant rain curtain (very subtle so individual drops stand out!)
-  const bedFreq = surface === 'bamboo' ? 1250 : surface === 'eaves' ? 1050 : 940;
-  const bedL = makeBiquad('bandpass', bedFreq, 0.65, sr);
-  const bedR = makeBiquad('bandpass', bedFreq * 1.04, 0.65, sr);
+  // Whisper-soft distant rain curtain (warm cocooned low-mid pillow for car_roof!)
+  const bedFreq = isCarRoof ? 680 : surface === 'bamboo' ? 1250 : surface === 'eaves' ? 1050 : 940;
+  const bedL = makeBiquad('bandpass', bedFreq, isCarRoof ? 0.52 : 0.65, sr);
+  const bedR = makeBiquad('bandpass', bedFreq * 1.04, isCarRoof ? 0.52 : 0.65, sr);
+  const carWarmLpL = isCarRoof ? makeBiquad('lowpass', 1850, 0.7, sr) : null;
+  const carWarmLpR = isCarRoof ? makeBiquad('lowpass', 1900, 0.7, sr) : null;
   for (let i = 0; i < len; i++) {
-    L[i] = bedL.process(Math.random() * 2 - 1) * 0.085;
-    R[i] = bedR.process(Math.random() * 2 - 1) * 0.085;
+    const t = i / sr;
+    const swell = isCarRoof ? 0.88 + 0.12 * Math.sin((2 * Math.PI * t) / loopSec) : 1.0;
+    const nL = bedL.process(Math.random() * 2 - 1) * (isCarRoof ? 0.11 : 0.085) * swell;
+    const nR = bedR.process(Math.random() * 2 - 1) * (isCarRoof ? 0.11 : 0.085) * swell;
+    L[i] = isCarRoof ? carWarmLpL.process(nL) : nL;
+    R[i] = isCarRoof ? carWarmLpR.process(nR) : nR;
   }
 
   // Individual raindrop impacts (~55-80 drops/sec of varying sizes & stereo positions)
-  const dropCount = Math.floor(durSec * (surface === 'eaves' ? 48 : 72));
+  const dropCount = Math.floor(durSec * (isCarRoof ? 58 : surface === 'eaves' ? 48 : 72));
   for (let d = 0; d < dropCount; d++) {
-    const pos = Math.floor(Math.random() * (len - 400));
+    const pos = Math.floor(Math.random() * (len - 512));
     const pan = (Math.random() - 0.5) * 1.3;
     const gL = Math.cos((pan + 1) * 0.25 * Math.PI);
     const gR = Math.sin((pan + 1) * 0.25 * Math.PI);
-    const size = Math.pow(Math.random(), 1.8); // Mostly tiny droplets, occasional bigger pat!
-    const amp = 0.09 + size * 0.36;
+    const size = Math.pow(Math.random(), isCarRoof ? 1.55 : 1.8); // Mostly tiny droplets, comforting plumper pats!
+    const amp = (isCarRoof ? 0.08 : 0.09) + size * (isCarRoof ? 0.34 : 0.36);
 
-    // Fast broadband droplet splash/tap (1.5 - 5.5 ms)
-    const dSamples = Math.floor(sr * (0.0018 + size * 0.0045));
-    const cut = surface === 'bamboo' ? 1600 + (1 - size) * 2400 : 2100 + (1 - size) * 3200;
-    const bp = makeBiquad('bandpass', cut, surface === 'bamboo' ? 2.4 : 1.3, sr);
+    // Fast broadband droplet splash/tap
+    const dSamples = Math.floor(sr * (0.002 + size * 0.0048));
+    const cut = isCarRoof
+      ? 1150 + (1 - size) * 1650
+      : surface === 'bamboo'
+      ? 1600 + (1 - size) * 2400
+      : 2100 + (1 - size) * 3200;
+    const bp = makeBiquad('bandpass', cut, surface === 'bamboo' ? 2.4 : isCarRoof ? 1.15 : 1.3, sr);
     for (let j = 0; j < dSamples && pos + j < len; j++) {
-      const env = Math.exp(-j / Math.max(2, dSamples * 0.28));
+      const env = Math.exp(-j / Math.max(2, dSamples * 0.30));
       const v = bp.process(Math.random() * 2 - 1) * env * amp;
       L[pos + j] += v * gL;
       R[pos + j] += v * gR;
     }
 
-    // For larger drops on glass/bamboo, add a tiny soft surface resonance thump (4-8 ms)
-    if (size > 0.62) {
+    // Warm cocooned car-roof / diner-canopy droplet pat resonance (soft non-tonal roof thump, zero bleep!)
+    if (isCarRoof && size > 0.48) {
+      const fTap = 240 + (1 - size) * 280 + Math.random() * 80;
+      const tSamples = Math.floor(sr * (0.008 + size * 0.006));
+      const thumpBp = makeBiquad('bandpass', fTap, 1.4, sr);
+      for (let j = 0; j < tSamples && pos + j < len; j++) {
+        const t = j / sr;
+        const env = Math.min(1, j / 10) * Math.exp(-t / (0.0024 + size * 0.0014));
+        const v = thumpBp.process(Math.random() * 2 - 1) * env * amp * 0.85;
+        L[pos + j] += v * gL;
+        R[pos + j] += v * gR;
+      }
+    } else if (!isCarRoof && size > 0.62) {
       const fTap = surface === 'bamboo' ? 680 + Math.random() * 340 : 480 + Math.random() * 260;
       const tSamples = Math.floor(sr * 0.009);
       for (let j = 0; j < tSamples && pos + j < len; j++) {
@@ -502,23 +536,36 @@ export function createRealisticRainBuffer(ctx, surface = 'glass') {
     }
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.18);
+  // Final velvety warmth roll-off for car_roof so it never fatigues ears even overnight
+  if (isCarRoof) {
+    const finLpL = makeBiquad('lowpass', 3400, 0.7, sr);
+    const finLpR = makeBiquad('lowpass', 3400, 0.7, sr);
+    for (let i = 0; i < len; i++) {
+      L[i] = finLpL.process(L[i]);
+      R[i] = finLpR.process(R[i]);
+    }
+  }
+
+  const looped = makeSeamlessLoop(ctx, buf, xfSec, warmSec);
   return softNormalize(looped, 0.72);
 }
 
 // ==================== 4. REAL BUBBLING BROOK & GENTLE RIVER WATER LAPS ====================
-// True Minnaert micro-bubble pops (the actual physics of babbling water!) + soft wave flow
+// True Minnaert micro-bubble pops (the actual physics of babbling water!) + phase-locked wave flow
+// Long 12s seamless loop with 1.8s S-curve equal-power crossfade & warm-started filters -> ZERO loop jump!
 export function createRealisticWaterBuffer(ctx, mode = 'brook') {
   const sr = ctx.sampleRate;
-  const durSec = mode === 'brook' ? 6.0 : 8.0;
+  const isBrook = mode === 'brook';
+  const loopSec = isBrook ? 12.0 : 12.0;
+  const warmSec = 0.45;
+  const xfSec = 1.80;
+  const durSec = warmSec + loopSec + xfSec;
   const len = Math.floor(sr * durSec);
   const buf = ctx.createBuffer(2, len, sr);
   const L = buf.getChannelData(0);
   const R = buf.getChannelData(1);
 
-  const isBrook = mode === 'brook';
-
-  // Soft underlying water body wash with organic wave swell
+  // Soft underlying water body wash with organic wave swell locked to EXACT `loopSec` period!
   const lpL = makeBiquad('lowpass', isBrook ? 820 : 460, 0.72, sr);
   const lpR = makeBiquad('lowpass', isBrook ? 860 : 490, 0.72, sr);
   const hpL = makeBiquad('highpass', 95, 0.7, sr);
@@ -526,27 +573,28 @@ export function createRealisticWaterBuffer(ctx, mode = 'brook') {
 
   for (let i = 0; i < len; i++) {
     const t = i / sr;
-    const w1 = Math.sin((2 * Math.PI * t) / durSec);
-    const w2 = Math.sin((4 * Math.PI * t) / durSec + 1.3);
-    const w3 = Math.sin((6 * Math.PI * t) / durSec + 2.7);
+    // Exact integer harmonics of `loopSec` -> phase, amplitude & slope at `warm + loopSec` === `warm`!
+    const w1 = Math.sin((2 * Math.PI * t) / loopSec);
+    const w2 = Math.sin((4 * Math.PI * t) / loopSec + 1.3);
+    const w3 = Math.sin((6 * Math.PI * t) / loopSec + 2.7);
     const swell = isBrook
-      ? 0.72 + 0.18 * w1 + 0.10 * w2
-      : 0.35 + 0.35 * Math.pow(0.5 + 0.5 * w1, 1.6) + 0.22 * Math.pow(0.5 + 0.5 * w2, 2.0) + 0.08 * w3;
+      ? 0.78 + 0.13 * w1 + 0.07 * w2 + 0.03 * w3
+      : 0.46 + 0.28 * Math.pow(0.5 + 0.5 * w1, 1.5) + 0.18 * Math.pow(0.5 + 0.5 * w2, 1.8) + 0.08 * w3;
 
     const nL = Math.random() * 2 - 1;
     const nR = Math.random() * 2 - 1;
-    const baseGain = isBrook ? 0.12 : 0.22;
+    const baseGain = isBrook ? 0.12 : 0.21;
     L[i] += hpL.process(lpL.process(nL)) * swell * baseGain;
     R[i] += hpR.process(lpR.process(nR)) * swell * baseGain;
   }
 
   // Minnaert air-bubble pops: tiny rapid damped upward-gliding sinusoids (7-24 ms)
-  const bubbleCount = Math.floor(durSec * (isBrook ? 46 : 16));
+  const bubbleCount = Math.floor(durSec * (isBrook ? 46 : 18));
   for (let b = 0; b < bubbleCount; b++) {
     const pos = Math.floor(Math.random() * (len - Math.floor(sr * 0.04)));
-    // For river laps, bias bubbles toward wave crests so they feel coupled to the water laps!
+    // Couple river lap bubbles to exact `loopSec` wave crests!
     const tPos = pos / sr;
-    const lapWeight = isBrook ? 1.0 : 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * tPos) / durSec), 1.5);
+    const lapWeight = isBrook ? 1.0 : 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * tPos) / loopSec), 1.4);
     const f0 = isBrook ? 550 + Math.random() * 1950 : 380 + Math.random() * 1150;
     const bDur = 0.008 + Math.random() * 0.017;
     const bSamples = Math.floor(sr * bDur);
@@ -558,7 +606,6 @@ export function createRealisticWaterBuffer(ctx, mode = 'brook') {
     let phase = 0;
     for (let j = 0; j < bSamples && pos + j < len; j++) {
       const u = j / bSamples;
-      // Real Minnaert bubble rises slightly in pitch as it rises toward surface!
       const instF = f0 * (1 + 0.32 * u * u);
       phase += (2 * Math.PI * instF) / sr;
       const env = Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * Math.exp(-u * 4.2);
@@ -568,58 +615,65 @@ export function createRealisticWaterBuffer(ctx, mode = 'brook') {
     }
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.22);
+  const looped = makeSeamlessLoop(ctx, buf, xfSec, warmSec);
   return softNormalize(looped, 0.72);
 }
 
-// ==================== 5. REAL VINTAGE VINYL CRACKLE & SURFACE DUST ====================
+// ==================== 5. WARM VINTAGE VINYL CRACKLE & SURFACE DUST ====================
+// Subtle, authentic warm turntable stylus dust & soft organic pops (zero loud wind/rumble!)
 export function createRealisticVinylBuffer(ctx) {
   const sr = ctx.sampleRate;
-  const durSec = 5.4; // 3 exact revolutions at 33.33 RPM!
+  const loopSec = 9.0; // 5 exact revolutions at 33.33 RPM!
+  const warmSec = 0.35;
+  const xfSec = 0.75;
+  const durSec = warmSec + loopSec + xfSec;
   const len = Math.floor(sr * durSec);
   const buf = ctx.createBuffer(2, len, sr);
   const L = buf.getChannelData(0);
   const R = buf.getChannelData(1);
 
-  // Subtle warm turntable surface hiss & faint 33.33 RPM groove sway
-  const hp = makeBiquad('highpass', 900, 0.7, sr);
-  const lp = makeBiquad('lowpass', 5800, 0.7, sr);
+  // Ultra-soft warm turntable groove whisper (650 - 3200 Hz, gentle & non-fatiguing)
+  const hp = makeBiquad('highpass', 650, 0.7, sr);
+  const lp = makeBiquad('lowpass', 3200, 0.75, sr);
   for (let i = 0; i < len; i++) {
     const t = i / sr;
-    const rev = 0.85 + 0.15 * Math.sin(2 * Math.PI * (3 / durSec) * t);
-    const hiss = lp.process(hp.process(Math.random() * 2 - 1)) * 0.045 * rev;
+    const rev = 0.86 + 0.14 * Math.sin(2 * Math.PI * (5 / loopSec) * t);
+    const hiss = lp.process(hp.process(Math.random() * 2 - 1)) * 0.028 * rev;
     L[i] = hiss;
     R[i] = hiss * 0.96;
   }
 
-  // Sub-millisecond micro-dust ticks (~45/sec) + occasional warmer record pops (~5/sec)
-  const dustCount = Math.floor(durSec * 52);
+  // Organic sparse warm micro-dust ticks (~18/sec) + occasional mellow cabinet-filtered pops (~2.5/sec)
+  const dustCount = Math.floor(durSec * 22);
   for (let d = 0; d < dustCount; d++) {
-    const pos = Math.floor(Math.random() * (len - 64));
-    const isPop = Math.random() < 0.14;
-    const amp = isPop ? 0.24 + Math.random() * 0.38 : 0.04 + Math.random() * 0.12;
+    const pos = Math.floor(Math.random() * (len - 128));
+    const isPop = Math.random() < 0.16;
+    const amp = isPop ? 0.16 + Math.random() * 0.22 : 0.03 + Math.random() * 0.08;
     const sign = Math.random() < 0.5 ? 1 : -1;
-    const dLen = isPop ? Math.floor(sr * 0.0014) : Math.floor(sr * 0.00045);
-    const pan = (Math.random() - 0.5) * 0.7;
+    const dLen = isPop ? Math.floor(sr * 0.0022) : Math.floor(sr * 0.00085);
+    const pan = (Math.random() - 0.5) * 0.65;
     const gL = Math.cos((pan + 1) * 0.25 * Math.PI);
     const gR = Math.sin((pan + 1) * 0.25 * Math.PI);
     for (let j = 0; j < dLen && pos + j < len; j++) {
-      // Sharp impulse with fast bipolar ring-out (real stylus hitting microscopic dust!)
       const u = j / Math.max(1, dLen);
-      const wave = j === 0 ? sign : sign * Math.cos(u * Math.PI * (isPop ? 2.5 : 1.5)) * Math.exp(-u * 4.5);
+      const env = Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * Math.exp(-u * 4.8);
+      const wave = sign * Math.cos(u * Math.PI * (isPop ? 2.2 : 1.6)) * env;
       L[pos + j] += wave * amp * gL;
       R[pos + j] += wave * amp * gR;
     }
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.12);
-  return rmsNormalizeWithLimiter(looped, 0.055, 0.70);
+  const looped = makeSeamlessLoop(ctx, buf, xfSec, warmSec);
+  return rmsNormalizeWithLimiter(looped, 0.052, 0.62);
 }
 
 // ==================== 6. REAL SIMMERING TEA KETTLE / ESPRESSO STEAM ====================
 export function createRealisticSimmerBuffer(ctx, centerFreq = 2200) {
   const sr = ctx.sampleRate;
-  const durSec = 6.0;
+  const loopSec = 8.0;
+  const warmSec = 0.35;
+  const xfSec = 1.25;
+  const durSec = warmSec + loopSec + xfSec;
   const len = Math.floor(sr * durSec);
   const buf = ctx.createBuffer(2, len, sr);
   const L = buf.getChannelData(0);
@@ -629,7 +683,7 @@ export function createRealisticSimmerBuffer(ctx, centerFreq = 2200) {
   const bpR = makeBiquad('bandpass', centerFreq * 1.05, 1.3, sr);
   for (let i = 0; i < len; i++) {
     const t = i / sr;
-    const breathe = 0.78 + 0.22 * Math.sin((2 * Math.PI * t) / durSec);
+    const breathe = 0.80 + 0.20 * Math.sin((2 * Math.PI * t) / loopSec);
     L[i] = bpL.process(Math.random() * 2 - 1) * 0.075 * breathe;
     R[i] = bpR.process(Math.random() * 2 - 1) * 0.075 * breathe;
   }
@@ -651,58 +705,76 @@ export function createRealisticSimmerBuffer(ctx, centerFreq = 2200) {
     }
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.18);
+  const looped = makeSeamlessLoop(ctx, buf, xfSec, warmSec);
   return softNormalize(looped, 0.55);
 }
 
 // ==================== 7. REAL ORGANIC RUSTLE (SAND / PALM FRONDS / PAPEL PICADO) ====================
 // Intermittent gentle swishes with quiet breathing pauses — never steady wind hiss!
-export function createRealisticRustleBuffer(ctx, centerFreq = 1650) {
+export function createRealisticRustleBuffer(ctx, centerFreq = 1650, { continuous = false } = {}) {
   const sr = ctx.sampleRate;
-  const durSec = 8.0;
+  const loopSec = continuous ? 10.0 : 9.0;
+  const warmSec = 0.35;
+  const xfSec = continuous ? 1.6 : 1.35;
+  const durSec = warmSec + loopSec + xfSec;
   const len = Math.floor(sr * durSec);
   const buf = ctx.createBuffer(2, len, sr);
   const L = buf.getChannelData(0);
   const R = buf.getChannelData(1);
 
-  const bp1 = makeBiquad('bandpass', centerFreq, 1.5, sr);
-  const bp2 = makeBiquad('bandpass', centerFreq * 1.42, 1.9, sr);
-  // 2 soft organic swells per 8s with genuinely quiet pauses in between
+  const bp1 = makeBiquad('bandpass', centerFreq, continuous ? 1.15 : 1.5, sr);
+  const bp2 = makeBiquad('bandpass', centerFreq * (continuous ? 1.28 : 1.42), continuous ? 1.35 : 1.9, sr);
+  const hpAirL = makeBiquad('highpass', 3200, 0.7, sr);
+  const hpAirR = makeBiquad('highpass', 3400, 0.7, sr);
+
   for (let i = 0; i < len; i++) {
     const t = i / sr;
-    const s1 = Math.max(0, Math.sin((2 * Math.PI * t) / durSec));
-    const s2 = Math.max(0, Math.sin((4 * Math.PI * t) / durSec + 0.9));
-    const env = Math.pow(s1, 2.4) * 0.72 + Math.pow(s2, 3.2) * 0.45;
+    let env;
+    if (continuous) {
+      // Continuous unbroken silky sand drift (gently breathes between 0.52 and 1.0, never drops to silence!)
+      const b1 = 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / loopSec);
+      const b2 = 0.5 + 0.5 * Math.sin((4 * Math.PI * t) / loopSec + 1.15);
+      env = 0.54 + b1 * 0.30 + b2 * 0.16;
+    } else {
+      // 2 soft organic swells per `loopSec` with genuinely quiet pauses in between (phase-locked!)
+      const s1 = Math.max(0, Math.sin((2 * Math.PI * t) / loopSec));
+      const s2 = Math.max(0, Math.sin((4 * Math.PI * t) / loopSec + 0.9));
+      env = Math.pow(s1, 2.4) * 0.72 + Math.pow(s2, 3.2) * 0.45;
+    }
     const n1 = Math.random() * 2 - 1;
     const n2 = Math.random() * 2 - 1;
-    L[i] = bp1.process(n1) * env * 0.22;
-    R[i] = bp2.process(n2) * env * 0.22;
+    const bedL = bp1.process(n1) * 0.22 + (continuous ? hpAirL.process(n1) * 0.055 : 0);
+    const bedR = bp2.process(n2) * 0.22 + (continuous ? hpAirR.process(n2) * 0.055 : 0);
+    L[i] = bedL * env;
+    R[i] = bedR * env;
   }
 
-  // Tiny soft granular sand/paper micro-ticks inside the swells
-  const grains = Math.floor(durSec * 36);
+  // Tiny soft granular quartz-sand micro-ticks (spread smoothly across the full loop when continuous!)
+  const grains = Math.floor(durSec * (continuous ? 120 : 36));
   for (let g = 0; g < grains; g++) {
     const pos = Math.floor(Math.random() * (len - 128));
     const t = pos / sr;
-    const env = Math.pow(Math.max(0, Math.sin((2 * Math.PI * t) / durSec)), 1.6);
-    if (env < 0.15) continue;
-    const amp = (0.04 + Math.random() * 0.10) * env;
-    const gLen = Math.floor(sr * 0.0014);
+    const env = continuous
+      ? 0.58 + 0.42 * (0.5 + 0.5 * Math.sin((2 * Math.PI * t) / loopSec))
+      : Math.pow(Math.max(0, Math.sin((2 * Math.PI * t) / loopSec)), 1.6);
+    if (!continuous && env < 0.15) continue;
+    const amp = (continuous ? 0.028 + Math.random() * 0.065 : 0.04 + Math.random() * 0.10) * env;
+    const gLen = Math.floor(sr * (continuous ? 0.0011 : 0.0014));
     const pan = (Math.random() - 0.5) * 0.9;
     const gL = Math.cos((pan + 1) * 0.25 * Math.PI);
     const gR = Math.sin((pan + 1) * 0.25 * Math.PI);
     let prev = 0;
     for (let j = 0; j < gLen && pos + j < len; j++) {
       const r = (Math.random() * 2 - 1) * Math.exp(-j / Math.max(1, gLen * 0.35));
-      const v = (r - 0.7 * prev) * amp;
+      const v = (r - 0.72 * prev) * amp;
       prev = r;
       L[pos + j] += v * gL;
       R[pos + j] += v * gR;
     }
   }
 
-  const looped = makeSeamlessLoop(ctx, buf, 0.22);
-  return softNormalize(looped, 0.50);
+  const looped = makeSeamlessLoop(ctx, buf, xfSec, warmSec);
+  return softNormalize(looped, continuous ? 0.44 : 0.50);
 }
 
 // ==================== 8. PHYSICAL KARPLUS-STRONG PLUCKED STRINGS ====================

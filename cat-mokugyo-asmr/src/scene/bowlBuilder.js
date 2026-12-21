@@ -472,15 +472,31 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
   floorMedallion.position.y = 0.072;
   bowlPivot.add(floorMedallion);
 
-  // 3) Expanding Harmonic Sound Halo (glows & floats upward on every Alms Bowl strike!)
+  // 3) Subtle Translucent Harmonic Sound Halo (normal alpha blend — calm, never glaring!)
+  const haloCanvas = document.createElement('canvas');
+  haloCanvas.width = 256;
+  haloCanvas.height = 256;
+  const hctx = haloCanvas.getContext('2d');
+  const hGrad = hctx.createRadialGradient(128, 128, 70, 128, 128, 124);
+  hGrad.addColorStop(0.0, 'rgba(246, 224, 168, 0.0)');
+  hGrad.addColorStop(0.42, 'rgba(246, 224, 168, 0.08)');
+  hGrad.addColorStop(0.62, 'rgba(248, 230, 180, 0.65)');
+  hGrad.addColorStop(0.76, 'rgba(240, 212, 148, 0.24)');
+  hGrad.addColorStop(1.0, 'rgba(236, 200, 130, 0.0)');
+  hctx.fillStyle = hGrad;
+  hctx.fillRect(0, 0, 256, 256);
+  const haloTex = new THREE.CanvasTexture(haloCanvas);
+  haloTex.colorSpace = THREE.SRGBColorSpace;
+
   const haloMat = new THREE.MeshBasicMaterial({
     color: col.accent,
+    map: haloTex,
     transparent: true,
     opacity: 0.0,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const haloRing = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.40, 36), haloMat);
+  const haloRing = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.04), haloMat);
   haloRing.rotation.x = -Math.PI / 2;
   haloRing.position.y = 0.455;
   bowlPivot.add(haloRing);
