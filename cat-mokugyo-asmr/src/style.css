@@ -2339,7 +2339,15 @@ body {
   cursor: pointer;
 }
 
-/* Dark OLED Bedside Dimmer Veil */
+/* Hide underlying Sleep HUD while Dim Veil is active so clocks & buttons never double-stack */
+#app.is-sleep-dimmed .top-hud,
+#app.is-sleep-dimmed .sleep-bedside-header,
+#app.is-sleep-dimmed .sleep-dock-wrap {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Dark Bedside Dimmer Veil (soft translucent vignette so the lying sleeping cat stays gently visible) */
 .sleep-dim-veil {
   position: fixed;
   top: 0;
@@ -2347,12 +2355,20 @@ body {
   bottom: 0;
   left: 0;
   z-index: 90;
-  background: rgba(7, 6, 13, 0.92);
+  background: radial-gradient(
+    ellipse at 50% 56%,
+    rgba(6, 7, 16, 0.50) 0%,
+    rgba(5, 6, 14, 0.72) 56%,
+    rgba(3, 4, 10, 0.88) 100%
+  );
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: max(32px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 24px)) 24px
+    max(28px, calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 22px));
   cursor: pointer;
-  animation: fadeInVeil 0.4s ease;
+  animation: fadeInVeil 0.8s ease;
 }
 
 @keyframes fadeInVeil {
@@ -2366,14 +2382,14 @@ body {
 
 .sleep-dim-content {
   text-align: center;
-  padding: 24px;
+  padding: 6px 16px;
   user-select: none;
 }
 
 .sleep-dim-moon {
-  font-size: 2rem;
-  opacity: 0.7;
-  margin-bottom: 10px;
+  font-size: 1.55rem;
+  opacity: 0.72;
+  margin-bottom: 4px;
   animation: breatheMoon 5.5s ease-in-out infinite;
 }
 
@@ -2390,36 +2406,39 @@ body {
 }
 
 .sleep-dim-clock {
-  font-size: 3.4rem;
+  font-size: 2.8rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: rgba(252, 224, 174, 0.56);
+  color: rgba(252, 224, 174, 0.62);
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1.08;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 
 .sleep-dim-meta {
-  margin-top: 12px;
-  font-size: 0.86rem;
+  margin-top: 8px;
+  font-size: 0.84rem;
   font-weight: 600;
-  color: rgba(214, 205, 245, 0.48);
+  color: rgba(224, 216, 250, 0.56);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
 .sleep-dim-timer {
-  margin-top: 8px;
+  margin-top: 6px;
   display: inline-block;
   padding: 3px 12px;
   border-radius: 999px;
-  background: rgba(252, 216, 150, 0.1);
-  color: rgba(252, 216, 150, 0.62);
-  font-size: 0.78rem;
+  background: rgba(252, 216, 150, 0.14);
+  color: rgba(252, 216, 150, 0.72);
+  font-size: 0.76rem;
   font-weight: 700;
 }
 
 .sleep-dim-hint {
-  margin-top: 28px;
+  margin-top: 0;
   font-size: 0.74rem;
-  color: rgba(200, 192, 232, 0.36);
+  color: rgba(210, 202, 238, 0.44);
+  user-select: none;
 }
 
 /* ======================== SIMPLE ZEN MOBILE UI (< 760px) ======================== */

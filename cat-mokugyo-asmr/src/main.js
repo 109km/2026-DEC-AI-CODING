@@ -56,6 +56,9 @@ function handleBonk(clientX = null, clientY = null, { isAuto = false, velocity =
   const cat = store.getCat();
   const fish = activePreview?.type === 'fish' ? activePreview.item : store.getFish();
   const withSakura = store.isAtHome() && store.state.placedDecor.includes('sakura');
+  // Warm AudioContext & decode this fish's sample during the mallet swing so impact plays instantaneously
+  sound.ensureContext();
+  sound.ensureSampleLoaded(`fish:${fish.soundProfile}`);
 
   const emitBonkFeedback = () => {
     const result = store.registerTap({ isAuto });
@@ -103,6 +106,9 @@ function handleBowlStrike(clientX = null, clientY = null, { isAuto = false, velo
     asmr.triggerManualSoftBowl();
     return;
   }
+
+  sound.ensureContext();
+  sound.ensureSampleLoaded(`bowl:${bowl.soundProfile}`);
 
   const withSakura = store.isAtHome() && store.state.placedDecor.includes('sakura');
 
@@ -262,12 +268,16 @@ const ui = new AppUI(store, {
   },
   onPreviewFish: (fishId) => {
     const fish = store.getFish(fishId);
+    sound.ensureContext();
+    sound.ensureSampleLoaded(`fish:${fish.soundProfile}`);
     setTimeout(() => {
       sound.playScalePreview(fish.soundProfile);
     }, 90);
   },
   onPreviewBowl: (bowlId) => {
     const bowl = store.getBowl(bowlId);
+    sound.ensureContext();
+    sound.ensureSampleLoaded(`bowl:${bowl.soundProfile}`);
     setTimeout(() => {
       sound.playBowlScalePreview(bowl.soundProfile);
     }, 90);
@@ -283,11 +293,15 @@ const ui = new AppUI(store, {
 });
 
 function restoreFromStore() {
+  const fish = store.getFish();
+  const bowl = store.getBowl();
+  sound.ensureSampleLoaded(`fish:${fish.soundProfile}`);
+  sound.ensureSampleLoaded(`bowl:${bowl.soundProfile}`);
   diorama.setSceneTheme(store.getActiveScene());
   diorama.setAtmosphere(store.getAtmosphere());
   diorama.setCat(store.getCat(), store.state.equippedHat);
-  diorama.setMokugyo(store.getFish());
-  diorama.setAlmsBowl(store.getBowl());
+  diorama.setMokugyo(fish);
+  diorama.setAlmsBowl(bowl);
   diorama.setPlacedDecor(store.state.placedDecor);
 }
 
@@ -309,10 +323,14 @@ function startItemPreview(preview) {
     diorama.triggerPetEffect();
     sound.playChime([659.25, 880]);
   } else if (type === 'fish') {
+    sound.ensureContext();
+    sound.ensureSampleLoaded(`fish:${item.soundProfile}`);
     diorama.setMokugyo(item);
     diorama.triggerBonk({ isDouble: false, withSakura: false });
     sound.playScalePreview(item.soundProfile);
   } else if (type === 'bowl') {
+    sound.ensureContext();
+    sound.ensureSampleLoaded(`bowl:${item.soundProfile}`);
     diorama.setAlmsBowl(item);
     diorama.triggerBowlStrike({ withSakura: false });
     sound.playBowlScalePreview(item.soundProfile);
@@ -424,12 +442,12 @@ function buildAsmrConfig() {
     fishProfile: fish.soundProfile,
     fishNoteIndex: fish.noteIndex,
     fishEnabled: cfg.fishEnabled,
-    fishVolume: cfg.fishVolume,
+    fishVolume: cfg.fishVolume ?? 1.0,
     fishBpm: cfg.fishBpm,
     fishSlowDown: cfg.fishSlowDown,
     bowlProfile: bowl.soundProfile,
     bowlEnabled: cfg.bowlEnabled !== false,
-    bowlVolume: cfg.bowlVolume ?? 0.56,
+    bowlVolume: cfg.bowlVolume ?? 1.0,
     bowlEvery: cfg.bowlEvery ?? 6,
     sceneLayerVolumes: cfg.sceneLayerVolumes || {},
     ambientOn: Boolean(s.ambientOn),
@@ -466,9 +484,10 @@ function pushSleepReadout() {
   ui.updateSleepReadout({
     clockText: formatClockNow(),
     timerText,
+    timerEnded: sleepTimerEnded,
     dreamMerit: dreamMeritEarned,
     breathPhase: diorama.sleepBreathPhase || 0,
-    isDeepSleep: Boolean(asmr.inDeepSleep),
+    isDeepSleep: Boolean(asmr.inDeepSleep || sleepTimerEnded),
     rateMult: asmr.getSleepRateMultiplier(),
     effectiveBpm: asmr.getEffectiveBpm(),
   });
@@ -482,7 +501,13 @@ function enterSleepMode() {
   sleepTimerEnded = false;
   sleepTimerSettingMin = cfg.timerMinutes || 0;
   sleepTimerRemainingSec = sleepTimerSettingMin * 60;
+  const debugTimerSec = Number(new URLSearchParams(window.location.search).get('sleepTimerSec') || 0);
+  if (debugTimerSec > 0) {
+    sleepTimerSettingMin = Math.max(sleepTimerSettingMin, 1);
+    sleepTimerRemainingSec = debugTimerSec;
+  }
 
+  diorama.setSleepLying(false);
   diorama.setSleepFishActive(cfg.fishEnabled || cfg.bowlEnabled !== false);
   asmr.start(buildAsmrConfig());
   requestWakeLock();
@@ -499,7 +524,7 @@ function enterSleepMode() {
       dreamMeritEarned += store.awardDreamMerit(2);
     }
 
-    // Sleep timer countdown + smooth 30-second fade-out
+    // Sleep timer countdown + smooth 30-second fade-out -> dim screen & curl cat into lying sleep motion!
     if (sleepTimerSettingMin > 0 && !sleepTimerEnded) {
       sleepTimerRemainingSec = Math.max(0, sleepTimerRemainingSec - 1);
       if (sleepTimerRemainingSec <= 30 && sleepTimerRemainingSec > 0) {
@@ -507,6 +532,8 @@ function enterSleepMode() {
       } else if (sleepTimerRemainingSec === 0) {
         sleepTimerEnded = true;
         asmr.stop();
+        diorama.setSleepLying(true);
+        ui.setSleepDimmed(true);
       }
     }
 
@@ -521,6 +548,7 @@ function exitSleepMode() {
     sleepTickTimer = null;
   }
   releaseWakeLock();
+  diorama.setSleepLying(false);
   ui.setSleepDimmed(false);
   sound.setAmbientOn(false);
 
@@ -594,10 +622,14 @@ if (!IS_XHS_BUILD && import.meta.env.DEV) {
     ui.renderAll();
   }
 }
+const initialFish = store.getFish();
+const initialBowl = store.getBowl();
+sound.ensureSampleLoaded(`fish:${initialFish.soundProfile}`);
+sound.ensureSampleLoaded(`bowl:${initialBowl.soundProfile}`);
 diorama.setSceneTheme(store.getActiveScene());
 diorama.setCat(store.getCat(), store.state.equippedHat);
-diorama.setMokugyo(store.getFish());
-diorama.setAlmsBowl(store.getBowl());
+diorama.setMokugyo(initialFish);
+diorama.setAlmsBowl(initialBowl);
 diorama.setPlacedDecor(store.state.placedDecor);
 diorama.setAtmosphere(store.getAtmosphere());
 sound.setSoundOn(store.state.soundOn);
@@ -633,10 +665,14 @@ store.subscribe((state, event, payload) => {
     diorama.setHat(state.equippedHat);
     diorama.syncBandHats(state.equippedHat, state.unlockedHats);
   } else if (event === 'fish') {
-    diorama.setMokugyo(store.getFish());
+    const fish = store.getFish();
+    sound.ensureSampleLoaded(`fish:${fish.soundProfile}`);
+    diorama.setMokugyo(fish);
     if (state.mode === 'sleep') asmr.syncConfig(buildAsmrConfig());
   } else if (event === 'bowl') {
-    diorama.setAlmsBowl(store.getBowl());
+    const bowl = store.getBowl();
+    sound.ensureSampleLoaded(`bowl:${bowl.soundProfile}`);
+    diorama.setAlmsBowl(bowl);
     if (state.mode === 'sleep') asmr.syncConfig(buildAsmrConfig());
   } else if (event === 'decor') {
     diorama.setPlacedDecor(state.placedDecor);
@@ -679,6 +715,9 @@ store.subscribe((state, event, payload) => {
         sleepTimerRemainingSec = sleepTimerSettingMin * 60;
         if (sleepTimerEnded) {
           sleepTimerEnded = false;
+          diorama.setSleepLying(false);
+          ui.setSleepDimmed(false);
+          diorama.setSleepFishActive(cfg.fishEnabled || cfg.bowlEnabled !== false);
           asmr.start(buildAsmrConfig());
         } else {
           asmr.setFadeMultiplier(1.0);
@@ -700,10 +739,14 @@ store.subscribe((state, event, payload) => {
   } else if (event === 'ambient') {
     asmr.setAmbientActive(state.ambientOn, buildAsmrConfig());
   } else if (event === 'hydrate') {
+    const fish = store.getFish();
+    const bowl = store.getBowl();
+    sound.ensureSampleLoaded(`fish:${fish.soundProfile}`);
+    sound.ensureSampleLoaded(`bowl:${bowl.soundProfile}`);
     diorama.setSceneTheme(store.getActiveScene());
     diorama.setCat(store.getCat(), state.equippedHat);
-    diorama.setMokugyo(store.getFish());
-    diorama.setAlmsBowl(store.getBowl());
+    diorama.setMokugyo(fish);
+    diorama.setAlmsBowl(bowl);
     diorama.setAtmosphere(store.getAtmosphere());
     sound.setSoundOn(state.soundOn);
     asmr.syncSoundEnabled(state.soundOn);

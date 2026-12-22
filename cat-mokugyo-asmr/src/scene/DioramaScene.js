@@ -4,6 +4,7 @@ import { createCatRig } from './catBuilder.js';
 import { createMokugyoRig } from './mokugyoBuilder.js';
 import { createAlmsBowlRig } from './bowlBuilder.js';
 import { createShrineDiorama } from './shrineBuilder.js';
+import { disposeObject3D } from './disposeUtils.js';
 import { IS_XHS_BUILD } from '../platform/xhsBridge.js';
 
 export class DioramaScene {
@@ -32,7 +33,7 @@ export class DioramaScene {
       this.renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: IS_XHS_BUILD ? 'default' : 'high-performance',
+        powerPreference: 'default',
       });
     } catch {
       this.webglUnavailable = true;
@@ -82,12 +83,12 @@ export class DioramaScene {
     this.keyLight = new THREE.DirectionalLight(0xffd6a5, 1.15);
     this.keyLight.position.set(3.4, 5.8, 4.2);
     this.keyLight.castShadow = true;
-    const shadowRes = IS_XHS_BUILD ? 1024 : 2048;
+    const shadowRes = 1024;
     this.keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     this.keyLight.shadow.camera.near = 1;
-    this.keyLight.shadow.camera.far = 28;
-    // Wide shadow frustum covering the spacious Home room and grounded outdoor temple/plaza courts
-    const d = 8.6;
+    this.keyLight.shadow.camera.far = 24;
+    // Tight shadow frustum centered on the cat, instruments, and stage (sharp 1024px shadows at 4x less GPU cost!)
+    const d = 6.2;
     this.keyLight.shadow.camera.left = -d;
     this.keyLight.shadow.camera.right = d;
     this.keyLight.shadow.camera.top = d;
@@ -159,6 +160,9 @@ export class DioramaScene {
     this.sleepBowlAnim = 1;
     this.sleepFishActive = true;
     this.sleepDimmed = false;
+    this.sleepDimBlend = 0; // 0 = normal nightfall, 1 = extra-dimmed bedroom lighting
+    this.sleepLying = false; // true after sleep countdown ends (cat curls up lying down on cushion)
+    this.sleepLyingBlend = 0; // 0 = seated, 1 = curled lying-down sleep motion
     this.sleepLightBlend = 0; // 0 = bright normal/auto lighting, 1 = cozy warm nightfall sanctuary
     this.sleepElapsed = 0; // seconds spent in Sleep Mode for progressive drowsy -> deep sleep arc
     this.sleepBreathPhase = 0; // 0..1 within 10s sleep breath cycle (0..0.4 inhale, 0.4..1.0 exhale)
@@ -194,6 +198,8 @@ export class DioramaScene {
     this._holdLocalPos = new THREE.Vector3();
     this._holdLocalQuat = new THREE.Quaternion();
     this._tipWorldPos = new THREE.Vector3();
+    this._vfxOrigin = new THREE.Vector3();
+    this._lastHoverHitMs = 0;
 
     this.orbitYaw = 0;
     this.orbitPitch = 0;
@@ -220,8 +226,8 @@ export class DioramaScene {
   _applyPixelBudget(w, h) {
     if (!this.renderer) return;
     const isLow = this.qualityTier === 'low';
-    const maxDpr = isLow ? 1.0 : IS_XHS_BUILD ? 1.5 : 2.0;
-    const maxPixels = isLow ? 1000000 : IS_XHS_BUILD ? 2000000 : 4000000;
+    const maxDpr = isLow ? 1.0 : IS_XHS_BUILD ? 1.4 : 1.75;
+    const maxPixels = isLow ? 900000 : IS_XHS_BUILD ? 1600000 : 2200000;
     const rawDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const area = Math.max(1, w * h);
     const pixelLimitedDpr = Math.sqrt(maxPixels / area);
@@ -318,7 +324,10 @@ export class DioramaScene {
       }
       return;
     }
-    if (this.catRig) this.worldGroup.remove(this.catRig.root);
+    if (this.catRig) {
+      this.worldGroup.remove(this.catRig.root);
+      disposeObject3D(this.catRig.root);
+    }
     this.catRig = createCatRig(catConfig, hatId);
     this.catRig.root.position.set(0, 0.04, -0.34);
     this.worldGroup.add(this.catRig.root);
@@ -407,13 +416,7 @@ export class DioramaScene {
     this.renderer.setClearColor(prevClearColor, prevClearAlpha);
 
     this._portraitScene.remove(rig.root);
-    rig.root.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m) => m.dispose());
-      }
-    });
+    disposeObject3D(rig.root);
 
     // Convert linear render-target pixels -> ACES Filmic sRGB + flip Y + 2x SSAA downscale to 128x128
     const rawCanvas = document.createElement('canvas');
@@ -467,19 +470,27 @@ export class DioramaScene {
   setHat(hatId) {
     if (this.catRig) {
       this.catRig.setHat(hatId);
-      this.happyTimer = Math.max(this.happyTimer, 0.75);
-      this.idleTimer = 0;
-      if (this.isSleeping || this.stickState === 'aside' || this.stickState === 'puttingDown') {
-        this.startWakeCatch(null);
+      if (this.mode !== 'sleep') {
+        this.happyTimer = Math.max(this.happyTimer, 0.75);
+        this.idleTimer = 0;
+        if (this.isSleeping || this.stickState === 'aside' || this.stickState === 'puttingDown') {
+          this.startWakeCatch(null);
+        }
       }
     }
   }
 
   setMokugyo(fishConfig) {
     if (this.webglUnavailable) return;
-    if (this.mokugyoRig) this.worldGroup.remove(this.mokugyoRig.root);
+    if (this.mokugyoRig) {
+      this.worldGroup.remove(this.mokugyoRig.root);
+      disposeObject3D(this.mokugyoRig.root);
+    }
     this.mokugyoRig = createMokugyoRig(fishConfig, { scale: 0.88 });
-    this.mokugyoRig.root.position.set(0.50, 0.04, 0.90);
+    const isGiant = fishConfig?.id === 'giant_temple';
+    const isLarge = fishConfig?.id === 'ebony' || fishConfig?.id === 'cypress_bass';
+    this.mokugyoRig.root.position.set(isGiant ? 0.64 : isLarge ? 0.54 : 0.50, 0.04, isGiant ? 0.94 : 0.90);
+    this._fishBasePos = this.mokugyoRig.root.position.clone();
     this.mokugyoRig.root.rotation.y = -0.22;
     this.mokugyoRig.root.visible = this.mode !== 'band';
     this.worldGroup.add(this.mokugyoRig.root);
@@ -488,9 +499,14 @@ export class DioramaScene {
 
   setAlmsBowl(bowlConfig) {
     if (this.webglUnavailable) return;
-    if (this.bowlRig) this.worldGroup.remove(this.bowlRig.root);
+    if (this.bowlRig) {
+      this.worldGroup.remove(this.bowlRig.root);
+      disposeObject3D(this.bowlRig.root);
+    }
     this.bowlRig = createAlmsBowlRig(bowlConfig, { scale: 0.88 });
-    this.bowlRig.root.position.set(-0.52, 0.04, 0.88);
+    const isBass = bowlConfig?.id === 'tibetan_bass';
+    this.bowlRig.root.position.set(isBass ? -0.57 : -0.52, 0.04, isBass ? 0.89 : 0.88);
+    this._bowlBasePos = this.bowlRig.root.position.clone();
     this.bowlRig.root.rotation.y = 0.20;
     this.bowlRig.root.visible = this.mode !== 'band';
     this.worldGroup.add(this.bowlRig.root);
@@ -539,6 +555,7 @@ export class DioramaScene {
 
     if (isSleep) {
       this.isSleeping = true;
+      this.sleepLying = false;
       this.sleepBonkAnim = 1;
       this.sleepElapsed = 0;
       this.sleepBreathPhase = 0;
@@ -555,6 +572,7 @@ export class DioramaScene {
       this.shrine.fireflyGroup.visible = true;
     } else if (prevMode === 'sleep') {
       this.sleepDimmed = false;
+      this.sleepLying = false;
       this.sleepBonkAnim = 1;
       this.sleepElapsed = 0;
       this.sleepYawnAnim = 1;
@@ -570,13 +588,30 @@ export class DioramaScene {
   setSleepFishActive(active) {
     this.sleepFishActive = Boolean(active);
     if (this.mode !== 'sleep') return;
-    if (this.sleepFishActive) {
+    if (this.sleepFishActive && !this.sleepLying) {
       if (this.stickState === 'aside' || this.stickState === 'puttingDown') {
         this.stickState = 'catching';
         this.stickPhaseTime = 0;
       }
-    } else if (this.stickState === 'held' || this.stickState === 'catching') {
+    } else if (!this.sleepFishActive && (this.stickState === 'held' || this.stickState === 'catching')) {
       this.stickState = 'puttingDown';
+      this.stickPhaseTime = 0;
+    }
+  }
+
+  // Transition the cat smoothly into a cozy curled-up lying sleep pose on the cushion (used after Sleep Mode countdown finishes)
+  setSleepLying(lying) {
+    this.sleepLying = Boolean(lying);
+    if (this.mode !== 'sleep') return;
+    if (this.sleepLying) {
+      this.isSleeping = true;
+      this.sleepFishActive = false;
+      if (this.stickState === 'held' || this.stickState === 'catching') {
+        this.stickState = 'puttingDown';
+        this.stickPhaseTime = 0;
+      }
+    } else if (this.sleepFishActive && (this.stickState === 'aside' || this.stickState === 'puttingDown')) {
+      this.stickState = 'catching';
       this.stickPhaseTime = 0;
     }
   }
@@ -589,9 +624,9 @@ export class DioramaScene {
 
   // Exact world-space top-shell Y of the equipped Wooden Fish at (wx, wz), preventing mallet pass-through!
   _getWoodenFishSurfaceY(wx, wz) {
-    const scale = 0.88;
-    const cx = 0.50;
-    const cz = 0.90;
+    const scale = this.mokugyoRig?.root?.scale?.x ?? 0.88;
+    const cx = this.mokugyoRig?.root?.position?.x ?? 0.50;
+    const cz = this.mokugyoRig?.root?.position?.z ?? 0.90;
     const squash = this.mokugyoRig?.fishPivot?.scale?.y ?? 1.0;
     const cy = 0.04 + 0.46 * scale * squash;
     const rx = 0.5568 * scale;
@@ -611,11 +646,12 @@ export class DioramaScene {
     return cy + ry * Math.sqrt(1 - r2);
   }
 
-  // Exact world-space upper rim Y of the equipped Alms Bowl (scale 0.88 at [-0.52, 0.04, 0.88])
+  // Exact world-space upper rim Y of the equipped Alms Bowl (scales cleanly with bowl size)
   _getAlmsBowlRimY() {
-    const scale = 0.88;
+    const scale = this.bowlRig?.root?.scale?.x ?? 0.88;
     const bob = this.bowlRig?.bowlPivot?.position?.y ?? 0.078;
-    return 0.04 + (bob + 0.452) * scale;
+    const rimY = this.bowlRig?.rimY ?? 0.452;
+    return 0.04 + (bob + rimY) * scale;
   }
 
   // Zero-GC 10-step binary search for the exact paw pitch (rotation.x) where tipAnchor kisses the instrument surface!
@@ -628,10 +664,11 @@ export class DioramaScene {
     let hi = hiInit;
     pawPivot.rotation.y = 0;
     pawPivot.rotation.z = pawZ;
+    this.catRig.root.updateMatrixWorld(true);
     for (let i = 0; i < 10; i++) {
       const mid = (lo + hi) * 0.5;
       pawPivot.rotation.x = mid;
-      this.catRig.root.updateMatrixWorld(true);
+      pawPivot.updateMatrixWorld(true);
       tipAnchor.getWorldPosition(this._tipWorldPos);
       const targetY = getTargetY(this._tipWorldPos.x, this._tipWorldPos.z);
       if (this._tipWorldPos.y > targetY) {
@@ -646,7 +683,7 @@ export class DioramaScene {
 
   // Gentle drowsy cat knock + dreamy candlelit wood-resonance VFX in Sleep Mode (eyes stay peacefully closed!)
   triggerSleepFishPulse() {
-    if (this.mode !== 'sleep' || !this.mokugyoRig) return;
+    if (this.mode !== 'sleep' || this.sleepLying || !this.mokugyoRig) return;
     if (this.stickState === 'aside' || this.stickState === 'puttingDown') {
       this.stickState = 'held';
       this.stickRestBlend = 0;
@@ -654,7 +691,9 @@ export class DioramaScene {
     this.sleepBonkAnim = 0;
     this.fishSquash = 0.68;
     const accent = this.mokugyoRig.accentColor || 0xffe29a;
-    this.shrine.triggerFishVfx(new THREE.Vector3(0.50, 0.60, 0.90), {
+    const fp = this.mokugyoRig.root.position;
+    const fScale = this.mokugyoRig.root.scale.x || 0.88;
+    this.shrine.triggerFishVfx(this._vfxOrigin.set(fp.x, 0.04 + 0.64 * fScale, fp.z), {
       colorHex: accent,
       gentle: true,
     });
@@ -662,7 +701,7 @@ export class DioramaScene {
 
   // Gentle drowsy left-paw Alms Bowl chime + soft ascending harmonic rings in Sleep Mode!
   triggerSleepBowlPulse() {
-    if (this.mode !== 'sleep' || !this.bowlRig) return;
+    if (this.mode !== 'sleep' || this.sleepLying || !this.bowlRig) return;
     if (this.stickState === 'aside' || this.stickState === 'puttingDown') {
       this.stickState = 'held';
       this.stickRestBlend = 0;
@@ -670,7 +709,7 @@ export class DioramaScene {
     this.sleepBowlAnim = 0;
     this.bowlRingPulse = 0.92;
     const accent = this.bowlRig.accentColor || 0xffdc7a;
-    this.shrine.triggerBowlVfx(new THREE.Vector3(-0.52, 0.54, 0.88), {
+    this.shrine.triggerBowlVfx(this._vfxOrigin.set(-0.52, 0.54, 0.88), {
       colorHex: accent,
       gentle: true,
     });
@@ -973,7 +1012,7 @@ export class DioramaScene {
     this.rimLight.color.copy(this._baseAtmo.rimColor);
     this.rimLight.intensity = rimInt;
 
-    this.shrine.lanternMat.emissiveIntensity = atmo.lanternGlow;
+    if (this.shrine.lanternMat) this.shrine.lanternMat.emissiveIntensity = atmo.lanternGlow;
     this.shrine.lanternLights.forEach((l) => (l.intensity = atmo.lanternGlow * 1.45));
     this.shrine.paperMat.emissiveIntensity = atmo.isDark ? 0.35 : 0.14;
     this.shrine.rainGroup.visible = !!atmo.rain;
@@ -1087,8 +1126,9 @@ export class DioramaScene {
 
     const isStarry = this.currentCatConfig?.id === 'kuro' || this.currentCatConfig?.id === 'maneki';
     const fishAccent = this.mokugyoRig?.accentColor || (isStarry ? 0xffe680 : 0xffd57e);
-    const burstOrigin = new THREE.Vector3(0.50, 0.62, 0.90);
-    this.shrine.triggerFishVfx(burstOrigin, {
+    const fp = this.mokugyoRig?.root?.position;
+    const fScale = this.mokugyoRig?.root?.scale?.x ?? 0.88;
+    this.shrine.triggerFishVfx(this._vfxOrigin.set(fp?.x ?? 0.50, 0.04 + 0.66 * fScale, fp?.z ?? 0.90), {
       colorHex: fishAccent,
       isDouble,
       isStarry,
@@ -1109,8 +1149,7 @@ export class DioramaScene {
     this.knockExprTimer = Math.max(this.knockExprTimer, 0.56);
 
     const accent = this.bowlRig?.accentColor || 0xffdc7a;
-    const burstOrigin = new THREE.Vector3(-0.52, 0.54, 0.88);
-    this.shrine.triggerBowlVfx(burstOrigin, {
+    this.shrine.triggerBowlVfx(this._vfxOrigin.set(-0.52, 0.54, 0.88), {
       colorHex: accent,
       withPetals: withSakura,
     });
@@ -1158,7 +1197,7 @@ export class DioramaScene {
     if (this.webglUnavailable) return;
     if (this.mode === 'sleep') {
       this.petSquish = 0.65;
-      this.shrine.spawnPetHearts(new THREE.Vector3(0, 1.75, -0.2));
+      this.shrine.spawnPetHearts(this._vfxOrigin.set(0, 1.75, -0.2));
       return;
     }
     this.idleTimer = 0;
@@ -1169,7 +1208,7 @@ export class DioramaScene {
     this.petExprTimer = 1.45;
     this.petSquish = 1.0;
     this.ahogeSpring = 0.85;
-    this.shrine.spawnPetHearts(new THREE.Vector3(0, 1.75, -0.2));
+    this.shrine.spawnPetHearts(this._vfxOrigin.set(0, 1.75, -0.2));
   }
 
   getMokugyoScreenPosition() {
@@ -1256,7 +1295,17 @@ export class DioramaScene {
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!this.isDragging) return;
+      if (!this.isDragging) {
+        if (e.pointerType === 'mouse' && e.target === el && (this.mode === 'solo' || this.mode === 'sleep')) {
+          const now = performance.now();
+          if (now - this._lastHoverHitMs >= 90) {
+            this._lastHoverHitMs = now;
+            const hovered = this.hitTestSoloTarget(e.clientX, e.clientY);
+            el.style.cursor = hovered ? 'pointer' : 'grab';
+          }
+        }
+        return;
+      }
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
@@ -1299,7 +1348,7 @@ export class DioramaScene {
             }
           } else if (hitTarget === 'bowl') {
             this.onBowlTap?.(e.clientX, e.clientY);
-          } else {
+          } else if (hitTarget === 'fish') {
             this.onTap?.(e.clientX, e.clientY);
           }
         }
@@ -1374,10 +1423,31 @@ export class DioramaScene {
     }
     this.rafId = requestAnimationFrame(this.animate);
     const nowMs = performance.now();
-    // Eco Night Engine: throttle rendering to ~15 FPS in Sleep Mode so overnight battery/heat stays ultra low!
-    if (this.sleepEcoMode) {
-      if (nowMs - this._lastEcoRenderMs < 64) return;
+    // Adaptive Frame-Rate Pacing:
+    // - Dimmed Sleep Mode: ~18 FPS (minimal overnight battery & CPU)
+    // - Bright Sleep Mode: ~30 FPS (slow breathing & gentle knocks stay silky at half the GPU/CPU cost)
+    // - Calm Idle Solo Mode: ~30 FPS after 2.5s of no active animation/drag/VFX (wakes instantly to 60 FPS on any interaction!)
+    const isCalmSoloIdle =
+      this.mode === 'solo' &&
+      !this.isDragging &&
+      this.idleTimer > 2.5 &&
+      this.bonkAnim >= 1 &&
+      this.bowlAnim >= 1 &&
+      this.fishSquash < 0.01 &&
+      this.bowlRingPulse < 0.01 &&
+      this.petSquish < 0.01 &&
+      this.happyTimer <= 0 &&
+      this.knockExprTimer <= 0 &&
+      this.petExprTimer <= 0 &&
+      Math.abs(this.orbitYaw) < 0.005 &&
+      Math.abs(this.orbitPitch) < 0.005 &&
+      !this.shrine?.hasActiveVfx?.();
+
+    const targetFrameMs = this.sleepEcoMode ? 55 : this.mode === 'sleep' || isCalmSoloIdle ? 32 : 0;
+    if (targetFrameMs > 0) {
+      if (nowMs - this._lastEcoRenderMs < targetFrameMs) return;
       this._lastEcoRenderMs = nowMs;
+      this._lastFrameMs = nowMs;
     } else if (this.qualityTier === 'normal' && this._lastFrameMs > 0) {
       // Dynamic runtime downgrade if sustained frame time exceeds 52ms (< 19 FPS)
       const frameMs = nowMs - this._lastFrameMs;
@@ -1389,8 +1459,10 @@ export class DioramaScene {
       } else {
         this._slowFrameStreak = Math.max(0, this._slowFrameStreak - 1);
       }
+      this._lastFrameMs = nowMs;
+    } else {
+      this._lastFrameMs = nowMs;
     }
-    this._lastFrameMs = nowMs;
     const dt = Math.min(this.clock.getDelta(), 0.08);
     this.elapsed += dt;
     if (this.petCooldown > 0) this.petCooldown -= dt;
@@ -1413,6 +1485,16 @@ export class DioramaScene {
     const inSleepMode = this.mode === 'sleep';
     const targetSleepBlend = inSleepMode ? 1 : 0;
     this.sleepLightBlend = THREE.MathUtils.lerp(this.sleepLightBlend, targetSleepBlend, Math.min(1, dt * 2.2));
+    const targetDimBlend = inSleepMode && this.sleepDimmed ? 1 : 0;
+    this.sleepDimBlend = THREE.MathUtils.lerp(this.sleepDimBlend, targetDimBlend, Math.min(1, dt * 2.0));
+    // Smoothly curl down into lying sleep pose once mallets are set aside after countdown finishes
+    const targetLie = inSleepMode && this.sleepLying && this.stickRestBlend > 0.65 ? 1 : 0;
+    this.sleepLyingBlend = THREE.MathUtils.lerp(
+      this.sleepLyingBlend,
+      targetLie,
+      Math.min(1, dt * (targetLie > 0.5 ? 1.45 : 3.6))
+    );
+    const lie = this.sleepLyingBlend * this.sleepLyingBlend * (3 - 2 * this.sleepLyingBlend);
     if (inSleepMode) {
       this.sleepElapsed += dt;
       // 10-second sleep breathing cadence: 0..0.40 smooth inhale (4s), 0.40..1.00 slow calming exhale (6s)
@@ -1428,17 +1510,18 @@ export class DioramaScene {
 
     // Smoothly blend lighting between full daytime/scene ambiance (Auto/Solo) and warm candlelit bedtime nightfall (Sleep)
     const sb = this.sleepLightBlend;
+    const dimMul = THREE.MathUtils.lerp(1.0, 0.72, this.sleepDimBlend);
     if (sb > 0.002 || inSleepMode) {
       const candleFlicker = 1 + Math.sin(this.elapsed * 3.1) * 0.045 + Math.sin(this.elapsed * 5.7) * 0.025;
       this.hemiLight.color.copy(this._baseAtmo.hemiColor).lerp(this._sleepNightHemi, sb * 0.72);
-      this.hemiLight.intensity = THREE.MathUtils.lerp(this._baseAtmo.hemiIntensity, this._baseAtmo.hemiIntensity * 0.42, sb);
+      this.hemiLight.intensity = THREE.MathUtils.lerp(this._baseAtmo.hemiIntensity, this._baseAtmo.hemiIntensity * 0.42, sb) * dimMul;
       this.keyLight.color.copy(this._baseAtmo.keyColor).lerp(this._sleepNightKey, sb * 0.78);
-      this.keyLight.intensity = THREE.MathUtils.lerp(this._baseAtmo.keyIntensity, this._baseAtmo.keyIntensity * 0.44, sb);
+      this.keyLight.intensity = THREE.MathUtils.lerp(this._baseAtmo.keyIntensity, this._baseAtmo.keyIntensity * 0.44, sb) * dimMul;
       this.rimLight.color.copy(this._baseAtmo.rimColor).lerp(this._sleepNightRim, sb * 0.70);
-      this.rimLight.intensity = THREE.MathUtils.lerp(this._baseAtmo.rimIntensity, this._baseAtmo.rimIntensity * 0.62, sb);
-      this.scene.environmentIntensity = THREE.MathUtils.lerp(this._baseAtmo.envIntensity, 0.14, sb);
-      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.92, 0.68, sb);
-      this.sleepCandleLight.intensity = sb * 1.48 * candleFlicker * (0.94 + sleepBreathEnv * 0.12);
+      this.rimLight.intensity = THREE.MathUtils.lerp(this._baseAtmo.rimIntensity, this._baseAtmo.rimIntensity * 0.62, sb) * dimMul;
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(this._baseAtmo.envIntensity, 0.14, sb) * dimMul;
+      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.92, 0.68, sb) * THREE.MathUtils.lerp(1.0, 0.84, this.sleepDimBlend);
+      this.sleepCandleLight.intensity = sb * 1.48 * candleFlicker * (0.94 + sleepBreathEnv * 0.12) * THREE.MathUtils.lerp(1.0, 0.78, this.sleepDimBlend);
     } else if (this.sleepCandleLight.intensity > 0) {
       this.hemiLight.color.copy(this._baseAtmo.hemiColor);
       this.hemiLight.intensity = this._baseAtmo.hemiIntensity;
@@ -1470,16 +1553,17 @@ export class DioramaScene {
     this.orbitYaw = THREE.MathUtils.lerp(this.orbitYaw, this.targetYaw, Math.min(1, dt * spring));
     this.orbitPitch = THREE.MathUtils.lerp(this.orbitPitch, this.targetPitch, Math.min(1, dt * spring));
 
-    // In Sleep Mode, frame slightly closer & cozier with an ultra-gentle breath-synced camera drift
-    const sleepZoomMul = THREE.MathUtils.lerp(1.0, 0.90, sb);
+    // In Sleep Mode, frame slightly closer & cozier; when curled into `sleep_lie`, elevate gently so the camera looks cleanly over the stationary bowl & giant wooden fish onto the cat's entire sleeping face!
+    const sleepZoomMul = THREE.MathUtils.lerp(1.0, THREE.MathUtils.lerp(0.90, 1.04, lie), sb);
     const sleepDriftDist = !this.isDragging ? sb * (sleepBreathEnv - 0.5) * 0.10 : 0;
     const sleepDriftH = !this.isDragging ? sb * (sleepBreathEnv - 0.5) * 0.045 : 0;
     const sleepTargetDist = this.baseDist * sleepZoomMul + sleepDriftDist;
-    const sleepTargetHeight = this.baseHeight * THREE.MathUtils.lerp(1.0, 0.94, sb) + sleepDriftH;
+    const sleepTargetHeight = this.baseHeight * THREE.MathUtils.lerp(1.0, THREE.MathUtils.lerp(0.94, 1.66, lie), sb) + sleepDriftH;
 
     this.camDistCurrent = THREE.MathUtils.lerp(this.camDistCurrent, sleepTargetDist, Math.min(1, dt * 4.5));
     this.camHeightCurrent = THREE.MathUtils.lerp(this.camHeightCurrent, sleepTargetHeight, Math.min(1, dt * 4.5));
-    this.camLookYCurrent = THREE.MathUtils.lerp(this.camLookYCurrent, this.targetLookY ?? 0.78, Math.min(1, dt * 5));
+    const lieLookOffset = -0.05 * lie;
+    this.camLookYCurrent = THREE.MathUtils.lerp(this.camLookYCurrent, (this.targetLookY ?? 0.78) + lieLookOffset, Math.min(1, dt * 5));
     this.lookTarget.y = this.camLookYCurrent;
 
     this.camera.position.set(
@@ -1515,6 +1599,7 @@ export class DioramaScene {
         footPivots,
         openEyesGroup,
         happyEyesGroup,
+        sitSleepEyesGroup,
         sleepEyesGroup,
         knockExprGroup,
         knockUsesOpenEyes,
@@ -1548,14 +1633,33 @@ export class DioramaScene {
       }
 
       // In Sleep Mode, sync chest rise-and-fall directly to the soothing 10-second golden breathing halo!
+      // When lying down (Cat Studio `sleep_lie`), apply exact tummy-down sploot breathing & body squash!
+      const lieBreath = (sleepBreathEnv - 0.5) * 2.0; // -1..+1 matching Cat Studio Math.sin(t * 1.25)
       const breath = inSleepMode
         ? (sleepBreathEnv - 0.5) * 0.068
         : Math.sin(this.elapsed * (this.isSleeping ? 1.5 : 2.5)) * 0.026;
       const yawnStretch = yawnLift * 0.055;
       const petFlat = Math.sin(this.petSquish * Math.PI) * 0.11;
-      bodyPivot.scale.x = THREE.MathUtils.lerp(bodyPivot.scale.x, 1 + breath * 0.65 - yawnStretch * 0.5 + petFlat, dt * 9);
-      bodyPivot.scale.y = THREE.MathUtils.lerp(bodyPivot.scale.y, 1 - breath * 0.75 + yawnStretch - petFlat, dt * 9);
-      bodyPivot.scale.z = THREE.MathUtils.lerp(bodyPivot.scale.z, 1 + breath * 0.65 - yawnStretch * 0.4 + petFlat, dt * 9);
+      const seatedSx = 1 + breath * 0.65 - yawnStretch * 0.5 + petFlat;
+      const seatedSy = 1 - breath * 0.75 + yawnStretch - petFlat;
+      const seatedSz = 1 + breath * 0.65 - yawnStretch * 0.4 + petFlat;
+      const lieSx = 1.06 + lieBreath * 0.034;
+      const lieSy = 0.94 - lieBreath * 0.022;
+      const lieSz = 1.06 + lieBreath * 0.034;
+      bodyPivot.scale.x = THREE.MathUtils.lerp(bodyPivot.scale.x, THREE.MathUtils.lerp(seatedSx, lieSx, lie), dt * 9);
+      bodyPivot.scale.y = THREE.MathUtils.lerp(bodyPivot.scale.y, THREE.MathUtils.lerp(seatedSy, lieSy, lie), dt * 9);
+      bodyPivot.scale.z = THREE.MathUtils.lerp(bodyPivot.scale.z, THREE.MathUtils.lerp(seatedSz, lieSz, lie), dt * 9);
+
+      // Cat Studio `sleep_lie` tummy-down placement: keep the bowl & wooden fish stationary and slide the cat smoothly back so its face stays centered in the exact right position behind both instruments!
+      const catScaleNow = this.catRig.root.scale.x || 1.0;
+      const lieBackShift = 0.88 + Math.max(0, catScaleNow - 1.0) * 1.15;
+      this.catRig.root.position.x = THREE.MathUtils.lerp(this.catRig.root.position.x, 0, dt * 4.5);
+      this.catRig.root.position.z = THREE.MathUtils.lerp(this.catRig.root.position.z, -0.34 - lieBackShift * lie, dt * 4.5);
+      this.catRig.root.rotation.y = THREE.MathUtils.lerp(this.catRig.root.rotation.y, 0, dt * 4.5);
+      const lieBodyY = 0.56 + lieBreath * 0.012;
+      bodyPivot.position.x = THREE.MathUtils.lerp(bodyPivot.position.x, 0, dt * 6);
+      bodyPivot.position.y = THREE.MathUtils.lerp(bodyPivot.position.y, THREE.MathUtils.lerp(0.14, lieBodyY, lie), dt * 6);
+      bodyPivot.position.z = THREE.MathUtils.lerp(bodyPivot.position.z, -0.44 * lie, dt * 6);
 
       let bonkNod = 0;
       let catchHopY = 0;
@@ -1581,16 +1685,29 @@ export class DioramaScene {
           this.stickRestBlend = 1;
         }
       } else if (this.stickState === 'aside') {
-        // Sleeping peacefully: stick rests aside on the cushion while both round paws rest cozy on lap!
+        // Sleeping peacefully: mallets rest aside on cushion; transitions cleanly into Cat Studio `sleep_lie` tummy-down nap after countdown!
         this.stickRestBlend = 1;
-        const sleepBreath = Math.sin(this.elapsed * 1.5) * 0.03;
-        rightPawPivot.rotation.x = THREE.MathUtils.lerp(rightPawPivot.rotation.x, 0.52 + sleepBreath, dt * 5);
-        rightPawPivot.rotation.y = THREE.MathUtils.lerp(rightPawPivot.rotation.y, -0.22, dt * 5);
-        rightPawPivot.rotation.z = THREE.MathUtils.lerp(rightPawPivot.rotation.z, 0.12, dt * 5);
+        const sleepBreath = inSleepMode ? (sleepBreathEnv - 0.5) * 0.06 : Math.sin(this.elapsed * 1.5) * 0.03;
 
-        leftPawPivot.rotation.x = THREE.MathUtils.lerp(leftPawPivot.rotation.x, 0.06 + sleepBreath, dt * 5);
-        leftPawPivot.rotation.y = THREE.MathUtils.lerp(leftPawPivot.rotation.y, 0.14, dt * 5);
-        leftPawPivot.rotation.z = THREE.MathUtils.lerp(leftPawPivot.rotation.z, -0.06, dt * 5);
+        // Cat Studio `sleep_lie`: belly flat down (bodyRot.x = 1.40)
+        bodyPivot.rotation.x = THREE.MathUtils.lerp(bodyPivot.rotation.x, 1.40 * lie, dt * 4.5);
+        bodyPivot.rotation.y = THREE.MathUtils.lerp(bodyPivot.rotation.y, 0, dt * 4.5);
+        bodyPivot.rotation.z = THREE.MathUtils.lerp(bodyPivot.rotation.z, 0, dt * 4.5);
+
+        // Front paws stretched forward underneath the resting chin (exact Cat Studio `sleep_lie` delta from seated armInner bind pose!)
+        const rRx = THREE.MathUtils.lerp(0.52 + sleepBreath, -1.16, lie);
+        const rRy = THREE.MathUtils.lerp(-0.22, 0, lie);
+        const rRz = THREE.MathUtils.lerp(0.12, 0.04, lie);
+        rightPawPivot.rotation.x = THREE.MathUtils.lerp(rightPawPivot.rotation.x, rRx, dt * 5);
+        rightPawPivot.rotation.y = THREE.MathUtils.lerp(rightPawPivot.rotation.y, rRy, dt * 5);
+        rightPawPivot.rotation.z = THREE.MathUtils.lerp(rightPawPivot.rotation.z, rRz, dt * 5);
+
+        const lRx = THREE.MathUtils.lerp(0.06 + sleepBreath, -1.22, lie);
+        const lRy = THREE.MathUtils.lerp(0.14, 0, lie);
+        const lRz = THREE.MathUtils.lerp(-0.06, -0.04, lie);
+        leftPawPivot.rotation.x = THREE.MathUtils.lerp(leftPawPivot.rotation.x, lRx, dt * 5);
+        leftPawPivot.rotation.y = THREE.MathUtils.lerp(leftPawPivot.rotation.y, lRy, dt * 5);
+        leftPawPivot.rotation.z = THREE.MathUtils.lerp(leftPawPivot.rotation.z, lRz, dt * 5);
       } else if (this.stickState === 'catching') {
         // Waking up: swiftly reach down to the cushion, CATCH the stick, and lift it up ready to bonk!
         this.stickPhaseTime += dt;
@@ -1652,7 +1769,10 @@ export class DioramaScene {
         let targetRoll = 0;
 
         // Ready poise sits ~24-29cm above the instruments and angled outward (+Y/-Y) so it NEVER blocks the cat's face!
-        const fishPoiseRx = this.mode === 'sleep' ? -0.22 : -0.26;
+        // Lift poise slightly higher for oversized Giant Hall wooden fish so the beater clears the taller crown cleanly
+        const fishScaleNow = this.mokugyoRig?.root?.scale?.x ?? 0.88;
+        const giantLift = Math.max(0, (fishScaleNow - 0.88) * 0.72);
+        const fishPoiseRx = (this.mode === 'sleep' ? -0.22 : -0.26) - giantLift;
         const fishPoiseRy = 0.08;
         const bowlPoiseRx = this.mode === 'sleep' ? -0.22 : -0.26;
         const bowlPoiseRy = -0.06;
@@ -1746,7 +1866,7 @@ export class DioramaScene {
             fishBeaterTip,
             (wx, wz) => this._getWoodenFishSurfaceY(wx, wz) + (beaterWorldRadius ?? 0.118) - 0.008,
             fishStrikeZ,
-            -0.38,
+            -0.78,
             0.42
           );
           rightPawPivot.rotation.x = THREE.MathUtils.lerp(fishPoiseRx, contactRx, fishStrike);
@@ -1818,22 +1938,28 @@ export class DioramaScene {
         );
       }
 
-      // Curious silly head tilt sway (leans progressively deeper forward as cat drifts off, plus gentle sleepy yawn lift!)
+      // Curious silly head tilt sway (leans progressively deeper forward as cat drifts off, or Cat Studio `sleep_lie` chin-on-paws nap!)
       const isPetting = this.petExprTimer > 0 && !this.isSleeping;
       const petRub = isPetting ? Math.sin(this.elapsed * 3.8) : 0;
       const sleepHeadLean = isDeepSleep ? 0.27 : 0.17 + sleepDepth * 0.08;
-      const curiousTilt = this.isSleeping
+      const baseCuriousTilt = this.isSleeping
         ? Math.sin(this.elapsed * (inSleepMode ? 0.62 : 1.3)) * (isDeepSleep ? 0.09 : 0.13)
         : isPetting
           ? petRub * 0.16
           : Math.sin(this.elapsed * 1.6) * 0.085;
-      headPivot.rotation.z = THREE.MathUtils.lerp(headPivot.rotation.z, curiousTilt, dt * 10);
-      headPivot.rotation.y = THREE.MathUtils.lerp(headPivot.rotation.y, isPetting ? petRub * 0.15 : 0, dt * 10);
+      // Exact Cat Studio `sleep_lie` head pose: chin resting peacefully on stretched front paws, tilted softly sideways!
+      const lieHeadX = -1.24 + lieBreath * 0.045;
+      const lieHeadY = 0.08;
+      const lieHeadZ = 0.18 + Math.sin(this.elapsed * 0.65) * 0.04;
+      headPivot.rotation.z = THREE.MathUtils.lerp(headPivot.rotation.z, THREE.MathUtils.lerp(baseCuriousTilt, lieHeadZ, lie), dt * (lie > 0.05 ? 5 : 10));
+      headPivot.rotation.y = THREE.MathUtils.lerp(headPivot.rotation.y, THREE.MathUtils.lerp(isPetting ? petRub * 0.15 : 0, lieHeadY, lie), dt * (lie > 0.05 ? 5 : 10));
+      const baseHeadX =
+        (this.isSleeping ? sleepHeadLean - yawnLift * 0.28 + (sleepBreathEnv - 0.5) * 0.045 : isPetting ? -0.04 + Math.abs(petRub) * 0.07 : 0.04) +
+        bonkNod +
+        (this.happyTimer > 0 ? Math.sin(this.elapsed * 10) * 0.035 : 0);
       headPivot.rotation.x = THREE.MathUtils.lerp(
         headPivot.rotation.x,
-        (this.isSleeping ? sleepHeadLean - yawnLift * 0.28 + (sleepBreathEnv - 0.5) * 0.045 : isPetting ? -0.04 + Math.abs(petRub) * 0.07 : 0.04) +
-          bonkNod +
-          (this.happyTimer > 0 ? Math.sin(this.elapsed * 10) * 0.035 : 0),
+        THREE.MathUtils.lerp(baseHeadX, lieHeadX, lie),
         dt * (inSleepMode ? 6 : 12)
       );
 
@@ -1860,37 +1986,59 @@ export class DioramaScene {
         ahogePivot.rotation.x = bonkNod * 0.6;
       }
 
-      // Happy kicking hind toe-bean feet when petted!
+      // Happy kicking hind toe-bean feet when petted, or Cat Studio `sleep_lie` splooted comfortably along the cushion/floor!
       if (footPivots) {
         footPivots.forEach((f, idx) => {
           const kick =
             this.petSquish > 0.04
               ? Math.sin(this.elapsed * 16 + idx * Math.PI) * 0.24
               : Math.sin(this.elapsed * (inSleepMode ? 0.7 : 2.1) + idx * Math.PI) * (inSleepMode ? 0.015 : 0.03);
-          f.rotation.x = kick;
+          // Undo seated -1.42 legGrp tilt to reach Cat Studio's -0.18 splooted-back hind legs!
+          f.rotation.x = THREE.MathUtils.lerp(f.rotation.x, THREE.MathUtils.lerp(kick, 1.24, lie), dt * 6);
+          f.rotation.z = THREE.MathUtils.lerp(f.rotation.z, 0, dt * 6);
         });
       }
 
-      // Brisk lively tail wag when awake/Auto Mode vs ultra-slow sleepy tail sway in Sleep Mode!
+      // Brisk lively tail wag when awake, slow sleepy sway in Sleep Mode, or exact Cat Studio `sleep_lie` tail curl around the right side!
       const tailSpeed = inSleepMode ? (isDeepSleep ? 0.45 : 0.85) : 2.8;
       const tailAmp = inSleepMode ? (isDeepSleep ? 0.08 : 0.14) : 0.24;
-      tailPivot.rotation.y = Math.sin(this.elapsed * tailSpeed) * tailAmp;
-      tailPivot.rotation.z = Math.cos(this.elapsed * (tailSpeed * 0.75)) * (inSleepMode ? 0.025 : 0.06);
+      const tailBaseY = Math.sin(this.elapsed * tailSpeed) * tailAmp;
+      const tailBaseZ = Math.cos(this.elapsed * (tailSpeed * 0.75)) * (inSleepMode ? 0.025 : 0.06);
+      const isManekiNow = this.currentCatConfig?.id === 'maneki';
+      const tailRestZ = isManekiNow ? -0.52 : -0.43;
+      const tipTwitch = Math.sin(this.elapsed * 1.1) * 0.05;
+      tailPivot.position.x = THREE.MathUtils.lerp(tailPivot.position.x, (isManekiNow ? 0.14 : 0.06) * lie, dt * 6);
+      tailPivot.position.y = THREE.MathUtils.lerp(tailPivot.position.y, 0.18 - 0.14 * lie, dt * 6);
+      tailPivot.position.z = THREE.MathUtils.lerp(tailPivot.position.z, tailRestZ + (isManekiNow ? 0.28 : 0.22) * lie, dt * 6);
+      const tScale = THREE.MathUtils.lerp(1.0, 1.14, lie);
+      tailPivot.scale.setScalar(THREE.MathUtils.lerp(tailPivot.scale.x, tScale, dt * 6));
+      tailPivot.rotation.x = THREE.MathUtils.lerp(tailPivot.rotation.x, -1.812 * lie, dt * 6);
+      tailPivot.rotation.y = THREE.MathUtils.lerp(tailPivot.rotation.y, THREE.MathUtils.lerp(tailBaseY, -1.046, lie), dt * 6);
+      tailPivot.rotation.z = THREE.MathUtils.lerp(tailPivot.rotation.z, THREE.MathUtils.lerp(tailBaseZ, -2.087, lie), dt * 6);
       if (tailMidPivot) {
-        tailMidPivot.rotation.y = Math.sin(this.elapsed * tailSpeed - 0.65) * (tailAmp * 1.25);
+        const midBaseY = Math.sin(this.elapsed * tailSpeed - 0.65) * (tailAmp * 1.25);
+        tailMidPivot.rotation.x = THREE.MathUtils.lerp(tailMidPivot.rotation.x, -0.133 * lie, dt * 6);
+        tailMidPivot.rotation.y = THREE.MathUtils.lerp(tailMidPivot.rotation.y, THREE.MathUtils.lerp(midBaseY, 0.101, lie), dt * 6);
+        tailMidPivot.rotation.z = THREE.MathUtils.lerp(tailMidPivot.rotation.z, (0.141 + tipTwitch * 0.4) * lie, dt * 6);
       }
       if (tailTipPivot) {
-        tailTipPivot.rotation.y = Math.sin(this.elapsed * tailSpeed - 1.3) * (tailAmp * 1.5);
+        const tipBaseY = Math.sin(this.elapsed * tailSpeed - 1.3) * (tailAmp * 1.5);
+        tailTipPivot.rotation.x = THREE.MathUtils.lerp(tailTipPivot.rotation.x, 0.394 * lie, dt * 6);
+        tailTipPivot.rotation.y = THREE.MathUtils.lerp(tailTipPivot.rotation.y, THREE.MathUtils.lerp(tipBaseY, -0.003 + tipTwitch, lie), dt * 6);
+        tailTipPivot.rotation.z = THREE.MathUtils.lerp(tailTipPivot.rotation.z, -0.114 * lie, dt * 6);
       }
 
-      // Playful ear bounce preserving each cat's unique sculpted ear tilt (relaxes warmly downward during sleep!)
+      // Playful ear bounce preserving each cat's unique sculpted ear tilt (relaxes & flattens cleanly in Cat Studio `sleep_lie`!)
       earPivots.forEach((ear, i) => {
         const baseZ = ear.userData.baseTiltZ ?? (i === 0 ? 0.36 : -0.36);
         const asym = i === 0 ? 0.34 : -0.26;
         const twitch = !inSleepMode && Math.sin(this.elapsed * 1.1 + i * 3.2) > 0.965 ? (i === 0 ? 0.16 : -0.16) : 0;
         const sleepDroop = this.isSleeping ? (i === 0 ? 0.16 + sleepDepth * 0.08 : -(0.16 + sleepDepth * 0.08)) : 0;
+        const lieEarDroop = i === 0 ? 0.24 : -0.24;
+        const finalSleepDroop = THREE.MathUtils.lerp(sleepDroop, lieEarDroop, lie);
         const petDroop = isPetting ? (i === 0 ? 0.22 : -0.22) + petRub * 0.04 : 0;
-        ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, baseZ + bonkNod * asym + twitch + sleepDroop + petDroop, dt * 14);
+        ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, baseZ + bonkNod * asym + twitch + finalSleepDroop + petDroop, dt * 14);
+        ear.rotation.x = THREE.MathUtils.lerp(ear.rotation.x, 0.12 * lie, dt * 10);
       });
 
       hatAnchor.children.forEach((hatGrp) => {
@@ -1912,10 +2060,13 @@ export class DioramaScene {
         snoozeBubble.scale.setScalar(bubbleScale);
       }
 
-      if (this.isSleeping) {
+      const showSleepEyes = this.isSleeping || this.mode === 'sleep' || this.sleepLyingBlend > 0.05;
+      if (showSleepEyes) {
+        const isLyingAsleep = this.sleepLying || this.sleepLyingBlend > 0.35;
         openEyesGroup.visible = false;
         happyEyesGroup.visible = false;
-        sleepEyesGroup.visible = true;
+        if (sitSleepEyesGroup) sitSleepEyesGroup.visible = !isLyingAsleep;
+        sleepEyesGroup.visible = isLyingAsleep || !sitSleepEyesGroup;
         if (knockExprGroup) knockExprGroup.visible = false;
         if (petExprGroup) petExprGroup.visible = false;
         if (blushMat) blushMat.opacity = 0.56;
@@ -1923,6 +2074,7 @@ export class DioramaScene {
         this.knockExprTimer -= dt;
         openEyesGroup.visible = !!knockUsesOpenEyes;
         happyEyesGroup.visible = false;
+        if (sitSleepEyesGroup) sitSleepEyesGroup.visible = false;
         sleepEyesGroup.visible = false;
         knockExprGroup.visible = true;
         if (petExprGroup) petExprGroup.visible = false;
@@ -1932,6 +2084,7 @@ export class DioramaScene {
         if (this.happyTimer > 0) this.happyTimer = Math.max(0, this.happyTimer - dt);
         openEyesGroup.visible = !!petUsesOpenEyes;
         happyEyesGroup.visible = false;
+        if (sitSleepEyesGroup) sitSleepEyesGroup.visible = false;
         sleepEyesGroup.visible = false;
         if (knockExprGroup) knockExprGroup.visible = false;
         petExprGroup.visible = true;
@@ -1940,11 +2093,13 @@ export class DioramaScene {
         this.happyTimer -= dt;
         openEyesGroup.visible = false;
         happyEyesGroup.visible = true;
+        if (sitSleepEyesGroup) sitSleepEyesGroup.visible = false;
         sleepEyesGroup.visible = false;
         if (knockExprGroup) knockExprGroup.visible = false;
         if (petExprGroup) petExprGroup.visible = false;
         if (blushMat) blushMat.opacity = 0.82;
       } else {
+        if (sitSleepEyesGroup) sitSleepEyesGroup.visible = false;
         sleepEyesGroup.visible = false;
         if (knockExprGroup) knockExprGroup.visible = false;
         if (petExprGroup) petExprGroup.visible = false;
@@ -2032,6 +2187,7 @@ export class DioramaScene {
         tailTipPivot,
         openEyesGroup,
         happyEyesGroup,
+        sitSleepEyesGroup,
         sleepEyesGroup,
         knockExprGroup,
         knockUsesOpenEyes,
@@ -2041,6 +2197,7 @@ export class DioramaScene {
       } = catRig;
 
       if (snoozeBubble) snoozeBubble.visible = false;
+      if (sitSleepEyesGroup) sitSleepEyesGroup.visible = false;
       if (sleepEyesGroup) sleepEyesGroup.visible = false;
       if (petExprGroup) petExprGroup.visible = false;
 

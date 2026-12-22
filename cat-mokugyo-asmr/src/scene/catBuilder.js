@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject3D } from './disposeUtils.js';
 import {
   createKitsuneMaskMesh,
   createFrogBeretMesh,
@@ -35,6 +36,7 @@ function getFlockBumpTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
+  tex.userData = { shared: true };
   sharedFlockBump = tex;
   return tex;
 }
@@ -2043,13 +2045,44 @@ export function createCatRig(catConfig, hatId = 'none') {
   happyEyesGroup.visible = false;
   headPivot.add(happyEyesGroup);
 
-  // Sleepy "∪ ∪" closed lids
-  const sleepEyesGroup = new THREE.Group();
+  // Drowsy half-closed "∪ ∪" lids (for sitting-asleep in Sleep Mode or idle dozing)
+  const sitSleepEyesGroup = new THREE.Group();
   [-eyeX + 0.01, eyeX - 0.01].forEach((x) => {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.02, 10, 20, Math.PI), exprInkMat);
     arc.rotation.z = Math.PI;
     arc.position.set(x, 0.065, 0.54 + zOff);
-    sleepEyesGroup.add(arc);
+    sitSleepEyesGroup.add(arc);
+  });
+  sitSleepEyesGroup.visible = false;
+  headPivot.add(sitSleepEyesGroup);
+
+  // Peaceful tightly-closed sleeping eyelids (for lying-down deep sleep — muted tone on dark coats so they never look like glowing open irises!)
+  const sleepLidMat =
+    catId === 'kuro'
+      ? makePlushMat(0x8a8298, { roughness: 0.78 })
+      : isMaineCoon
+      ? makePlushMat(0x8e8a92, { roughness: 0.78 })
+      : darkInkMat;
+  const sleepEyesGroup = new THREE.Group();
+  [-1, 1].forEach((side) => {
+    const x = side * (eyeX - 0.01);
+    const lidGrp = new THREE.Group();
+    lidGrp.position.set(x, 0.030, 0.542 + zOff);
+    lidGrp.rotation.y = side * 0.14;
+
+    // Gentle shallow shut eyelid curve ("⌣")
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.096, 0.016, 10, 22, Math.PI * 0.84), sleepLidMat);
+    arc.rotation.z = Math.PI + Math.PI * 0.08;
+    arc.scale.set(1.16, 0.36, 0.82);
+    lidGrp.add(arc);
+
+    // Subtle tiny relaxed outer eyelash flick confirming peaceful shut lids
+    const lash = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.032, 6, 8), sleepLidMat);
+    lash.position.set(side * 0.105, -0.006, -0.004);
+    lash.rotation.z = Math.PI / 2 - side * 0.34;
+    lidGrp.add(lash);
+
+    sleepEyesGroup.add(lidGrp);
   });
   sleepEyesGroup.visible = false;
   headPivot.add(sleepEyesGroup);
@@ -2284,7 +2317,11 @@ export function createCatRig(catConfig, hatId = 'none') {
   headPivot.add(hatAnchor);
 
   function setHat(nextHatId) {
-    while (hatAnchor.children.length > 0) hatAnchor.remove(hatAnchor.children[0]);
+    while (hatAnchor.children.length > 0) {
+      const oldHat = hatAnchor.children[0];
+      hatAnchor.remove(oldHat);
+      disposeObject3D(oldHat);
+    }
     const hatMesh = buildCozyHatMesh(nextHatId, shape);
     hatAnchor.add(hatMesh);
   }
@@ -2312,6 +2349,7 @@ export function createCatRig(catConfig, hatId = 'none') {
     footPivots,
     openEyesGroup,
     happyEyesGroup,
+    sitSleepEyesGroup,
     sleepEyesGroup,
     knockExprGroup,
     knockUsesOpenEyes: catId !== 'maneki',

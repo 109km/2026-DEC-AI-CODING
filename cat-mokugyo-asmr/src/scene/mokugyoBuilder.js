@@ -187,6 +187,103 @@ function getFishTextures(skinId = 'camphor') {
     }
     bctx.fillStyle = '#d8d8d8';
     bctx.fillRect(0, H * 0.41, W, 44);
+  } else if (skinId === 'cypress_bass' || skinId === 'ebony' || skinId === 'giant_temple') {
+    // Rich hand-carved deep temple hardwoods (Aged Cypress, Ancient Ebony, Grand Hall Giant Fish)
+    const palettes = {
+      cypress_bass: {
+        stops: ['#b07b4d', '#8c5a34', '#694022', '#472914'],
+        grainLight: 'rgba(244, 212, 162, 0.20)',
+        grainDark: 'rgba(48, 24, 10, 0.28)',
+        scaleDark: 'rgba(46, 24, 10, 0.70)',
+        scaleHi: 'rgba(240, 204, 152, 0.36)',
+        goldAccent: 'rgba(228, 198, 134, 0.52)',
+      },
+      ebony: {
+        stops: ['#413939', '#2b2525', '#1c1818', '#110e0e'],
+        grainLight: 'rgba(148, 128, 112, 0.16)',
+        grainDark: 'rgba(6, 5, 5, 0.45)',
+        scaleDark: 'rgba(5, 4, 4, 0.85)',
+        scaleHi: 'rgba(182, 148, 104, 0.32)',
+        goldAccent: 'rgba(222, 178, 96, 0.76)',
+      },
+      giant_temple: {
+        stops: ['#9c4427', '#7a311a', '#572010', '#381208'],
+        grainLight: 'rgba(252, 184, 118, 0.18)',
+        grainDark: 'rgba(34, 10, 4, 0.34)',
+        scaleDark: 'rgba(34, 10, 4, 0.80)',
+        scaleHi: 'rgba(248, 186, 116, 0.40)',
+        goldAccent: 'rgba(252, 214, 110, 0.82)',
+      },
+    };
+    const pal = palettes[skinId];
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0.0, pal.stops[0]);
+    grad.addColorStop(0.45, pal.stops[1]);
+    grad.addColorStop(0.84, pal.stops[2]);
+    grad.addColorStop(1.0, pal.stops[3]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 72; i++) {
+      const y = (i / 72) * H;
+      ctx.strokeStyle = i % 3 === 0 ? pal.grainLight : pal.grainDark;
+      ctx.lineWidth = 1.6 + rand() * 3.4;
+      const amp = 8 + rand() * 16;
+      const phase = rand() * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(W * 0.33, y + Math.sin(phase) * amp, W * 0.66, y - Math.cos(phase) * amp, W, y);
+      ctx.stroke();
+
+      bctx.strokeStyle = i % 3 === 0 ? '#969696' : '#686868';
+      bctx.lineWidth = 1.6;
+      bctx.beginPath();
+      bctx.moveTo(0, y);
+      bctx.bezierCurveTo(W * 0.33, y + Math.sin(phase) * amp, W * 0.66, y - Math.cos(phase) * amp, W, y);
+      bctx.stroke();
+    }
+
+    for (let row = 1; row < 12; row++) {
+      const cy = row * 40 + 18;
+      for (let col = -5; col <= 5; col++) {
+        const cxBase = col * 42 + (row % 2) * 21;
+        if (Math.abs(cxBase) > 205) continue;
+        drawWrapped((ox) => {
+          const cx = cxBase + ox;
+          ctx.strokeStyle = pal.scaleDark;
+          ctx.lineWidth = 5.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, -0.35 * Math.PI, 0.35 * Math.PI);
+          ctx.stroke();
+
+          ctx.strokeStyle = pal.scaleHi;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(cx - 2.5, cy, 19, -0.30 * Math.PI, 0.30 * Math.PI);
+          ctx.stroke();
+
+          if ((row + col) % 2 === 0 && Math.abs(cxBase) > 95) {
+            ctx.strokeStyle = pal.goldAccent;
+            ctx.lineWidth = skinId === 'giant_temple' ? 3.2 : 2.5;
+            ctx.beginPath();
+            ctx.arc(cx + 1, cy, 22, -0.28 * Math.PI, 0.28 * Math.PI);
+            ctx.stroke();
+          }
+
+          bctx.strokeStyle = '#484848';
+          bctx.lineWidth = 5.0;
+          bctx.beginPath();
+          bctx.arc(cx, cy, 22, -0.34 * Math.PI, 0.34 * Math.PI);
+          bctx.stroke();
+          bctx.strokeStyle = '#b4b4b4';
+          bctx.lineWidth = 2.4;
+          bctx.beginPath();
+          bctx.arc(cx - 2.5, cy, 19, -0.28 * Math.PI, 0.28 * Math.PI);
+          bctx.stroke();
+        });
+      }
+    }
   } else if (skinId === 'bamboo') {
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0.0, '#a0cf78');
@@ -501,11 +598,13 @@ function getFishTextures(skinId = 'camphor') {
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.ClampToEdgeWrapping;
   map.anisotropy = 4;
+  map.userData = { shared: true };
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.ClampToEdgeWrapping;
   bumpMap.anisotropy = 4;
+  bumpMap.userData = { shared: true };
 
   const pair = { map, bumpMap };
   skinTexCache.set(skinId, pair);
@@ -565,12 +664,128 @@ function getWovenMatTexture(variant = 'tatami') {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  tex.userData = { shared: true };
   auxTexCache.set(variant, tex);
   return tex;
 }
 
 function buildCustomFishBase(root, skinId, trimHex) {
   const goldMat = new THREE.MeshStandardMaterial({ color: trimHex, roughness: 0.32, metalness: 0.62 });
+
+  if (skinId === 'cypress_bass') {
+    // Natural thick tree-ring cedar-bark slab + braided moss-green Zen cord ring!
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.92 });
+    const ringWoodMat = new THREE.MeshStandardMaterial({ color: 0xc2935c, roughness: 0.72 });
+    const mossCordMat = new THREE.MeshStandardMaterial({ color: 0x4b6e50, roughness: 0.84 });
+
+    const slabGeo = new THREE.CylinderGeometry(0.60, 0.62, 0.068, 20);
+    const sPos = slabGeo.attributes.position;
+    for (let i = 0; i < sPos.count; i++) {
+      const x = sPos.getX(i);
+      const z = sPos.getZ(i);
+      const a = Math.atan2(z, x);
+      const organic = 1 + Math.sin(a * 3) * 0.05 + Math.cos(a * 5 + 1.2) * 0.03;
+      sPos.setX(i, x * organic * 1.06);
+      sPos.setZ(i, z * organic * 0.92);
+    }
+    slabGeo.computeVertexNormals();
+    const slab = new THREE.Mesh(slabGeo, barkMat);
+    slab.position.y = 0.034;
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    root.add(slab);
+
+    const topFace = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.012, 24), ringWoodMat);
+    topFace.scale.set(1.06, 1, 0.92);
+    topFace.position.y = 0.068;
+    topFace.receiveShadow = true;
+    root.add(topFace);
+
+    const mossRing = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.038, 12, 36), mossCordMat);
+    mossRing.rotation.x = Math.PI / 2;
+    mossRing.scale.set(1.08, 0.94, 1);
+    mossRing.position.y = 0.095;
+    mossRing.castShadow = true;
+    root.add(mossRing);
+    return 0.125;
+  }
+
+  if (skinId === 'ebony') {
+    // 12-petal sculpted antique-bronze & moss-velvet sacred lotus pedestal!
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x9b7438, roughness: 0.34, metalness: 0.72 });
+    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x2d3b2c, roughness: 0.85 });
+
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.055, 24), bronzeMat);
+    foot.position.y = 0.028;
+    foot.castShadow = true;
+    foot.receiveShadow = true;
+    root.add(foot);
+
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.075, 24), velvetMat);
+    cup.position.y = 0.09;
+    cup.receiveShadow = true;
+    root.add(cup);
+
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), bronzeMat);
+      petal.scale.set(1.15, 0.44, 0.68);
+      petal.position.set(Math.cos(a) * 0.44, 0.095, Math.sin(a) * 0.44);
+      petal.rotation.y = -a;
+      petal.rotation.z = 0.34;
+      petal.castShadow = true;
+      root.add(petal);
+    }
+    return 0.145;
+  }
+
+  if (skinId === 'giant_temple') {
+    // Monumental 4-legged carved vermilion-lacquer & brass temple altar frame cradling a circular crimson bolster!
+    const lacquerMat = new THREE.MeshStandardMaterial({ color: 0x6b1814, roughness: 0.34, metalness: 0.12 });
+    const crimsonPadMat = new THREE.MeshStandardMaterial({ color: 0xa62620, roughness: 0.72, metalness: 0.05 });
+
+    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.036, 12, 36), lacquerMat);
+    baseRing.rotation.x = Math.PI / 2;
+    baseRing.position.y = 0.036;
+    baseRing.castShadow = true;
+    baseRing.receiveShadow = true;
+    root.add(baseRing);
+
+    const upperRing = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.032, 12, 36), lacquerMat);
+    upperRing.rotation.x = Math.PI / 2;
+    upperRing.position.y = 0.135;
+    upperRing.castShadow = true;
+    root.add(upperRing);
+
+    // 4 carved curved temple altar legs with brass feet
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.048, 0.14, 10), lacquerMat);
+      leg.position.set(Math.cos(a) * 0.51, 0.08, Math.sin(a) * 0.51);
+      leg.rotation.z = -Math.cos(a) * 0.14;
+      leg.rotation.x = Math.sin(a) * 0.14;
+      leg.castShadow = true;
+      root.add(leg);
+
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), goldMat);
+      cap.position.set(Math.cos(a) * 0.53, 0.03, Math.sin(a) * 0.53);
+      root.add(cap);
+    }
+
+    // Thick circular imperial crimson padded bolster ring
+    const bolster = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.078, 16, 40), crimsonPadMat);
+    bolster.rotation.x = Math.PI / 2;
+    bolster.position.y = 0.175;
+    bolster.castShadow = true;
+    bolster.receiveShadow = true;
+    root.add(bolster);
+
+    const brassTrim = new THREE.Mesh(new THREE.TorusGeometry(0.505, 0.012, 8, 40), goldMat);
+    brassTrim.rotation.x = Math.PI / 2;
+    brassTrim.position.y = 0.148;
+    root.add(brassTrim);
+    return 0.185;
+  }
 
   if (skinId === 'camphor') {
     const pillowMat = new THREE.MeshStandardMaterial({ color: 0xc93b2b, roughness: 0.72, metalness: 0.06 });
@@ -720,7 +935,28 @@ function buildCustomFishBase(root, skinId, trimHex) {
 
 function addCustomFishEyes(fishPivot, skinId, bodyMat, slotMat, goldMat) {
   for (const zSide of [1, -1]) {
-    if (skinId === 'camphor') {
+    if (skinId === 'cypress_bass') {
+      // Minimalist tranquil carved Zen closed-meditation crescent arches
+      const zenArc = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.015, 8, 20, Math.PI * 0.76), slotMat);
+      zenArc.position.set(0.32, 0.44, zSide * 0.355);
+      zenArc.rotation.y = zSide > 0 ? 0.46 : Math.PI - 0.46;
+      zenArc.rotation.z = Math.PI + 0.36;
+      fishPivot.add(zenArc);
+    } else if (skinId === 'ebony') {
+      // Luminous inlaid antique-gold ring eyes + tiny meditative gold brow dot
+      const eyeGrp = new THREE.Group();
+      eyeGrp.position.set(0.24, 0.47, zSide * 0.395);
+      eyeGrp.rotation.y = zSide > 0 ? 0.52 : Math.PI - 0.52;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.012, 8, 22), goldMat);
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 12), slotMat);
+      center.scale.set(1.0, 1.0, 0.55);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), goldMat);
+      dot.position.set(0, 0.085, 0.006);
+      eyeGrp.add(ring, center, dot);
+      fishPivot.add(eyeGrp);
+    } else if (skinId === 'giant_temple') {
+      // Clean smooth hand-carved mahogany wood above the mouth slit (no eye protrusion)
+    } else if (skinId === 'camphor') {
       const eyeGrp = new THREE.Group();
       eyeGrp.position.set(0.28, 0.455, zSide * 0.375);
       eyeGrp.rotation.y = zSide > 0 ? 0.48 : Math.PI - 0.48;
@@ -774,6 +1010,141 @@ function addCustomFishEyes(fishPivot, skinId, bodyMat, slotMat, goldMat) {
 }
 
 function addCustomFishCraftDetails(fishPivot, skinId, bodyMat, slotMat, goldMat) {
+  if (skinId === 'cypress_bass') {
+    // Aged Cypress (千年古柏木鱼 · Kyoto Zen Wabi-Sabi Hinoki Craft):
+    // Clean minimalist organic Japanese Zen form — NO protruding handle, NO sharp needles!
+    // Smooth flush folded hinoki wood tail + calm carved Karesansui (Zen wave) horizontal side reliefs!
+    const hinokiMat = new THREE.MeshStandardMaterial({ color: 0x764827, roughness: 0.68 });
+    const mossAccentMat = new THREE.MeshStandardMaterial({ color: 0x4f7450, roughness: 0.78 });
+
+    // Smooth flush carved wooden tail fold hugging the rear curve organically
+    for (const zSide of [-1, 1]) {
+      const tailFold = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), hinokiMat);
+      tailFold.scale.set(1.35, 0.95, 0.42);
+      tailFold.position.set(-0.56, 0.35, zSide * 0.045);
+      tailFold.rotation.y = zSide * 0.18;
+      tailFold.castShadow = true;
+      fishPivot.add(tailFold);
+    }
+
+    // Soft rounded mossy Zen pebble accent tucked cleanly on the rear shoulder (zero sharp cones!)
+    const mossKnot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), mossAccentMat);
+    mossKnot.scale.set(1.3, 0.55, 1.0);
+    mossKnot.position.set(-0.49, 0.47, 0.04);
+    fishPivot.add(mossKnot);
+
+    // Serene Karesansui (Zen raked-sand wave) smooth carved side grooves
+    for (const zSide of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.32 - i * 0.04, 0.014, 10, 24, Math.PI * 0.55), slotMat);
+        rib.position.set(-0.04 + i * 0.03, 0.31 - i * 0.055, zSide * 0.355);
+        rib.rotation.x = Math.PI / 2;
+        rib.rotation.z = zSide > 0 ? -Math.PI * 0.28 : Math.PI * 0.72;
+        fishPivot.add(rib);
+      }
+    }
+    return;
+  }
+
+  if (skinId === 'ebony') {
+    // Ancient Ebony (乌木沉香鱼 · Jiangnan Literati Incense & Mala-Bead Craft):
+    // Rounded sculptural obsidian-ebony incense orb with smooth golden Mala prayer beads along the spine
+    // and a compact flush lotus-bud rear clasp (NO sharp spikes, NO protruding large hoop!)
+    const ebonyTailMat = new THREE.MeshStandardMaterial({ color: 0x1e1919, roughness: 0.40, metalness: 0.08 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xc99c4a, roughness: 0.28, metalness: 0.78 });
+
+    // Compact flush carved ebony lotus-bud tail clasp hugging the rear orb tightly
+    const budBody = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), ebonyTailMat);
+    budBody.scale.set(1.18, 0.92, 0.78);
+    budBody.position.set(-0.50, 0.35, 0);
+    budBody.castShadow = true;
+    fishPivot.add(budBody);
+
+    const budCollar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.015, 10, 22), bronzeMat);
+    budCollar.rotation.y = Math.PI / 2;
+    budCollar.position.set(-0.46, 0.35, 0);
+    fishPivot.add(budCollar);
+
+    const budPearl = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 12), bronzeMat);
+    budPearl.position.set(-0.60, 0.35, 0);
+    fishPivot.add(budPearl);
+
+    // Smooth rounded Mala prayer-bead garland (7 polished spherical antique-bronze beads nestled flush along the spine — zero spikes!)
+    for (let i = 0; i < 7; i++) {
+      const a = 0.38 + i * 0.22;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.034, 14, 12), bronzeMat);
+      bead.position.set(-Math.cos(a) * 0.46, 0.36 + Math.sin(a) * 0.455, 0);
+      fishPivot.add(bead);
+    }
+
+    // Twin inlaid golden crescent moon cheek accents
+    for (const zSide of [-1, 1]) {
+      const moon = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 18, Math.PI * 1.15), bronzeMat);
+      moon.position.set(-0.08, 0.38, zSide * 0.465);
+      moon.rotation.y = zSide > 0 ? 0.18 : Math.PI - 0.18;
+      moon.rotation.z = 0.65;
+      fishPivot.add(moon);
+    }
+    return;
+  }
+
+  if (skinId === 'giant_temple') {
+    // Grand Hall Giant Fish (大雄宝殿巨木鱼 · Monumental Chinese Monastery Hall Drum-Fish):
+    // NO protruding handle (real giant hall mokugyo are self-contained monumental carved drums!) & NO sharp spikes!
+    // Features flush-carved golden lotus-pearl medallion recessed on the rear curve, smooth rounded golden temple wave bosses along the spine, and brass acoustic collars!
+    const giantWoodMat = new THREE.MeshStandardMaterial({ color: 0x6e2612, roughness: 0.32, metalness: 0.08 });
+    const pearlMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffe07a,
+      emissive: new THREE.Color(0x6b4308),
+      emissiveIntensity: 0.30,
+      roughness: 0.16,
+      metalness: 0.86,
+      clearcoat: 0.72,
+    });
+
+    // Flush-recessed imperial golden pearl medallion hugged cleanly by smooth carved rear wood lips (zero protruding handle!)
+    const rearMedallion = new THREE.Mesh(new THREE.SphereGeometry(0.115, 22, 18), pearlMat);
+    rearMedallion.scale.set(0.65, 1.0, 1.0);
+    rearMedallion.position.set(-0.54, 0.36, 0);
+    fishPivot.add(rearMedallion);
+
+    const rearFrame = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 10, 26), goldMat);
+    rearFrame.rotation.y = Math.PI / 2;
+    rearFrame.position.set(-0.52, 0.36, 0);
+    fishPivot.add(rearFrame);
+
+    // Smooth rounded flush-carved temple carp-tail wave scrolls hugging the rear cheeks closely
+    for (const zSide of [-1, 1]) {
+      const cheekScroll = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.026, 10, 20, Math.PI * 0.85), giantWoodMat);
+      cheekScroll.position.set(-0.42, 0.36, zSide * 0.18);
+      cheekScroll.rotation.y = zSide > 0 ? 0.55 : Math.PI - 0.55;
+      cheekScroll.rotation.z = Math.PI * 0.55;
+      fishPivot.add(cheekScroll);
+    }
+
+    // Smooth rounded temple wave bosses along the dorsal ridge (graceful dome relief, ZERO sharp spikes!)
+    for (let i = 0; i < 6; i++) {
+      const a = 0.36 + i * 0.23;
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 12), i % 2 === 0 ? goldMat : giantWoodMat);
+      dome.scale.set(1.35, 0.55, 0.85);
+      dome.position.set(-Math.cos(a) * 0.50, 0.38 + Math.sin(a) * 0.445, 0);
+      dome.rotation.z = Math.PI * 0.5 - a;
+      fishPivot.add(dome);
+    }
+
+    // Gilded acoustic sound-hole brass rings flanking the mouth slit
+    for (const pos of [
+      [-0.22, 0.31, 0.45],
+      [0.43, 0.31, 0.31],
+    ]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.014, 8, 20), goldMat);
+      ring.position.set(pos[0], pos[1], pos[2]);
+      ring.rotation.y = pos[0] > 0 ? 0.58 : -0.35;
+      fishPivot.add(ring);
+    }
+    return;
+  }
+
   if (skinId === 'camphor') {
     const dragonWoodMat = new THREE.MeshStandardMaterial({ color: 0x94451c, roughness: 0.42, metalness: 0.06 });
     const pearlMat = new THREE.MeshPhysicalMaterial({
@@ -1106,9 +1477,10 @@ function addCustomFishCraftDetails(fishPivot, skinId, bodyMat, slotMat, goldMat)
 
 export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
   const root = new THREE.Group();
-  if (scale !== 1.0) root.scale.setScalar(scale);
-  const c = fishConfig.colors;
   const skinId = fishConfig.id || 'camphor';
+  const sizeMul = skinId === 'giant_temple' ? 1.32 : skinId === 'ebony' ? 1.06 : 1.0;
+  if (scale * sizeMul !== 1.0) root.scale.setScalar(scale * sizeMul);
+  const c = fishConfig.colors;
 
   const trimHex =
     skinId === 'camphor'
@@ -1123,7 +1495,9 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
               ? 0xf4cf68
               : skinId === 'jazz_brass'
                 ? 0x5cc7bd
-                : 0xf6ebd2;
+                : skinId === 'ebony' || skinId === 'giant_temple' || skinId === 'cypress_bass'
+                  ? (c?.trim ?? 0xe8be58)
+                  : 0xf6ebd2;
   const darkHex =
     skinId === 'camphor'
       ? 0x2c1106
@@ -1137,7 +1511,9 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
               ? 0x5e3b14
               : skinId === 'jazz_brass'
                 ? 0x4f340e
-                : 0x5c290c;
+                : skinId === 'ebony' || skinId === 'giant_temple' || skinId === 'cypress_bass'
+                  ? (c?.dark ?? 0x241008)
+                  : 0x5c290c;
 
   const baseSkinId = skinId === 'sandstone' || skinId === 'jazz_brass' ? 'camphor' : skinId;
   const seatY = buildCustomFishBase(root, baseSkinId, trimHex);
@@ -1147,18 +1523,25 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
   root.add(fishPivot);
 
   const { map: woodTex, bumpMap } = getFishTextures(skinId);
-  const isGlossy = skinId === 'jade' || skinId === 'sakura' || skinId === 'jazz_brass';
-  const bumpScale = skinId === 'jade' ? 0.012 : skinId === 'sakura' ? 0.010 : 0.022;
+  const isGlossy = skinId === 'jade' || skinId === 'sakura' || skinId === 'jazz_brass' || skinId === 'giant_temple';
+  const bumpScale = skinId === 'jade' ? 0.012 : skinId === 'sakura' ? 0.010 : 0.024;
 
   const bodyMat = isGlossy
     ? new THREE.MeshPhysicalMaterial({
         map: woodTex,
         bumpMap,
         bumpScale,
-        roughness: skinId === 'jazz_brass' ? 0.22 : skinId === 'jade' ? 0.14 : 0.16,
+        roughness:
+          skinId === 'jazz_brass'
+            ? 0.22
+            : skinId === 'giant_temple'
+              ? 0.28
+              : skinId === 'jade'
+                ? 0.14
+                : 0.16,
         metalness: skinId === 'jazz_brass' ? 0.58 : 0.04,
-        clearcoat: 0.96,
-        clearcoatRoughness: 0.08,
+        clearcoat: skinId === 'giant_temple' ? 0.65 : 0.96,
+        clearcoatRoughness: skinId === 'giant_temple' ? 0.20 : 0.08,
         emissive: new THREE.Color(c.accent),
         emissiveIntensity: 0.0,
       })
@@ -1177,7 +1560,16 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
 
   const bodyCenterY = 0.34 + (0.16 - seatY) * 0.55;
   const mainBody = new THREE.Mesh(new THREE.SphereGeometry(0.48, 36, 28), bodyMat);
-  mainBody.scale.set(1.16, 0.86, 0.96);
+  // Distinct body silhouette proportions for each wooden fish family!
+  const bodyScale =
+    skinId === 'cypress_bass'
+      ? [1.28, 0.78, 0.86] // Long, low-slung organic Zen mountain block
+      : skinId === 'ebony'
+        ? [1.04, 0.98, 1.02] // Tall, rounded sculptural obsidian drum orb
+        : skinId === 'giant_temple'
+          ? [1.18, 0.94, 1.04] // Massive deep-bellied monastery main-hall dome
+          : [1.16, 0.86, 0.96];
+  mainBody.scale.set(bodyScale[0], bodyScale[1], bodyScale[2]);
   mainBody.position.set(0, bodyCenterY, 0);
   mainBody.castShadow = true;
   mainBody.receiveShadow = true;
@@ -1187,8 +1579,11 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
   detailShift.position.y = bodyCenterY - 0.34;
   fishPivot.add(detailShift);
 
+  const sxRatio = bodyScale[0] / 1.16;
+  const szRatio = bodyScale[2] / 0.96;
+
   const slot = new THREE.Mesh(new THREE.TorusGeometry(0.455, 0.044, 12, 28, Math.PI * 0.72), slotMat);
-  slot.scale.set(1.14, 0.94, 0.86);
+  slot.scale.set(1.14 * sxRatio, 0.94 * szRatio, 0.86);
   slot.rotation.x = Math.PI / 2;
   slot.rotation.z = Math.PI * 0.14;
   slot.position.set(0.02, 0.30, 0.015);
@@ -1197,16 +1592,16 @@ export function createMokugyoRig(fishConfig, { scale = 1.0 } = {}) {
   const holeGeo = new THREE.SphereGeometry(0.076, 16, 14);
   const holeL = new THREE.Mesh(holeGeo, slotMat);
   holeL.scale.set(1.0, 1.0, 0.62);
-  holeL.position.set(-0.22, 0.30, 0.41);
+  holeL.position.set(-0.22 * sxRatio, 0.30, 0.41 * szRatio);
   detailShift.add(holeL);
 
   const holeR = new THREE.Mesh(holeGeo, slotMat);
   holeR.scale.set(1.0, 1.0, 0.62);
-  holeR.position.set(0.42, 0.30, 0.28);
+  holeR.position.set(0.42 * sxRatio, 0.30, 0.28 * szRatio);
   detailShift.add(holeR);
 
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.036, 10, 28, Math.PI * 0.76), bodyMat);
-  lip.scale.set(1.13, 0.94, 0.86);
+  lip.scale.set(1.13 * sxRatio, 0.94 * szRatio, 0.86);
   lip.rotation.x = Math.PI / 2;
   lip.rotation.z = Math.PI * 0.12;
   lip.position.set(0.02, 0.235, 0.015);

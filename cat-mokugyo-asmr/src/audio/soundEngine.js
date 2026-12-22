@@ -12,6 +12,9 @@ const FISH_SAMPLE_PROFILES = [
   'taiyaki',
   'sandstone',
   'jazz_brass',
+  'cypress_bass',
+  'ebony',
+  'giant_temple',
 ];
 
 const BOWL_SAMPLE_PROFILES = [
@@ -22,7 +25,32 @@ const BOWL_SAMPLE_PROFILES = [
   'lotus_gold',
   'talavera_clay',
   'velvet_chime',
+  'tibetan_bass',
 ];
+
+const FISH_GAIN_TRIM = {
+  camphor: 1.12,
+  bamboo: 1.16,
+  taiyaki: 1.08,
+  cypress_bass: 1.04,
+  sandstone: 1.24,
+  ebony: 1.24,
+  giant_temple: 1.26,
+  jazz_brass: 1.24,
+  jade: 1.30,
+  sakura: 1.30,
+};
+
+const BOWL_GAIN_TRIM = {
+  tibetan_bass: 0.82,
+  brass_temple: 0.86,
+  talavera_clay: 0.88,
+  sakura_crystal: 0.90,
+  velvet_chime: 0.96,
+  blue_porcelain: 1.08,
+  lotus_gold: 1.18,
+  celadon_zen: 1.24,
+};
 
 export class SoundEngine {
   constructor() {
@@ -33,16 +61,32 @@ export class SoundEngine {
     this.rainNodes = null;
     this.chimeTimer = null;
 
-    // Pre-fetched real studio-recorded wooden fish (41 KB), alms bowl (421 KB) & seamless real wood fire (141 KB) samples
+    // On-demand LRU-cached audio buffers (frees raw bytes immediately after decode & avoids decoding ~75 MB of unused samples upfront!)
     this.sampleRawBytes = new Map();
     this.sampleBuffers = new Map();
-    this.sampleDecoding = new Set();
+    this.sampleFetchPromises = new Map();
+    this.sampleDecodePromises = new Map();
     this.onSampleDecoded = null;
+    this._sampleUrlMap = this._buildSampleUrlMap();
     // Pooled native <audio> elements for Xiaohongshu offline zip builds (zero fetch() calls!)
     this.localAudioPools = new Map();
-    if (!__XHS_MINITOOL__) {
-      this._prefetchAllRealSamples();
-    }
+  }
+
+  _buildSampleUrlMap() {
+    const map = new Map();
+    FISH_SAMPLE_PROFILES.forEach((p) => {
+      map.set(`fish:${p}`, p === 'sandstone' ? `${this._getSampleUrl('fish', p)}?v=2` : this._getSampleUrl('fish', p));
+    });
+    BOWL_SAMPLE_PROFILES.forEach((p) => {
+      map.set(`bowl:${p}`, this._getSampleUrl('bowl', p));
+    });
+    map.set('foley:fire_hearth', this._getSampleUrl('foley', 'fire_hearth'));
+    map.set('foley:indoor_fireplace', this._getSampleUrl('foley', 'indoor_fireplace'));
+    map.set('foley:grandfather_clock', this._getSampleUrl('foley', 'grandfather_clock'));
+    map.set('foley:palace_window_rain', this._getSampleUrl('foley', 'palace_window_rain'));
+    map.set('foley:highway_cars', `${this._getSampleUrl('foley', 'highway_cars')}?v=2`);
+    map.set('foley:camp_kettle', this._getSampleUrl('foley', 'camp_kettle'));
+    return map;
   }
 
   _getSampleUrl(kind, profile) {
@@ -111,52 +155,118 @@ export class SoundEngine {
     });
   }
 
-  _prefetchAllRealSamples() {
-    if (__XHS_MINITOOL__) return;
-    if (typeof fetch !== 'function') return;
-    const all = [
-      ...FISH_SAMPLE_PROFILES.map((p) => [`fish:${p}`, this._getSampleUrl('fish', p)]),
-      ...BOWL_SAMPLE_PROFILES.map((p) => [`bowl:${p}`, this._getSampleUrl('bowl', p)]),
-      ['foley:fire_hearth', this._getSampleUrl('foley', 'fire_hearth')],
-      ['foley:indoor_fireplace', this._getSampleUrl('foley', 'indoor_fireplace')],
-      ['foley:grandfather_clock', this._getSampleUrl('foley', 'grandfather_clock')],
-      ['foley:palace_window_rain', this._getSampleUrl('foley', 'palace_window_rain')],
-      ['foley:highway_cars', `${this._getSampleUrl('foley', 'highway_cars')}?v=2`],
-      ['foley:camp_kettle', this._getSampleUrl('foley', 'camp_kettle')],
-    ];
-    all.forEach(([key, url]) => {
-      fetch(url)
-        .then((res) => (res.ok ? res.arrayBuffer() : null))
-        .then((arr) => {
-          if (!arr) return;
+  _fetchSampleKey(key) {
+    if (__XHS_MINITOOL__ || typeof fetch !== 'function') return Promise.resolve(null);
+    if (this.sampleBuffers.has(key)) return Promise.resolve(null);
+    if (this.sampleRawBytes.has(key)) return Promise.resolve(this.sampleRawBytes.get(key));
+    if (this.sampleFetchPromises.has(key)) return this.sampleFetchPromises.get(key);
+    const url = this._sampleUrlMap.get(key);
+    if (!url) return Promise.resolve(null);
+
+    const promise = fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((arr) => {
+        if (!arr) return null;
+        if (!this.sampleBuffers.has(key)) {
           this.sampleRawBytes.set(key, arr);
-          if (this.ctx) {
-            this._decodeSampleKey(key);
-          }
-        })
-        .catch(() => {
-          // Graceful fallback if offline fetch fails
-        });
-    });
+        }
+        return arr;
+      })
+      .catch(() => null)
+      .finally(() => {
+        this.sampleFetchPromises.delete(key);
+      });
+
+    this.sampleFetchPromises.set(key, promise);
+    return promise;
+  }
+
+  _evictOverflowBuffers(prefix, maxCount) {
+    const keys = [];
+    for (const k of this.sampleBuffers.keys()) {
+      if (k.startsWith(prefix)) keys.push(k);
+    }
+    while (keys.length > maxCount) {
+      const oldest = keys.shift();
+      this.sampleBuffers.delete(oldest);
+    }
+  }
+
+  evictFoleyBuffers(keepKeys = []) {
+    const keep = new Set(keepKeys);
+    for (const k of Array.from(this.sampleBuffers.keys())) {
+      if (k.startsWith('foley:') && !keep.has(k)) {
+        this.sampleBuffers.delete(k);
+      }
+    }
+    for (const k of Array.from(this.sampleRawBytes.keys())) {
+      if (k.startsWith('foley:') && !keep.has(k)) {
+        this.sampleRawBytes.delete(k);
+      }
+    }
+  }
+
+  ensureSampleLoaded(key) {
+    if (__XHS_MINITOOL__ || !key) return;
+    if (this.sampleBuffers.has(key)) {
+      // Refresh LRU recency
+      const buf = this.sampleBuffers.get(key);
+      this.sampleBuffers.delete(key);
+      this.sampleBuffers.set(key, buf);
+      return;
+    }
+    if (this.ctx) {
+      this._decodeSampleKey(key);
+      return;
+    }
+    this._fetchSampleKey(key);
   }
 
   _decodeSampleKey(key) {
-    if (!this.ctx || this.sampleBuffers.has(key) || this.sampleDecoding.has(key)) return;
-    const raw = this.sampleRawBytes.get(key);
-    if (!raw) return;
-    this.sampleDecoding.add(key);
-    this.ctx
-      .decodeAudioData(raw.slice(0))
+    if (__XHS_MINITOOL__ || !key) return Promise.resolve(null);
+    if (this.sampleBuffers.has(key)) {
+      const buf = this.sampleBuffers.get(key);
+      this.sampleBuffers.delete(key);
+      this.sampleBuffers.set(key, buf);
+      return Promise.resolve(buf);
+    }
+    if (!this.ctx) {
+      this._fetchSampleKey(key);
+      return Promise.resolve(null);
+    }
+    if (this.sampleDecodePromises.has(key)) {
+      return this.sampleDecodePromises.get(key);
+    }
+
+    const ctx = this.ctx;
+    const rawPromise = this.sampleRawBytes.has(key)
+      ? Promise.resolve(this.sampleRawBytes.get(key))
+      : this._fetchSampleKey(key);
+
+    const promise = rawPromise
+      .then((raw) => {
+        if (!raw) return null;
+        if (this.sampleBuffers.has(key)) return this.sampleBuffers.get(key);
+        return ctx.decodeAudioData(raw.slice(0));
+      })
       .then((audioBuf) => {
+        if (!audioBuf) return null;
+        // Immediately drop compressed ArrayBuffer once decoded to cut audio RAM in half!
+        this.sampleRawBytes.delete(key);
         this.sampleBuffers.set(key, audioBuf);
+        if (key.startsWith('fish:')) this._evictOverflowBuffers('fish:', 10);
+        else if (key.startsWith('bowl:')) this._evictOverflowBuffers('bowl:', 4);
+        else if (key.startsWith('foley:')) this._evictOverflowBuffers('foley:', 2);
         this.onSampleDecoded?.(key, audioBuf);
+        return audioBuf;
       })
-      .catch(() => {
-        // Ignore decode errors; fallback synthesizer remains active
-      })
+      .catch(() => null)
       .finally(() => {
-        this.sampleDecoding.delete(key);
+        this.sampleDecodePromises.delete(key);
       });
+
+    this.sampleDecodePromises.set(key, promise);
+    return promise;
   }
 
   ensureContext() {
@@ -197,15 +307,13 @@ export class SoundEngine {
       // Cached 2.8ms padded cotton-mallet contact + wood-grain excitation impulse (instant fallback while MP3 decodes)
       this.malletExcBuffers = [0, 1, 2, 3].map(() => this._createMalletImpulse(this.ctx));
 
-      // Decode all already-prefetched real wooden fish, alms bowl & wood fire MP3 samples right away!
-      FISH_SAMPLE_PROFILES.forEach((p) => this._decodeSampleKey(`fish:${p}`));
-      BOWL_SAMPLE_PROFILES.forEach((p) => this._decodeSampleKey(`bowl:${p}`));
-      this._decodeSampleKey('foley:fire_hearth');
-      this._decodeSampleKey('foley:indoor_fireplace');
-      this._decodeSampleKey('foley:grandfather_clock');
-      this._decodeSampleKey('foley:palace_window_rain');
-      this._decodeSampleKey('foley:highway_cars');
-      this._decodeSampleKey('foley:camp_kettle');
+      // Decode any already-prefetched (or currently fetching) samples right away!
+      for (const key of this.sampleRawBytes.keys()) {
+        this._decodeSampleKey(key);
+      }
+      for (const key of this.sampleFetchPromises.keys()) {
+        this._decodeSampleKey(key);
+      }
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -440,50 +548,66 @@ export class SoundEngine {
       return;
     }
 
-    // 1) Primary Path (Web): Play the REAL studio-recorded wooden fish AudioBuffer!
-    const sampleBuf = this.sampleBuffers.get(`fish:${profile}`) || this.sampleBuffers.get('fish:camphor');
+    // 1) Primary Path (Web): Play THIS wooden fish's own studio-recorded AudioBuffer (never substitute camphor!)
+    const exactKey = `fish:${profile}`;
+    const sampleBuf = this.sampleBuffers.get(exactKey);
     if (sampleBuf) {
-      const src = ctx.createBufferSource();
-      src.buffer = sampleBuf;
-      // Subtle organic hand-strike micro-variation (±1.1% rate) so consecutive knocks feel genuinely hand-tapped
-      const baseRate = softSleep ? 0.965 : 1.0;
-      src.playbackRate.value = baseRate * (1 + (Math.random() - 0.5) * 0.022);
-
-      const gain = ctx.createGain();
-      const humanVol = (0.93 + Math.random() * 0.12) * velocity;
-      gain.gain.setValueAtTime((softSleep ? 0.78 : 0.96) * humanVol, now);
-
-      if (softSleep) {
-        // Gentle bedtime pillow-warm filter so all-night wooden fish feels extra velvety & relaxing
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 2600;
-        lp.Q.value = 0.55;
-        src.connect(lp);
-        lp.connect(gain);
-      } else {
-        src.connect(gain);
-      }
-
-      gain.connect(dest);
-
-      // Subtle quiet-room air reflection
-      if (this.roomSend) {
-        const send = ctx.createGain();
-        send.gain.value = softSleep ? 0.16 : 0.18;
-        gain.connect(send);
-        send.connect(this.roomSend);
-      }
-
-      src.start(now);
+      this.ensureSampleLoaded(exactKey);
+      this._playFishBuffer(ctx, dest, sampleBuf, profile, { velocity, softSleep });
       return;
     }
 
-    // Trigger decode in case bytes arrived right now
-    this._decodeSampleKey(`fish:${profile}`);
+    // If this wooden fish sample is still fetching/decoding on its very first knock, await its real buffer (~5-25ms)
+    // instead of playing the wrong instrument's sound; only fall back to profile-matched synth if loading fails.
+    const requestedAt = performance.now();
+    this._decodeSampleKey(exactKey).then((decodedBuf) => {
+      if (!this.soundOn) return;
+      if (decodedBuf) {
+        if (performance.now() - requestedAt < 1200) {
+          this._playFishBuffer(ctx, dest, decodedBuf, profile, { velocity, softSleep });
+        }
+        return;
+      }
+      this._playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep);
+    });
+  }
 
-    // 2) Instant-boot fallback while the ~5 KB sample finishes decoding
-    this._playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep);
+  _playFishBuffer(ctx, dest, sampleBuf, profile, { velocity = 1.0, softSleep = false } = {}) {
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = sampleBuf;
+    // Subtle organic hand-strike micro-variation (±1.1% rate) so consecutive knocks feel genuinely hand-tapped
+    const baseRate = softSleep ? 0.965 : 1.0;
+    src.playbackRate.value = baseRate * (1 + (Math.random() - 0.5) * 0.022);
+
+    const gain = ctx.createGain();
+    const fishTrim = FISH_GAIN_TRIM[profile] ?? 1.15;
+    const humanVol = (0.94 + Math.random() * 0.12) * velocity;
+    gain.gain.setValueAtTime((softSleep ? 1.02 : 1.26) * fishTrim * humanVol, now);
+
+    if (softSleep) {
+      // Gentle bedtime pillow-warm filter so all-night wooden fish feels extra velvety & relaxing
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2600;
+      lp.Q.value = 0.55;
+      src.connect(lp);
+      lp.connect(gain);
+    } else {
+      src.connect(gain);
+    }
+
+    gain.connect(dest);
+
+    // Subtle quiet-room air reflection
+    if (this.roomSend) {
+      const send = ctx.createGain();
+      send.gain.value = softSleep ? 0.16 : 0.18;
+      gain.connect(send);
+      send.connect(this.roomSend);
+    }
+
+    src.start(now);
   }
 
   _playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep) {
@@ -497,8 +621,11 @@ export class SoundEngine {
       jade: { f0: 780, qMain: 34.0, knockBright: 1.12, bodyWarmth: 0.78, ringGain: 0.16 },
       sakura: { f0: 835, qMain: 28.0, knockBright: 1.02, bodyWarmth: 0.85, ringGain: 0.10 },
       taiyaki: { f0: 585, qMain: 22.0, knockBright: 0.84, bodyWarmth: 1.22, ringGain: 0.0 },
-      sandstone: { f0: 650, qMain: 21.0, knockBright: 1.08, bodyWarmth: 1.10, ringGain: 0.04 },
+      sandstone: { f0: 440, qMain: 25.0, knockBright: 0.78, bodyWarmth: 1.32, ringGain: 0.0 },
       jazz_brass: { f0: 710, qMain: 32.0, knockBright: 1.22, bodyWarmth: 0.90, ringGain: 0.14 },
+      cypress_bass: { f0: 385, qMain: 22.0, knockBright: 0.72, bodyWarmth: 1.36, ringGain: 0.0 },
+      ebony: { f0: 330, qMain: 24.0, knockBright: 0.64, bodyWarmth: 1.45, ringGain: 0.0 },
+      giant_temple: { f0: 255, qMain: 26.0, knockBright: 0.54, bodyWarmth: 1.62, ringGain: 0.0 },
     };
 
     const p = presets[profile] || presets.camphor;
@@ -602,53 +729,70 @@ export class SoundEngine {
       const safeProfile = BOWL_SAMPLE_PROFILES.includes(profile) ? profile : 'brass_temple';
       const url = this._getSampleUrl('bowl', safeProfile);
       const rate = (softSleep ? 0.975 : 1.0) * (1 + (Math.random() - 0.5) * 0.016);
-      const vol = (softSleep ? 0.52 : 0.86) * velocity;
+      const bowlTrim = BOWL_GAIN_TRIM[safeProfile] ?? 0.92;
+      const vol = (softSleep ? 0.42 : 0.64) * bowlTrim * velocity;
       this._playLocalMp3(`bowl:${safeProfile}`, url, vol, rate, () => {
         this._playSynthBowlFallback(ctx, dest, safeProfile, durationSec, velocity, softSleep);
       });
       return;
     }
 
-    // 1) Primary Path: Play the REAL studio-recorded Alms Bowl / Singing Bowl AudioBuffer as in reality!
-    const sampleBuf = this.sampleBuffers.get(`bowl:${profile}`) || this.sampleBuffers.get('bowl:brass_temple');
+    // 1) Primary Path: Play THIS Alms Bowl's own studio-recorded AudioBuffer (never substitute brass_temple!)
+    const exactBowlKey = `bowl:${profile}`;
+    const sampleBuf = this.sampleBuffers.get(exactBowlKey);
     if (sampleBuf) {
-      const src = ctx.createBufferSource();
-      src.buffer = sampleBuf;
-      // Subtle organic natural mallet variation (±0.8% — zero forced musical scale pitch!)
-      src.playbackRate.value = (softSleep ? 0.975 : 1.0) * (1 + (Math.random() - 0.5) * 0.016);
-
-      const gain = ctx.createGain();
-      const vol = (softSleep ? 0.54 : 0.88) * velocity;
-      gain.gain.setValueAtTime(vol, now);
-
-      if (softSleep) {
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 1850;
-        lp.Q.value = 0.55;
-        src.connect(lp);
-        lp.connect(gain);
-      } else {
-        src.connect(gain);
-      }
-
-      gain.connect(dest);
-
-      if (this.roomSend) {
-        const send = ctx.createGain();
-        send.gain.value = softSleep ? 0.30 : 0.36;
-        gain.connect(send);
-        send.connect(this.roomSend);
-      }
-
-      src.start(now);
+      this.ensureSampleLoaded(exactBowlKey);
+      this._playBowlBuffer(ctx, dest, sampleBuf, profile, { velocity, softSleep });
       return;
     }
 
-    this._decodeSampleKey(`bowl:${profile}`);
+    // Await this bowl's real MP3 decode on its first strike instead of playing another bowl's buffer
+    const requestedAt = performance.now();
+    this._decodeSampleKey(exactBowlKey).then((decodedBuf) => {
+      if (!this.soundOn) return;
+      if (decodedBuf) {
+        if (performance.now() - requestedAt < 1500) {
+          this._playBowlBuffer(ctx, dest, decodedBuf, profile, { velocity, softSleep });
+        }
+        return;
+      }
+      this._playSynthBowlFallback(ctx, dest, profile, durationSec, velocity, softSleep);
+    });
+  }
 
-    // 2) Instant-boot fallback while the MP3 finishes decoding
-    this._playSynthBowlFallback(ctx, dest, profile, durationSec, velocity, softSleep);
+  _playBowlBuffer(ctx, dest, sampleBuf, profile, { velocity = 0.95, softSleep = false } = {}) {
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = sampleBuf;
+    // Subtle organic natural mallet variation (±0.8% — zero forced musical scale pitch!)
+    src.playbackRate.value = (softSleep ? 0.975 : 1.0) * (1 + (Math.random() - 0.5) * 0.016);
+
+    const gain = ctx.createGain();
+    const bowlTrim = BOWL_GAIN_TRIM[profile] ?? 0.92;
+    const vol = (softSleep ? 0.44 : 0.64) * bowlTrim * velocity;
+    gain.gain.setValueAtTime(vol, now);
+
+    if (softSleep) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1850;
+      lp.Q.value = 0.55;
+      src.connect(lp);
+      lp.connect(gain);
+    } else {
+      src.connect(gain);
+    }
+
+    gain.connect(dest);
+
+    if (this.roomSend) {
+      const send = ctx.createGain();
+      send.gain.value = softSleep ? 0.30 : 0.36;
+      gain.connect(send);
+      send.connect(this.roomSend);
+    }
+
+    src.start(now);
   }
 
   _playSynthBowlFallback(ctx, dest, profile, durationSec, velocity, softSleep) {
@@ -661,6 +805,7 @@ export class SoundEngine {
       lotus_gold: 440,
       talavera_clay: 618,
       velvet_chime: 710,
+      tibetan_bass: 262,
     };
     const fSing = fallbackFreqs[profile] || 498;
     const fHum = fSing * 0.357;
@@ -673,6 +818,7 @@ export class SoundEngine {
       lotus_gold: { humGain: 0.34, singGain: 0.38, midRatio: 1.852, midGain: 0.24, ringRatio: 2.89, ringGain: 0.22, beatHz: 1.08, decayMul: 1.22, lpHz: 3400 },
       talavera_clay: { humGain: 0.26, singGain: 0.36, midRatio: 1.78, midGain: 0.16, ringRatio: 2.64, ringGain: 0.12, beatHz: 0.85, decayMul: 0.82, lpHz: 2600 },
       velvet_chime: { humGain: 0.24, singGain: 0.38, midRatio: 2.000, midGain: 0.24, ringRatio: 2.99, ringGain: 0.22, beatHz: 0.80, decayMul: 1.14, lpHz: 4400 },
+      tibetan_bass: { humGain: 0.42, singGain: 0.36, midRatio: 1.88, midGain: 0.18, ringRatio: 2.74, ringGain: 0.12, beatHz: 0.62, decayMul: 1.32, lpHz: 2100 },
     };
 
     const p = presets[profile] || presets.brass_temple;
@@ -684,7 +830,7 @@ export class SoundEngine {
     lp.frequency.setValueAtTime(softSleep ? Math.min(1450, p.lpHz) : p.lpHz, now);
     lp.frequency.exponentialRampToValueAtTime(Math.max(fSing * 1.5, 850), now + baseDecay);
     lp.Q.value = 0.6;
-    lp.connect(this.masterGain);
+    lp.connect(dest);
 
     // Rich quiet-temple reverb send for floating 3D bronze tail
     if (this.roomSend) {

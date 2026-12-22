@@ -103,13 +103,14 @@ const DEFAULT_STATE = {
   // Sleep / ASMR Mode state
   sleepConfig: {
     fishEnabled: true,
-    fishVolume: 0.50,
+    fishVolume: 1.0,
     fishBpm: 32,
     fishSlowDown: true,
     bowlEnabled: true,
-    bowlVolume: 0.56,
+    bowlVolume: 1.0,
     bowlEvery: 6,
     sleepRhythmV2: true,
+    sleepLoudnessParityV1: true,
     sceneVolume: 0.58,
     sceneLayerVolumes: {},
     propVolumes: {
@@ -153,7 +154,19 @@ export class GameStore {
     }
     const unlockedScenes = ['home', ...SCENES.map((s) => s.id)];
     const activeScene = unlockedScenes.includes(parsed.activeScene) ? parsed.activeScene : 'home';
-    const unlockedFish = Array.isArray(parsed.unlockedFish) ? parsed.unlockedFish : ['camphor'];
+    const rawFish = Array.isArray(parsed.unlockedFish) ? parsed.unlockedFish : ['camphor'];
+    const hadRosewoodEquipped = parsed.equippedFish === 'rosewood';
+    const migratedFishSet = new Set(rawFish.filter((id) => id !== 'rosewood'));
+    migratedFishSet.add('camphor');
+    if (hadRosewoodEquipped) {
+      migratedFishSet.add('sandstone');
+    }
+    const unlockedFish = Array.from(migratedFishSet);
+    const equippedFish = hadRosewoodEquipped
+      ? 'sandstone'
+      : FISH_SKINS.some((f) => f.id === parsed.equippedFish)
+        ? parsed.equippedFish
+        : 'camphor';
     const unlockedBowls = Array.isArray(parsed.unlockedBowls) && parsed.unlockedBowls.length > 0
       ? parsed.unlockedBowls
       : ['brass_temple'];
@@ -186,6 +199,7 @@ export class GameStore {
       bowlEvery: sharedBowlEvery,
     };
 
+    const hasParityMigration = Boolean(rawSleep.sleepLoudnessParityV1);
     const migratedSleep = {
       ...DEFAULT_STATE.sleepConfig,
       ...rawSleep,
@@ -193,8 +207,10 @@ export class GameStore {
       fishBpm: sharedAuto.fishBpm,
       bowlEnabled: sharedAuto.bowlEnabled,
       bowlEvery: sharedAuto.bowlEvery,
-      bowlVolume: rawSleep.bowlVolume ?? 0.56,
+      fishVolume: hasParityMigration ? (rawSleep.fishVolume ?? 1.0) : 1.0,
+      bowlVolume: hasParityMigration ? (rawSleep.bowlVolume ?? 1.0) : 1.0,
       sleepRhythmV2: true,
+      sleepLoudnessParityV1: true,
       propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
     };
 
@@ -207,6 +223,7 @@ export class GameStore {
       unlockedCats,
       equippedHat: 'none',
       unlockedHats: ['none'],
+      equippedFish,
       unlockedFish,
       unlockedBowls,
       equippedBowl,

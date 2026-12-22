@@ -1,6 +1,28 @@
 import * as THREE from 'three';
 
 const bowlTexCache = new Map();
+let sharedBowlHaloTex = null;
+
+function getSharedBowlHaloTexture() {
+  if (sharedBowlHaloTex) return sharedBowlHaloTex;
+  const haloCanvas = document.createElement('canvas');
+  haloCanvas.width = 256;
+  haloCanvas.height = 256;
+  const hctx = haloCanvas.getContext('2d');
+  const hGrad = hctx.createRadialGradient(128, 128, 70, 128, 128, 124);
+  hGrad.addColorStop(0.0, 'rgba(246, 224, 168, 0.0)');
+  hGrad.addColorStop(0.42, 'rgba(246, 224, 168, 0.08)');
+  hGrad.addColorStop(0.62, 'rgba(248, 230, 180, 0.65)');
+  hGrad.addColorStop(0.76, 'rgba(240, 212, 148, 0.24)');
+  hGrad.addColorStop(1.0, 'rgba(236, 200, 130, 0.0)');
+  hctx.fillStyle = hGrad;
+  hctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(haloCanvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData = { shared: true };
+  sharedBowlHaloTex = tex;
+  return tex;
+}
 
 function getBowlTextures(skinId = 'brass_temple') {
   if (bowlTexCache.has(skinId)) return bowlTexCache.get(skinId);
@@ -281,6 +303,77 @@ function getBowlTextures(skinId = 'brass_temple') {
       ctx.arc(cx, 170, 7, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (skinId === 'tibetan_bass') {
+    // Deep hand-hammered antique Himalayan smoked-bronze singing bowl (warm burnished gold rim + dark aged patina belly)
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0.0, '#d8aa54');
+    grad.addColorStop(0.18, '#8a602c');
+    grad.addColorStop(0.42, '#4a321c');
+    grad.addColorStop(0.74, '#2d1e12');
+    grad.addColorStop(1.0, '#1c120a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Heavy hand-forged dimple texture across the dark bronze belly
+    for (let i = 0; i < 420; i++) {
+      const x = rand() * W;
+      const y = 46 + rand() * (H - 86);
+      const r = 7 + rand() * 14;
+      const g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, r);
+      g.addColorStop(0, i % 3 === 0 ? 'rgba(228, 178, 92, 0.22)' : 'rgba(130, 88, 42, 0.18)');
+      g.addColorStop(1, 'rgba(18, 10, 4, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      bctx.fillStyle = i % 2 === 0 ? 'rgba(84, 84, 84, 0.50)' : 'rgba(154, 154, 154, 0.42)';
+      bctx.beginPath();
+      bctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+      bctx.fill();
+    }
+
+    // Antique gilded double collar & engraved Tibetan cloud-lotus fret band
+    ctx.fillStyle = 'rgba(228, 184, 96, 0.78)';
+    ctx.fillRect(0, 102, W, 6);
+    ctx.fillRect(0, 146, W, 6);
+    ctx.strokeStyle = 'rgba(236, 196, 112, 0.65)';
+    ctx.lineWidth = 3.0;
+    const motifs = 18;
+    for (let i = 0; i < motifs; i++) {
+      const cx = (i + 0.5) * (W / motifs);
+      ctx.beginPath();
+      ctx.arc(cx, 127, 13, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, 127, 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      bctx.strokeStyle = '#dcdcdc';
+      bctx.lineWidth = 3.5;
+      bctx.beginPath();
+      bctx.arc(cx, 127, 13, 0, Math.PI * 2);
+      bctx.stroke();
+    }
+
+    // Soft burnished gold lower lotus-petal arches
+    const petals = 14;
+    for (let i = 0; i < petals; i++) {
+      const cx = (i + 0.5) * (W / petals);
+      ctx.strokeStyle = 'rgba(214, 168, 84, 0.36)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 30, 290);
+      ctx.quadraticCurveTo(cx, 192, cx + 30, 290);
+      ctx.stroke();
+
+      bctx.strokeStyle = '#c8c8c8';
+      bctx.lineWidth = 3.5;
+      bctx.beginPath();
+      bctx.moveTo(cx - 28, 288);
+      bctx.quadraticCurveTo(cx, 196, cx + 28, 288);
+      bctx.stroke();
+    }
   } else {
     // velvet_chime (Versailles gilded crystal)
     const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -325,10 +418,12 @@ function getBowlTextures(skinId = 'brass_temple') {
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.ClampToEdgeWrapping;
   map.anisotropy = 4;
+  map.userData = { shared: true };
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+  bumpMap.userData = { shared: true };
 
   const bundle = { map, bumpMap };
   bowlTexCache.set(skinId, bundle);
@@ -351,7 +446,9 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
   };
 
   const root = new THREE.Group();
-  root.scale.setScalar(scale);
+  const isBassBowl = skinId === 'tibetan_bass';
+  const sizeMul = isBassBowl ? 1.14 : 1.0;
+  root.scale.setScalar(scale * sizeMul);
 
   // 1) Embroidered Temple Ring Cushion (钵垫)
   const cushionGroup = new THREE.Group();
@@ -384,10 +481,11 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
   cushionPiping.position.y = 0.072;
   cushionGroup.add(cushionPiping);
 
-  // 4 little golden corner knots around cushion
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), trimMat);
+  // Decorative golden knots around cushion (8 temple beads for Himalayan Bass Bowl, 4 knots for standard bowls)
+  const knotCount = isBassBowl ? 8 : 4;
+  for (let i = 0; i < knotCount; i++) {
+    const a = (i / knotCount) * Math.PI * 2 + Math.PI / 4;
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(isBassBowl ? 0.026 : 0.032, 10, 8), trimMat);
     knot.position.set(Math.cos(a) * 0.368, 0.055, Math.sin(a) * 0.368);
     cushionGroup.add(knot);
   }
@@ -399,24 +497,45 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
   root.add(bowlPivot);
 
   // Profile goes from outer base -> rounded belly -> upper lip -> down inner wall -> inner floor!
-  const profile = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.19, 0.0),
-    new THREE.Vector2(0.27, 0.045),
-    new THREE.Vector2(0.355, 0.145),
-    new THREE.Vector2(0.395, 0.275),
-    new THREE.Vector2(0.388, 0.395),
-    new THREE.Vector2(0.372, 0.445), // outer lip
-    new THREE.Vector2(0.348, 0.452), // rounded rim crown
-    new THREE.Vector2(0.326, 0.432), // inner lip
-    new THREE.Vector2(0.335, 0.32),
-    new THREE.Vector2(0.305, 0.19),
-    new THREE.Vector2(0.215, 0.088),
-    new THREE.Vector2(0.0, 0.068), // inner floor
-  ];
+  // Himalayan Bass Bowl uses a wider, deeper hand-hammered Jambati sanctuary profile with a thicker rolled bronze lip
+  const profile = isBassBowl
+    ? [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.22, 0.0),
+        new THREE.Vector2(0.32, 0.05),
+        new THREE.Vector2(0.405, 0.155),
+        new THREE.Vector2(0.435, 0.285),
+        new THREE.Vector2(0.422, 0.405),
+        new THREE.Vector2(0.405, 0.462), // thick outer lip
+        new THREE.Vector2(0.376, 0.472), // broad rounded rim crown
+        new THREE.Vector2(0.350, 0.448), // inner lip
+        new THREE.Vector2(0.362, 0.325),
+        new THREE.Vector2(0.328, 0.195),
+        new THREE.Vector2(0.235, 0.092),
+        new THREE.Vector2(0.0, 0.072), // inner floor
+      ]
+    : [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.19, 0.0),
+        new THREE.Vector2(0.27, 0.045),
+        new THREE.Vector2(0.355, 0.145),
+        new THREE.Vector2(0.395, 0.275),
+        new THREE.Vector2(0.388, 0.395),
+        new THREE.Vector2(0.372, 0.445), // outer lip
+        new THREE.Vector2(0.348, 0.452), // rounded rim crown
+        new THREE.Vector2(0.326, 0.432), // inner lip
+        new THREE.Vector2(0.335, 0.32),
+        new THREE.Vector2(0.305, 0.19),
+        new THREE.Vector2(0.215, 0.088),
+        new THREE.Vector2(0.0, 0.068), // inner floor
+      ];
 
   const { map, bumpMap } = getBowlTextures(skinId);
-  const isMetal = skinId === 'brass_temple' || skinId === 'lotus_gold' || skinId === 'velvet_chime';
+  const isMetal =
+    skinId === 'brass_temple' ||
+    skinId === 'lotus_gold' ||
+    skinId === 'velvet_chime' ||
+    skinId === 'tibetan_bass';
   const isCrystal = skinId === 'sakura_crystal';
 
   const bowlMat = isCrystal
@@ -435,9 +554,9 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
         color: 0xffffff,
         map,
         bumpMap,
-        bumpScale: isMetal ? 0.01 : 0.006,
-        roughness: isMetal ? 0.26 : 0.22,
-        metalness: isMetal ? 0.72 : 0.08,
+        bumpScale: isBassBowl ? 0.018 : isMetal ? 0.01 : 0.006,
+        roughness: isBassBowl ? 0.34 : isMetal ? 0.26 : 0.22,
+        metalness: isBassBowl ? 0.78 : isMetal ? 0.72 : 0.08,
       });
 
   const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 44), bowlMat);
@@ -446,6 +565,9 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
   bowlPivot.add(bowlMesh);
 
   // Gleaming burnished top rim torus for extra specular pop!
+  const rimY = isBassBowl ? 0.468 : 0.445;
+  const rimRadius = isBassBowl ? 0.382 : 0.355;
+  const rimTube = isBassBowl ? 0.022 : 0.016;
   const rimMat = new THREE.MeshStandardMaterial({
     color: col.rim,
     roughness: isMetal ? 0.18 : 0.24,
@@ -453,14 +575,14 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
     emissive: new THREE.Color(col.accent),
     emissiveIntensity: 0.05,
   });
-  const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.016, 12, 44), rimMat);
+  const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(rimRadius, rimTube, 12, 44), rimMat);
   rimMesh.rotation.x = Math.PI / 2;
-  rimMesh.position.y = 0.445;
+  rimMesh.position.y = rimY;
   bowlPivot.add(rimMesh);
 
   // Subtle decorative inner lotus medallion on the bowl floor
   const floorMedallion = new THREE.Mesh(
-    new THREE.RingGeometry(0.04, 0.095, 24),
+    new THREE.RingGeometry(0.04, isBassBowl ? 0.125 : 0.095, 24),
     new THREE.MeshStandardMaterial({
       color: col.rim,
       roughness: 0.3,
@@ -469,24 +591,11 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
     })
   );
   floorMedallion.rotation.x = -Math.PI / 2;
-  floorMedallion.position.y = 0.072;
+  floorMedallion.position.y = isBassBowl ? 0.076 : 0.072;
   bowlPivot.add(floorMedallion);
 
-  // 3) Subtle Translucent Harmonic Sound Halo (normal alpha blend — calm, never glaring!)
-  const haloCanvas = document.createElement('canvas');
-  haloCanvas.width = 256;
-  haloCanvas.height = 256;
-  const hctx = haloCanvas.getContext('2d');
-  const hGrad = hctx.createRadialGradient(128, 128, 70, 128, 128, 124);
-  hGrad.addColorStop(0.0, 'rgba(246, 224, 168, 0.0)');
-  hGrad.addColorStop(0.42, 'rgba(246, 224, 168, 0.08)');
-  hGrad.addColorStop(0.62, 'rgba(248, 230, 180, 0.65)');
-  hGrad.addColorStop(0.76, 'rgba(240, 212, 148, 0.24)');
-  hGrad.addColorStop(1.0, 'rgba(236, 200, 130, 0.0)');
-  hctx.fillStyle = hGrad;
-  hctx.fillRect(0, 0, 256, 256);
-  const haloTex = new THREE.CanvasTexture(haloCanvas);
-  haloTex.colorSpace = THREE.SRGBColorSpace;
+  // 3) Subtle Translucent Harmonic Sound Halo (shared cached texture — zero per-bowl GPU leak!)
+  const haloTex = getSharedBowlHaloTexture();
 
   const haloMat = new THREE.MeshBasicMaterial({
     color: col.accent,
@@ -496,9 +605,10 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const haloRing = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.04), haloMat);
+  const haloRing = new THREE.Mesh(new THREE.PlaneGeometry(isBassBowl ? 1.18 : 1.04, isBassBowl ? 1.18 : 1.04), haloMat);
   haloRing.rotation.x = -Math.PI / 2;
-  haloRing.position.y = 0.455;
+  haloRing.position.y = rimY + 0.01;
+  haloRing.raycast = () => {};
   bowlPivot.add(haloRing);
 
   return {
@@ -507,6 +617,7 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
     rimMat,
     haloRing,
     haloMat,
+    rimY: isBassBowl ? 0.472 : 0.452,
     accentColor: col.accent,
   };
 }

@@ -555,6 +555,7 @@ export class AsmrSleepEngine {
     this.ambientActive = false;
     this.rhythmActive = false;
     this.busGain = null;
+    this.instrumentGain = null;
     this.noiseBuffer = null;
     this.brownBuffer = null;
     this.foleyCache = new Map();
@@ -569,7 +570,7 @@ export class AsmrSleepEngine {
     // Shared Wooden Fish + Alms Bowl sleep scheduler (gradually eases 1.0x -> 0.9x @3m -> 0.8x @10m -> 0.7x @30m+)
     this.fishTimer = null;
     this.fishEnabled = true;
-    this.fishVolume = 0.50;
+    this.fishVolume = 1.0;
     this.fishBpm = 54;
     this.fishSlowDown = true;
     this.effectiveBpm = 54;
@@ -579,7 +580,7 @@ export class AsmrSleepEngine {
 
     // Alms Bowl gentle bedtime chimes woven into the shared cadence
     this.bowlEnabled = true;
-    this.bowlVolume = 0.56;
+    this.bowlVolume = 1.0;
     this.bowlProfile = 'brass_temple';
     this.bowlEvery = 12;
     this.fishBeatsSinceBowl = 0;
@@ -603,6 +604,14 @@ export class AsmrSleepEngine {
       this.busGain = ctx.createGain();
       this.busGain.gain.value = 0.0001;
       this.busGain.connect(this.soundEngine.compressor || ctx.destination);
+    }
+
+    if (!this.instrumentGain) {
+      // Routes Sleep Mode instruments straight into SoundEngine.masterGain at unity (1.0)
+      // so loudness & room reverb balance are 1:1 identical to Wake-Up Mode, while still fading cleanly on sleep timer end.
+      this.instrumentGain = ctx.createGain();
+      this.instrumentGain.gain.value = 1.0;
+      this.instrumentGain.connect(this.soundEngine.masterGain || this.soundEngine.compressor || ctx.destination);
     }
 
     if (!this.noiseBuffer) {
@@ -693,6 +702,9 @@ export class AsmrSleepEngine {
       const oldLayers = Array.from(this.layerGroups.values());
       this.layerGroups.clear();
       oldLayers.forEach((g) => this._disposeGroup(g));
+      this.foleyCache.clear();
+      this.pluckCache.clear();
+      this.soundEngine.evictFoleyBuffers?.();
       if (!this.rhythmActive) {
         this.active = false;
         const ctx = this.soundEngine.ctx;
@@ -730,6 +742,10 @@ export class AsmrSleepEngine {
     const targetMaster = this.soundEngine.soundOn ? 0.95 : 0.0001;
     this.busGain.gain.cancelScheduledValues(now);
     this.busGain.gain.setTargetAtTime(targetMaster, now, 0.25);
+    if (this.instrumentGain) {
+      this.instrumentGain.gain.cancelScheduledValues(now);
+      this.instrumentGain.gain.setValueAtTime(1.0, now);
+    }
 
     if (wantAmbient) {
       // Preserve the already-playing scene soundscape untouched when entering Sleep Mode (no restart, no welcome chime!)
@@ -765,6 +781,10 @@ export class AsmrSleepEngine {
         this.busGain.gain.cancelScheduledValues(ctx.currentTime);
         this.busGain.gain.setTargetAtTime(target, ctx.currentTime, 0.2);
       }
+      if (this.instrumentGain && ctx) {
+        this.instrumentGain.gain.cancelScheduledValues(ctx.currentTime);
+        this.instrumentGain.gain.setTargetAtTime(1.0, ctx.currentTime, 0.08);
+      }
       return;
     }
 
@@ -779,21 +799,36 @@ export class AsmrSleepEngine {
       this.busGain.gain.cancelScheduledValues(now);
       this.busGain.gain.setTargetAtTime(0.0001, now, 0.18);
     }
+    if (this.instrumentGain && ctx) {
+      const now = ctx.currentTime;
+      this.instrumentGain.gain.cancelScheduledValues(now);
+      this.instrumentGain.gain.setTargetAtTime(0.0001, now, 0.18);
+    }
 
     const oldLayers = Array.from(this.layerGroups.values());
     this.layerGroups.clear();
 
     setTimeout(() => {
       oldLayers.forEach((g) => this._disposeGroup(g));
+      if (!this.ambientActive) {
+        this.foleyCache.clear();
+        this.pluckCache.clear();
+        this.soundEngine.evictFoleyBuffers?.();
+      }
     }, 450);
   }
 
   setFadeMultiplier(mult) {
     this.fadeMultiplier = Math.max(0.0001, Math.min(1, mult));
     const ctx = this.soundEngine.ctx;
-    if (this.active && this.busGain && ctx) {
-      const target = this.soundEngine.soundOn ? 0.95 * this.fadeMultiplier : 0.0001;
-      this.busGain.gain.setTargetAtTime(Math.max(0.0001, target), ctx.currentTime, 0.25);
+    if (this.active && ctx) {
+      if (this.busGain) {
+        const target = this.soundEngine.soundOn ? 0.95 * this.fadeMultiplier : 0.0001;
+        this.busGain.gain.setTargetAtTime(Math.max(0.0001, target), ctx.currentTime, 0.25);
+      }
+      if (this.instrumentGain) {
+        this.instrumentGain.gain.setTargetAtTime(Math.max(0.0001, this.fadeMultiplier), ctx.currentTime, 0.25);
+      }
     }
   }
 
@@ -807,7 +842,7 @@ export class AsmrSleepEngine {
     const ctx = this._ensureCtx();
     if (!ctx || !this.soundEngine.soundOn) return;
     if (this.fishVolume > 0.01) {
-      this._playSoftSleepMokugyo(0.84);
+      this._playSoftSleepMokugyo(1.0);
     }
     this.onFishPulse?.();
   }
@@ -816,7 +851,7 @@ export class AsmrSleepEngine {
     const ctx = this._ensureCtx();
     if (!ctx || !this.soundEngine.soundOn) return;
     if (this.bowlVolume > 0.01) {
-      this._playSoftSleepBowl(0.88);
+      this._playSoftSleepBowl(0.95);
     }
     this.onBowlPulse?.();
   }
@@ -844,6 +879,12 @@ export class AsmrSleepEngine {
       (typeof fishEnabled === 'boolean' && fishEnabled !== this.fishEnabled) ||
       (typeof bowlEnabled === 'boolean' && bowlEnabled !== this.bowlEnabled);
 
+    if (sceneChanged) {
+      // Release previous scene's synthesized stereo foley buffers & heavy decoded foley MP3s immediately!
+      this.foleyCache.clear();
+      this.pluckCache.clear();
+      this.soundEngine.evictFoleyBuffers?.();
+    }
     if (sceneId) this.sceneId = sceneId;
     if (catId) this.catId = catId;
     if (fishProfile) this.fishProfile = fishProfile;
@@ -986,7 +1027,7 @@ export class AsmrSleepEngine {
 
       if (!this.fishEnabled && this.bowlEnabled) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl(0.84);
+          this._playSoftSleepBowl(0.94);
           this.onBowlPulse?.();
         }
         // Solo Alms Bowl slows down cleanly with the exact same 1.0x -> 0.9x -> 0.8x -> 0.7x multiplier
@@ -994,14 +1035,15 @@ export class AsmrSleepEngine {
         nextDelayMs = Math.round(baseBowlMs / Math.max(0.7, curMult));
       } else if (this.bowlEnabled && (isFirst || this.fishBeatsSinceBowl >= this.bowlEvery)) {
         if (this.soundEngine.soundOn && this.bowlVolume > 0.01) {
-          this._playSoftSleepBowl(isFirst ? 0.86 : 0.80);
+          this._playSoftSleepBowl(isFirst ? 0.92 : 0.95);
           this.onBowlPulse?.();
         }
         this.fishBeatsSinceBowl = 0;
         const bowlPauseMul = isFirst ? 2.6 : 2.4;
         nextDelayMs = Math.max(2200, Math.min(6400, Math.round(curBaseMs * bowlPauseMul)));
       } else {
-        const breathVel = this.breathParity % 2 === 0 ? 0.84 : 0.70;
+        const mod = this.breathParity % 4;
+        const breathVel = mod === 0 ? 0.94 : mod === 2 ? 0.88 : mod === 1 ? 0.84 : 0.82;
         this.breathParity += 1;
         if (this.soundEngine.soundOn && this.fishVolume > 0.01) {
           this._playSoftSleepMokugyo(breathVel);
@@ -1014,24 +1056,28 @@ export class AsmrSleepEngine {
     }, delayMs);
   }
 
-  _playSoftSleepMokugyo(breathVel = 0.78) {
-    if (!this.soundEngine.ctx || !this.busGain) return;
-    // Keep the exact same natural Wooden Fish sound effect as normal mode (zero pitch drop or muffling filter!)
+  _playSoftSleepMokugyo(baseVel = 1.0) {
+    if (!this.soundEngine.ctx || !this.instrumentGain) return;
+    const vol = Math.max(0, Math.min(1, this.fishVolume));
+    if (vol <= 0.01) return;
+    // Exact same Wooden Fish loudness & acoustic path as Wake-Up Mode (100% slider = 1:1 parity)
     this.soundEngine.playRealMokugyo(this.fishProfile, {
-      velocity: Math.min(1.0, Math.max(0.25, this.fishVolume * 1.15) * breathVel),
+      velocity: baseVel * vol,
       softSleep: false,
-      targetNode: this.busGain,
+      targetNode: this.instrumentGain,
     });
   }
 
-  _playSoftSleepBowl(velScale = 0.82) {
-    if (!this.soundEngine.ctx || !this.busGain) return;
-    // Keep the exact same natural Alms Bowl sound effect as normal mode (zero pitch drop or muffling filter!)
+  _playSoftSleepBowl(baseVel = 0.95) {
+    if (!this.soundEngine.ctx || !this.instrumentGain) return;
+    const vol = Math.max(0, Math.min(1, this.bowlVolume));
+    if (vol <= 0.01) return;
+    // Exact same Alms Bowl loudness & acoustic path as Wake-Up Mode (100% slider = 1:1 parity)
     this.soundEngine.playAlmsBowlNote(this.bowlProfile, null, {
       durationSec: 9.0,
-      velocity: Math.min(1.0, Math.max(0.25, this.bowlVolume * 1.15) * velScale),
+      velocity: baseVel * vol,
       softSleep: false,
-      targetNode: this.busGain,
+      targetNode: this.instrumentGain,
     });
   }
 

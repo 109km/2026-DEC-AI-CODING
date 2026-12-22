@@ -33,6 +33,7 @@ export function makeCachedCanvasTexture(key, width, height, drawFn, { repeat = [
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat[0], repeat[1]);
+  tex.userData = { shared: true };
   texCache.set(key, tex);
   return tex;
 }

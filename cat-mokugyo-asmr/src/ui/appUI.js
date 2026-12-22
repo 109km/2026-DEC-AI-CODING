@@ -522,6 +522,7 @@ export class AppUI {
       this._clearSleepHudTimer();
       this._setSleepHudIdle(false);
     }
+    this.el.app?.classList.toggle('is-sleep-dimmed', this.sleepDimmed);
     this.el.sleepDimVeil?.classList.toggle('hidden', !this.sleepDimmed);
     this.cb.onSleepDimChange?.(this.sleepDimmed);
     if (this.sleepDimmed) {
@@ -531,9 +532,10 @@ export class AppUI {
     }
   }
 
-  updateSleepReadout({ clockText, timerText, dreamMerit, breathPhase, isDeepSleep, rateMult, effectiveBpm } = {}) {
+  updateSleepReadout({ clockText, timerText, timerEnded, dreamMerit, breathPhase, isDeepSleep, rateMult, effectiveBpm } = {}) {
     if (typeof clockText === 'string') this._sleepReadout.clockText = clockText;
     if (typeof timerText === 'string') this._sleepReadout.timerText = timerText;
+    if (typeof timerEnded === 'boolean') this._sleepReadout.timerEnded = timerEnded;
     if (typeof dreamMerit === 'number') this._sleepReadout.dreamMerit = dreamMerit;
     if (typeof breathPhase === 'number') this._sleepReadout.breathPhase = breathPhase;
     if (typeof isDeepSleep === 'boolean') this._sleepReadout.isDeepSleep = isDeepSleep;
@@ -768,8 +770,12 @@ export class AppUI {
       this.el.sleepDimClock.textContent = this._sleepReadout.clockText || '23:00';
     }
     if (this.el.sleepDimMeta) {
-      const fishBrief = cfg.fishEnabled ? `🪵 ${cfg.fishBpm} BPM` : `🪵 ${lang === 'zh' ? '静音' : 'Off'}`;
-      this.el.sleepDimMeta.textContent = `${fishBrief} · ${profile.emoji} ${profile.name[lang]}`;
+      if (this._sleepReadout.timerEnded) {
+        this.el.sleepDimMeta.textContent = lang === 'zh' ? '猫猫已蜷缩安眠 · 晚安好梦' : 'Curled up asleep · Sweet dreams';
+      } else {
+        const fishBrief = cfg.fishEnabled ? `🪵 ${cfg.fishBpm} BPM` : `🪵 ${lang === 'zh' ? '静音' : 'Off'}`;
+        this.el.sleepDimMeta.textContent = `${fishBrief} · ${profile.emoji} ${profile.name[lang]}`;
+      }
     }
     if (this.el.sleepDimTimer) {
       const showTimer = cfg.timerMinutes > 0 && Boolean(this._sleepReadout.timerText);
@@ -1047,9 +1053,9 @@ export class AppUI {
           : 'Bowl OFF';
     }
     const fishVolVal = this.el.sheetBody.querySelector('[data-asmr-val="fishVolume"]');
-    if (fishVolVal) fishVolVal.textContent = `${Math.round(cfg.fishVolume * 100)}%`;
+    if (fishVolVal) fishVolVal.textContent = `${Math.round((cfg.fishVolume ?? 1.0) * 100)}%`;
     const bowlVolVal = this.el.sheetBody.querySelector('[data-asmr-val="bowlVolume"]');
-    if (bowlVolVal) bowlVolVal.textContent = `${Math.round((cfg.bowlVolume ?? 0.56) * 100)}%`;
+    if (bowlVolVal) bowlVolVal.textContent = `${Math.round((cfg.bowlVolume ?? 1.0) * 100)}%`;
     const fishBpmVal = this.el.sheetBody.querySelector('[data-asmr-val="fishBpm"]');
     if (fishBpmVal) {
       const sec = (60 / Math.max(20, cfg.fishBpm)).toFixed(1);
@@ -1273,7 +1279,8 @@ export class AppUI {
     const fish = this.store.getFish();
     const bowl = this.store.getBowl();
     const bowlOn = cfg.bowlEnabled !== false;
-    const bowlVol = cfg.bowlVolume ?? 0.56;
+    const fishVol = cfg.fishVolume ?? 1.0;
+    const bowlVol = cfg.bowlVolume ?? 1.0;
     const profile = SCENE_ASMR_PROFILES[s.activeScene] || SCENE_ASMR_PROFILES.home;
 
     const wrap = document.createElement('div');
@@ -1295,9 +1302,9 @@ export class AppUI {
       <div class="asmr-row">
         <div class="asmr-row-top">
           <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼音量' : 'Wooden Fish Volume'}</span>
-          <span class="asmr-row-val" data-asmr-val="fishVolume">${Math.round(cfg.fishVolume * 100)}%</span>
+          <span class="asmr-row-val" data-asmr-val="fishVolume">${Math.round(fishVol * 100)}%</span>
         </div>
-        <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${Math.round(cfg.fishVolume * 100)}" data-asmr-slider="fishVolume" />
+        <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${Math.round(fishVol * 100)}" data-asmr-slider="fishVolume" />
       </div>
       <div class="sleep-section-head" style="margin-top: 10px;">
         <div>
