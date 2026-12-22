@@ -304,74 +304,131 @@ function getBowlTextures(skinId = 'brass_temple') {
       ctx.fill();
     }
   } else if (skinId === 'tibetan_bass') {
-    // Deep hand-hammered antique Himalayan smoked-bronze singing bowl (warm burnished gold rim + dark aged patina belly)
+    // Hand-hammered antique Himalayan bronze singing bowl (Jambati):
+    // LatheGeometry UVs: y=0..210 is inner bowl, y=210..265 is rim crown, y=265..512 is OUTER belly & base!
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0.0, '#d8aa54');
-    grad.addColorStop(0.18, '#8a602c');
-    grad.addColorStop(0.42, '#4a321c');
-    grad.addColorStop(0.74, '#2d1e12');
-    grad.addColorStop(1.0, '#1c120a');
+    grad.addColorStop(0.0, '#ebc472');   // inner floor (warm burnished gold)
+    grad.addColorStop(0.24, '#ba873e');  // inner wall (rich hammered bronze)
+    grad.addColorStop(0.46, '#d9ab56');  // rim crown (gleaming antique brass)
+    grad.addColorStop(0.56, '#9e6f36');  // outer upper shoulder (warm aged bronze)
+    grad.addColorStop(0.76, '#7c5226');  // outer mid/lower belly (luminous smoked bronze — never black!)
+    grad.addColorStop(1.0, '#5d3b1b');   // outer base (deep warm umber bronze)
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Heavy hand-forged dimple texture across the dark bronze belly
-    for (let i = 0; i < 420; i++) {
+    // Subtle concentric lathe-burnished sheen rings across both inner & outer walls
+    for (let y = 0; y < H; y += 5) {
+      ctx.strokeStyle = y % 10 === 0 ? 'rgba(255, 228, 162, 0.12)' : 'rgba(54, 28, 8, 0.10)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // Hand-forged hammer dimples across both inner wall & outer belly (catching warm gold highlights!)
+    for (let i = 0; i < 460; i++) {
       const x = rand() * W;
-      const y = 46 + rand() * (H - 86);
+      const y = 32 + rand() * (H - 64);
       const r = 7 + rand() * 14;
+      const isOuter = y > 256;
       const g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, r);
-      g.addColorStop(0, i % 3 === 0 ? 'rgba(228, 178, 92, 0.22)' : 'rgba(130, 88, 42, 0.18)');
-      g.addColorStop(1, 'rgba(18, 10, 4, 0)');
+      g.addColorStop(
+        0,
+        i % 3 === 0
+          ? isOuter
+            ? 'rgba(242, 198, 114, 0.34)'
+            : 'rgba(246, 206, 126, 0.24)'
+          : 'rgba(168, 118, 58, 0.24)'
+      );
+      g.addColorStop(1, 'rgba(56, 30, 10, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
 
-      bctx.fillStyle = i % 2 === 0 ? 'rgba(84, 84, 84, 0.50)' : 'rgba(154, 154, 154, 0.42)';
+      bctx.fillStyle = i % 2 === 0 ? 'rgba(84, 84, 84, 0.48)' : 'rgba(158, 158, 158, 0.42)';
       bctx.beginPath();
       bctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
       bctx.fill();
     }
 
-    // Antique gilded double collar & engraved Tibetan cloud-lotus fret band
-    ctx.fillStyle = 'rgba(228, 184, 96, 0.78)';
-    ctx.fillRect(0, 102, W, 6);
-    ctx.fillRect(0, 146, W, 6);
-    ctx.strokeStyle = 'rgba(236, 196, 112, 0.65)';
-    ctx.lineWidth = 3.0;
+    // Inner-wall engraved gilded Tibetan cloud-dot collar (y = 104..148)
+    ctx.fillStyle = 'rgba(238, 196, 108, 0.78)';
+    ctx.fillRect(0, 104, W, 5);
+    ctx.fillRect(0, 146, W, 5);
+    ctx.strokeStyle = 'rgba(245, 210, 128, 0.70)';
+    ctx.lineWidth = 2.8;
     const motifs = 18;
     for (let i = 0; i < motifs; i++) {
       const cx = (i + 0.5) * (W / motifs);
       ctx.beginPath();
-      ctx.arc(cx, 127, 13, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.arc(cx, 127, 12, Math.PI * 0.15, Math.PI * 0.85);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx, 127, 5, 0, Math.PI * 2);
+      ctx.arc(cx, 127, 4.5, 0, Math.PI * 2);
       ctx.stroke();
 
       bctx.strokeStyle = '#dcdcdc';
-      bctx.lineWidth = 3.5;
+      bctx.lineWidth = 3.2;
       bctx.beginPath();
-      bctx.arc(cx, 127, 13, 0, Math.PI * 2);
+      bctx.arc(cx, 127, 12, 0, Math.PI * 2);
       bctx.stroke();
     }
 
-    // Soft burnished gold lower lotus-petal arches
+    // Outer-shoulder antique gilded double-ring & cloud-pearl band (y = 276..316)
+    ctx.fillStyle = 'rgba(238, 194, 104, 0.84)';
+    ctx.fillRect(0, 276, W, 6);
+    ctx.fillRect(0, 314, W, 5);
+    ctx.strokeStyle = 'rgba(244, 206, 122, 0.76)';
+    ctx.lineWidth = 3.0;
+    for (let i = 0; i < motifs; i++) {
+      const cx = (i + 0.5) * (W / motifs);
+      ctx.beginPath();
+      ctx.arc(cx, 297, 11, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, 297, 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      bctx.strokeStyle = '#e0e0e0';
+      bctx.lineWidth = 3.4;
+      bctx.beginPath();
+      bctx.arc(cx, 297, 11, 0, Math.PI * 2);
+      bctx.stroke();
+    }
+
+    // Outer-belly burnished-gold Tibetan lotus-petal arches (y = 328..428 — clearly visible on the lower bowl!)
     const petals = 14;
     for (let i = 0; i < petals; i++) {
       const cx = (i + 0.5) * (W / petals);
-      ctx.strokeStyle = 'rgba(214, 168, 84, 0.36)';
-      ctx.lineWidth = 3.2;
+      // Warm carved shadow outline
+      ctx.strokeStyle = 'rgba(58, 32, 12, 0.55)';
+      ctx.lineWidth = 5.0;
       ctx.beginPath();
-      ctx.moveTo(cx - 30, 290);
-      ctx.quadraticCurveTo(cx, 192, cx + 30, 290);
+      ctx.moveTo(cx - 32, 424);
+      ctx.quadraticCurveTo(cx, 330, cx + 32, 424);
       ctx.stroke();
 
-      bctx.strokeStyle = '#c8c8c8';
-      bctx.lineWidth = 3.5;
+      // Burnished gold petal rim
+      ctx.strokeStyle = 'rgba(236, 190, 102, 0.74)';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, 420);
+      ctx.quadraticCurveTo(cx, 338, cx + 28, 420);
+      ctx.stroke();
+
+      // Subtle center lotus jewel
+      ctx.fillStyle = 'rgba(242, 200, 112, 0.62)';
+      ctx.beginPath();
+      ctx.arc(cx, 392, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      bctx.strokeStyle = '#d4d4d4';
+      bctx.lineWidth = 3.8;
       bctx.beginPath();
-      bctx.moveTo(cx - 28, 288);
-      bctx.quadraticCurveTo(cx, 196, cx + 28, 288);
+      bctx.moveTo(cx - 28, 420);
+      bctx.quadraticCurveTo(cx, 338, cx + 28, 420);
       bctx.stroke();
     }
   } else {
@@ -554,9 +611,9 @@ export function createAlmsBowlRig(bowlConfig, { scale = 1.0 } = {}) {
         color: 0xffffff,
         map,
         bumpMap,
-        bumpScale: isBassBowl ? 0.018 : isMetal ? 0.01 : 0.006,
-        roughness: isBassBowl ? 0.34 : isMetal ? 0.26 : 0.22,
-        metalness: isBassBowl ? 0.78 : isMetal ? 0.72 : 0.08,
+        bumpScale: isBassBowl ? 0.015 : isMetal ? 0.01 : 0.006,
+        roughness: isBassBowl ? 0.38 : isMetal ? 0.26 : 0.22,
+        metalness: isBassBowl ? 0.56 : isMetal ? 0.72 : 0.08,
       });
 
   const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 44), bowlMat);
