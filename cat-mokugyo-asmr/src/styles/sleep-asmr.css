@@ -1,0 +1,668 @@
+/* ==================== SLEEP & ASMR MODE (WARM CANDLELIT LACQUER) ==================== */
+.quick-pill-sleep {
+  background: linear-gradient(135deg, rgba(56, 40, 44, 0.9), rgba(84, 58, 56, 0.92));
+  border-color: rgba(246, 212, 146, 0.36);
+  color: #fdf2dc;
+  box-shadow: 0 6px 18px rgba(42, 24, 22, 0.22);
+}
+
+.quick-pill-sleep:hover {
+  background: linear-gradient(135deg, rgba(68, 48, 50, 0.96), rgba(98, 68, 62, 0.96));
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(42, 24, 22, 0.3);
+}
+
+/* Tranquil low-glare candlelit bedside HUD when in Sleep Mode */
+#app.is-sleep .merit-cluster,
+#app.is-sleep #btn-wish,
+#app.is-sleep #btn-rain,
+#app.is-sleep #combo-badge {
+  display: none !important;
+}
+
+#app.is-sleep .top-hud {
+  opacity: 0.9;
+  justify-content: flex-end;
+}
+
+#app.is-sleep .top-actions {
+  margin-left: auto;
+  background: rgba(28, 22, 26, 0.76);
+  border-color: rgba(246, 212, 146, 0.22);
+  box-shadow: 0 6px 20px rgba(12, 8, 12, 0.36);
+}
+
+#app.is-sleep .icon-pill {
+  color: #f6e8cf;
+}
+
+#app.is-sleep .location-chip {
+  background: rgba(28, 22, 26, 0.76);
+  border-color: rgba(246, 212, 146, 0.22);
+  color: #f6e8cf;
+  box-shadow: 0 6px 20px rgba(12, 8, 12, 0.36);
+}
+
+#app.is-sleep .home-return-chip {
+  background: rgba(54, 39, 36, 0.84);
+  border-color: rgba(246, 212, 146, 0.34);
+  color: #fde8c0;
+  box-shadow: 0 6px 18px rgba(12, 8, 12, 0.34);
+}
+
+#app.is-sleep .tap-hint {
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 64px);
+  bottom: auto;
+  background: rgba(26, 20, 24, 0.56);
+  border-color: rgba(246, 212, 146, 0.18);
+  color: rgba(248, 236, 214, 0.86);
+}
+
+/* Floating 1-Tap Knocking Rate Pill (shown above Solo dock ONLY while Auto Mode is running) */
+.auto-rate-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(164, 114, 72, 0.24);
+  background: rgba(255, 250, 240, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #5b3b24;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(84, 52, 28, 0.14);
+  transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.auto-rate-pill:hover {
+  background: rgba(255, 252, 245, 0.98);
+  box-shadow: 0 8px 22px rgba(84, 52, 28, 0.20);
+}
+
+.auto-rate-pill:active {
+  transform: scale(0.96);
+}
+
+.auto-rate-gear {
+  opacity: 0.7;
+  font-size: 0.84rem;
+}
+
+/* Inline compact ON/OFF toggle pill inside rate rows */
+.rate-mini-toggle {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(138, 94, 60, 0.22);
+  background: rgba(138, 94, 60, 0.08);
+  color: #7c583c;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.rate-mini-toggle.on {
+  background: rgba(232, 134, 66, 0.18);
+  border-color: rgba(232, 134, 66, 0.45);
+  color: #b45318;
+}
+
+.sleep-dock-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 24;
+  padding: 0 12px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  transition: opacity 0.75s ease, transform 0.75s ease;
+}
+
+/* Automatic Warm Bedside Nightfall Vignette (Sleep Mode only) */
+.sleep-night-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(255, 178, 92, 0.05) 0%, rgba(28, 16, 12, 0.24) 58%, rgba(10, 7, 16, 0.66) 100%);
+  transition: opacity 1.15s ease;
+}
+
+#app.is-sleep .sleep-night-vignette {
+  opacity: 1;
+}
+
+/* Serene Floating Bedside Clock & Guided Breath Whisper (Sleep Mode only) */
+.sleep-bedside-header {
+  position: fixed;
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.9s ease, top 0.8s ease;
+}
+
+.sleep-bedside-clock {
+  font-size: 2.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 232, 192, 0.82);
+  text-shadow: 0 2px 18px rgba(14, 8, 6, 0.65);
+}
+
+.sleep-breath-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(24, 17, 16, 0.44);
+  border: 1px solid rgba(255, 214, 146, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(252, 232, 196, 0.78);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.sleep-breath-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd180;
+  box-shadow: 0 0 10px rgba(255, 206, 118, 0.85);
+  transform: scale(0.75);
+  transition: transform 3.8s ease-in-out, opacity 3.8s ease-in-out;
+}
+
+.sleep-breath-dot.is-inhale {
+  transform: scale(1.28);
+  opacity: 1;
+}
+
+.sleep-breath-dot.is-exhale {
+  transform: scale(0.68);
+  opacity: 0.52;
+}
+
+.sleep-bedside-dream {
+  margin-left: 2px;
+  padding-left: 7px;
+  border-left: 1px solid rgba(255, 218, 156, 0.25);
+  color: #fbd68d;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Smooth 5-second Auto-Hide HUD in Sleep Mode (zero distractions!) */
+#app.is-sleep .top-hud {
+  transition: opacity 0.75s ease, transform 0.75s ease;
+}
+
+#app.is-sleep.is-sleep-hud-idle .top-hud {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+#app.is-sleep.is-sleep-hud-idle .sleep-dock-wrap {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+#app.is-sleep.is-sleep-hud-idle .sleep-bedside-header {
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 20px);
+  opacity: 0.44;
+}
+
+.sleep-status-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(28, 22, 26, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(246, 212, 146, 0.2);
+  color: #f5e6cc;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(10, 7, 10, 0.36);
+}
+
+.sleep-status-sep {
+  opacity: 0.45;
+}
+
+.sleep-status-dream {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(246, 204, 126, 0.18);
+  color: #fbd68d;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.sleep-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: min(560px, 100%);
+  padding: 8px;
+  border-radius: 24px;
+  background: rgba(26, 21, 24, 0.86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(246, 212, 146, 0.2);
+  box-shadow: 0 12px 34px rgba(10, 7, 10, 0.46);
+}
+
+.sleep-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 13px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 242, 220, 0.12);
+  background: rgba(255, 244, 226, 0.06);
+  color: #f2e4cc;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.sleep-btn:active {
+  transform: scale(0.95);
+}
+
+.sleep-btn.active {
+  background: linear-gradient(135deg, rgba(236, 178, 92, 0.26), rgba(196, 118, 62, 0.26));
+  border-color: rgba(248, 208, 134, 0.5);
+  color: #ffe8be;
+}
+
+.sleep-mixer-btn {
+  background: linear-gradient(135deg, rgba(188, 122, 68, 0.3), rgba(138, 82, 54, 0.28));
+  border-color: rgba(246, 206, 136, 0.38);
+  color: #fff2d8;
+}
+
+.sleep-exit-btn {
+  background: rgba(255, 244, 226, 0.1);
+  color: #f7ebda;
+}
+
+/* Warm Candlelit Lacquer theme when Bottom Sheet is opened in Sleep Mode */
+#app.is-sleep .bottom-sheet {
+  background: linear-gradient(180deg, #241d21 0%, #191418 100%);
+  border-top: 1px solid rgba(246, 212, 146, 0.22);
+  color: #f6ead8;
+  box-shadow: 0 -16px 42px rgba(8, 5, 8, 0.65);
+}
+
+#app.is-sleep .sheet-handle {
+  background: rgba(246, 212, 146, 0.3);
+}
+
+#app.is-sleep .sheet-header {
+  border-bottom-color: rgba(246, 212, 146, 0.12);
+}
+
+#app.is-sleep .sheet-merit-chip {
+  background: rgba(246, 204, 126, 0.16);
+  color: #fbd68d;
+}
+
+#app.is-sleep .sheet-close {
+  background: rgba(255, 244, 226, 0.1);
+  color: #f6e8cf;
+}
+
+#app.is-sleep .world-intro,
+#app.is-sleep .scene-sub {
+  color: rgba(240, 224, 198, 0.72);
+}
+
+#app.is-sleep .country-pill {
+  background: rgba(255, 244, 226, 0.06);
+  border-color: rgba(246, 212, 146, 0.18);
+  color: #f4e6cf;
+}
+
+#app.is-sleep .country-pill.active {
+  background: linear-gradient(135deg, rgba(214, 142, 68, 0.42), rgba(168, 92, 52, 0.4));
+  border-color: rgba(248, 212, 146, 0.62);
+  color: #fff8ec;
+}
+
+#app.is-sleep .scene-card {
+  background: rgba(255, 244, 226, 0.055);
+  border-color: rgba(246, 212, 146, 0.16);
+  color: #f7ebda;
+}
+
+#app.is-sleep .scene-card.active-scene {
+  background: rgba(214, 142, 68, 0.14);
+  border-color: rgba(248, 206, 130, 0.5);
+}
+
+#app.is-sleep .scene-emoji-badge {
+  background: rgba(255, 244, 226, 0.08);
+}
+
+#app.is-sleep .scene-prop-chip {
+  background: rgba(255, 244, 226, 0.055);
+  border-color: rgba(246, 212, 146, 0.15);
+  color: #f4e6cf;
+}
+
+/* Sleep Mixer Cards & Sliders */
+.sleep-mixer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.sleep-mixer-section {
+  background: rgba(255, 244, 226, 0.05);
+  border: 1px solid rgba(246, 212, 146, 0.16);
+  border-radius: 18px;
+  padding: 13px 14px;
+}
+
+.sleep-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.sleep-section-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fbf1e2;
+}
+
+.sleep-section-sub {
+  font-size: 0.74rem;
+  color: rgba(240, 224, 198, 0.68);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.asmr-toggle-btn {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 212, 146, 0.28);
+  background: rgba(255, 244, 226, 0.08);
+  color: #e8d7bc;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.asmr-toggle-btn.on {
+  background: linear-gradient(135deg, #f3b864, #d98642);
+  border-color: #ffd799;
+  color: #261608;
+}
+
+.asmr-switch-scene-btn {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 212, 146, 0.34);
+  background: rgba(214, 142, 68, 0.2);
+  color: #faecd4;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.asmr-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.asmr-row:first-of-type {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.asmr-row.locked {
+  opacity: 0.56;
+}
+
+.asmr-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.asmr-row-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f3eeff;
+}
+
+.asmr-row-source {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(214, 206, 245, 0.62);
+}
+
+.asmr-row-val {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fcd896;
+  font-variant-numeric: tabular-nums;
+}
+
+.asmr-lock-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: #cfc6ea;
+}
+
+.asmr-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(196, 181, 253, 0.22);
+  outline: none;
+  cursor: pointer;
+}
+
+.asmr-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffe2a8, #f0a44b);
+  border: 2px solid #241c38;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.asmr-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffe2a8, #f0a44b);
+  border: 2px solid #241c38;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.asmr-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.78rem;
+  color: rgba(236, 230, 255, 0.85);
+  cursor: pointer;
+}
+
+.asmr-check-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #f0a44b;
+  cursor: pointer;
+}
+
+/* Hide underlying Sleep HUD while Dim Veil is active so clocks & buttons never double-stack */
+#app.is-sleep-dimmed .top-hud,
+#app.is-sleep-dimmed .sleep-bedside-header,
+#app.is-sleep-dimmed .sleep-dock-wrap {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Dark Bedside Dimmer Veil (soft translucent vignette so the lying sleeping cat stays gently visible) */
+.sleep-dim-veil {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 90;
+  background: radial-gradient(
+    ellipse at 50% 56%,
+    rgba(6, 7, 16, 0.50) 0%,
+    rgba(5, 6, 14, 0.72) 56%,
+    rgba(3, 4, 10, 0.88) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(32px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 24px)) 24px
+    max(28px, calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 22px));
+  cursor: pointer;
+  animation: fadeInVeil 0.8s ease;
+}
+
+@keyframes fadeInVeil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sleep-dim-content {
+  text-align: center;
+  padding: 6px 16px;
+  user-select: none;
+}
+
+.sleep-dim-moon {
+  font-size: 1.55rem;
+  opacity: 0.72;
+  margin-bottom: 4px;
+  animation: breatheMoon 5.5s ease-in-out infinite;
+}
+
+@keyframes breatheMoon {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.82;
+    transform: scale(1.04);
+  }
+}
+
+.sleep-dim-clock {
+  font-size: 2.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgba(252, 224, 174, 0.62);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+}
+
+.sleep-dim-meta {
+  margin-top: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgba(224, 216, 250, 0.56);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+
+.sleep-dim-timer {
+  margin-top: 6px;
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(252, 216, 150, 0.14);
+  color: rgba(252, 216, 150, 0.72);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.sleep-dim-hint {
+  margin-top: 0;
+  font-size: 0.74rem;
+  color: rgba(210, 202, 238, 0.44);
+  user-select: none;
+}
+

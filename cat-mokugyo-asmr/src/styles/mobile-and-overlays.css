@@ -1,0 +1,403 @@
+/* ======================== SIMPLE ZEN MOBILE UI (< 760px) ======================== */
+@media (max-width: 759px) {
+  .top-hud {
+    padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 10px) 14px 6px;
+    gap: 8px;
+  }
+
+  /* Compact single-line Merit pill (tap to edit Wish text) */
+  .merit-pill {
+    height: 36px;
+    padding: 0 12px 0 9px;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .merit-icon {
+    font-size: 1rem;
+  }
+
+  .merit-label {
+    display: none;
+  }
+
+  .merit-value {
+    font-size: 0.94rem;
+  }
+
+  /* Hide duplicate Fortune meter in top bar on mobile (keep 🎧 scene audio controller!) */
+  .fortune-meter-btn {
+    display: none !important;
+  }
+
+  .top-actions {
+    padding: 2px;
+  }
+
+  .icon-pill {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 9px;
+    font-size: 0.76rem;
+  }
+
+  /* Keep upper sky & cat clear: hide extra location/wish chips (keep Home shortcut & Combo) */
+  .wish-strip {
+    top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 54px);
+    padding: 0 14px;
+  }
+
+  .location-chip,
+  .wish-chip {
+    display: none !important;
+  }
+
+  .tap-hint {
+    bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 124px);
+    font-size: 0.7rem;
+    padding: 5px 12px;
+  }
+
+  /* Bottom Controls: 2 clean calm pills + 1 sleek 4-tab dock (zero wrapping!) */
+  .bottom-dock-wrap {
+    gap: 8px;
+    padding: 6px 14px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
+  }
+
+  .quick-bar {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  /* Hide redundant quick pills on mobile (tap 3D bowl directly, rub cat to pet, pick Sky in Style) */
+  #btn-bowl,
+  #btn-pet,
+  #btn-weather {
+    display: none !important;
+  }
+
+  .quick-pill {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 0.8rem;
+  }
+
+  .main-dock {
+    max-width: 360px;
+    padding: 5px;
+    gap: 4px;
+    border-radius: 22px;
+  }
+
+  .dock-btn {
+    padding: 6px 2px 5px;
+    gap: 2px;
+    border-radius: 17px;
+  }
+
+  .dock-emoji {
+    font-size: 1.18rem;
+  }
+
+  .dock-label {
+    font-size: 0.68rem;
+  }
+
+  /* Hide noisy counter pills on mobile dock */
+  .dock-count {
+    display: none !important;
+  }
+
+  .dock-btn.is-fortune-ready {
+    background: linear-gradient(135deg, rgba(255, 240, 200, 0.7), rgba(250, 218, 152, 0.55));
+    border-color: rgba(216, 151, 52, 0.45);
+  }
+
+  /* Sleep / ASMR Mode on Mobile: single clean 4-button bedside bar */
+  .sleep-dock-wrap {
+    padding: 8px 12px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
+    gap: 6px;
+  }
+
+  .sleep-status-pill {
+    display: none !important;
+  }
+
+  #btn-sleep-fish-toggle {
+    display: none !important;
+  }
+
+  .sleep-bar {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 360px;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .sleep-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 8px;
+    font-size: 0.74rem;
+    gap: 4px;
+    white-space: nowrap;
+  }
+}
+
+/* ======================== LIVE 3D PREVIEW / TRY-ON UI ======================== */
+.card-actions-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.card-actions-row .card-action-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.card-preview-btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(162, 114, 72, 0.24);
+  background: rgba(255, 249, 238, 0.95);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+@media (max-width: 440px) {
+  .card-actions-row {
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+  .card-actions-row .card-action-btn,
+  .card-preview-btn {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+}
+
+.card-preview-btn:hover {
+  background: #fff1d2;
+  border-color: rgba(216, 151, 52, 0.5);
+}
+
+.card-preview-btn:active {
+  transform: scale(0.96);
+}
+
+.scene-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scene-preview-btn {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(162, 114, 72, 0.24);
+  background: rgba(255, 249, 238, 0.95);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+
+.scene-preview-btn:hover {
+  background: #fff1d2;
+}
+
+.scene-preview-btn:active {
+  transform: scale(0.96);
+}
+
+.scene-prop-chip.scene-locked {
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.preview-dock-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
+  pointer-events: none;
+}
+
+.preview-badge-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 28px);
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: rgba(58, 36, 20, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 232, 188, 0.28);
+  color: #fff8ea;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(36, 18, 8, 0.24);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-hint-sep {
+  opacity: 0.5;
+}
+
+.preview-hint-text {
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: rgba(255, 238, 206, 0.84);
+}
+
+.preview-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.preview-unlock-btn {
+  background: linear-gradient(135deg, #e07a49, #c85f3e) !important;
+  border-color: rgba(255, 230, 194, 0.45) !important;
+  color: #fffdf8 !important;
+}
+
+.preview-exit-btn {
+  background: rgba(58, 36, 20, 0.82) !important;
+  border-color: rgba(255, 232, 188, 0.26) !important;
+  color: #fff5e2 !important;
+}
+
+@media (max-width: 759px) {
+  .preview-hint-sep,
+  .preview-hint-text {
+    display: none;
+  }
+}
+
+/* ======================== DAYTIME SCENE AUDIO CONTROLLER SHEET ======================== */
+.scene-audio-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.scene-audio-section {
+  background: rgba(255, 252, 246, 0.92);
+  border: 1px solid rgba(162, 114, 72, 0.18);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: 0 4px 14px rgba(84, 52, 28, 0.06);
+}
+
+.scene-audio-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scene-audio-hint {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  margin: -2px 0 8px;
+  line-height: 1.35;
+}
+
+.scene-audio-section .sleep-section-title {
+  color: var(--ink);
+}
+
+.scene-audio-section .sleep-section-sub {
+  color: var(--ink-soft);
+}
+
+.scene-audio-section .asmr-row {
+  border-top-color: rgba(138, 96, 62, 0.12);
+}
+
+.scene-audio-section .asmr-row-label {
+  color: var(--ink);
+}
+
+.scene-audio-section .asmr-row-source {
+  color: var(--ink-soft);
+}
+
+.scene-audio-section .asmr-row-val {
+  color: #b46422;
+}
+
+.scene-audio-section .asmr-slider {
+  background: rgba(162, 114, 72, 0.2);
+}
+
+.scene-audio-section .asmr-slider::-webkit-slider-thumb {
+  border-color: #fffaf2;
+  box-shadow: 0 2px 6px rgba(96, 54, 22, 0.28);
+}
+
+.scene-audio-section .asmr-slider::-moz-range-thumb {
+  border-color: #fffaf2;
+  box-shadow: 0 2px 6px rgba(96, 54, 22, 0.28);
+}
+
+.scene-audio-section .asmr-toggle-btn {
+  background: rgba(138, 96, 62, 0.08);
+  border-color: rgba(138, 96, 62, 0.22);
+  color: var(--ink);
+}
+
+.scene-audio-section .asmr-toggle-btn.on {
+  background: linear-gradient(135deg, #f3b864, #d98642);
+  border-color: #d98642;
+  color: #2b1708;
+}
+
+.scene-audio-section .asmr-switch-scene-btn {
+  background: rgba(214, 142, 68, 0.14);
+  border-color: rgba(214, 142, 68, 0.34);
+  color: #6b3c10;
+}
+

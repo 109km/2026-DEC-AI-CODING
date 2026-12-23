@@ -1,18 +1,10 @@
 import * as THREE from 'three';
-import { buildHomeRoom } from './sceneThemes.js';
-import { buildWorldScene } from './worlds/index.js';
+import { buildDetailedHomeRoom } from './worlds/homeRoomWorld.js';
+import { loadWorldScene } from './worlds/index.js';
 import { disposeObject3D } from './disposeUtils.js';
 
 export function createShrineDiorama() {
   const root = new THREE.Group();
-
-  // Cultural Scene Backdrop placeholder (kept for API compatibility)
-  const paperMat = new THREE.MeshStandardMaterial({
-    color: 0xfff6e6,
-    emissive: 0xffd7a1,
-    emissiveIntensity: 0.18,
-    roughness: 0.9,
-  });
 
   // Full-view Real-World 3D Architectural & Landscape Environment container.
   // Keeps ONLY the active world mounted in GPU VRAM (disposing the previous world on switch!).
@@ -20,8 +12,10 @@ export function createShrineDiorama() {
   root.add(surroundContainer);
   let currentSurroundStyle = null;
   let activeSurround = null;
+  let surroundLoadSeq = 0;
 
   function clearActiveSurround() {
+    surroundLoadSeq += 1;
     if (!activeSurround) return;
     surroundContainer.remove(activeSurround.root);
     disposeObject3D(activeSurround.root);
@@ -33,17 +27,32 @@ export function createShrineDiorama() {
     const nextStyle = style || 'jp_shrine';
     if (currentSurroundStyle === nextStyle && activeSurround) return;
     clearActiveSurround();
-    const built = buildWorldScene(nextStyle);
+    const seq = ++surroundLoadSeq;
     currentSurroundStyle = nextStyle;
-    activeSurround = built;
-    surroundContainer.add(built.root);
+
+    loadWorldScene(nextStyle)
+      .then((built) => {
+        // Guard against rapid scene switches or returning Home while chunk loaded
+        if (seq !== surroundLoadSeq || isHomeScene) {
+          disposeObject3D(built.root);
+          return;
+        }
+        activeSurround = built;
+        surroundContainer.add(built.root);
+      })
+      .catch((err) => {
+        console.error('[shrineBuilder] Failed to load world:', nextStyle, err);
+        if (seq === surroundLoadSeq) {
+          currentSurroundStyle = null;
+        }
+      });
   }
 
   // Lazily-built Cozy Cat Room (shown ONLY at Home; disposed when traveling to another scene to keep GPU VRAM minimal!)
   let homeRoom = null;
   function ensureHomeRoom() {
     if (!homeRoom) {
-      homeRoom = buildHomeRoom();
+      homeRoom = buildDetailedHomeRoom();
       root.add(homeRoom.root);
     }
     homeRoom.root.visible = true;
@@ -56,12 +65,16 @@ export function createShrineDiorama() {
   }
   ensureHomeRoom();
 
-  const lanternLights = [];
-  const lanternMat = null;
-
   // ==================== INSTRUMENT-SPECIFIC KNOCKING VFX, ACOUSTIC WAVES, RAIN & FIREFLIES ====================
   const fxGroup = new THREE.Group();
   root.add(fxGroup);
+
+  // Scratch vectors to avoid per-tap garbage collection in VFX triggers
+  const _crownPos = new THREE.Vector3();
+  const _wavePos = new THREE.Vector3();
+  const _rimPos = new THREE.Vector3();
+  const _flarePos = new THREE.Vector3();
+  const _defaultRipplePos = new THREE.Vector3(0, 0.56, 0.94);
 
   // Cached procedural soft-feathered VFX glow textures (0 KB external assets!)
   function createVfxRingTexture() {
@@ -137,25 +150,12 @@ export function createShrineDiorama() {
   }
 
   const vfxRingTex = createVfxRingTexture();
+  vfxRingTex.userData = { shared: true };
   const vfxOrbTex = createVfxOrbTexture();
+  vfxOrbTex.userData = { shared: true };
   const vfxStarTex = createVfxStarTexture();
+  vfxStarTex.userData = { shared: true };
   const wavePlaneGeo = new THREE.PlaneGeometry(1, 1);
-
-  // Dynamic localized warm strike PointLight (kisses wooden fish scales / hammered bronze rim on every hit!)
-  const impactLight = new THREE.PointLight(0xffd88c, 0, 3.8, 1.8);
-  impactLight.position.set(0.50, 0.85, 0.90);
-  root.add(impactLight);
-  let impactLightLife = 1;
-  let impactLightDur = 0.25;
-  let impactLightPeak = 0;
-
-  function pulseImpactLight(origin, colorHex, peak, dur) {
-    impactLight.position.set(origin.x, (origin.y ?? 0.62) + 0.22, origin.z + 0.08);
-    impactLight.color.setHex(colorHex);
-    impactLightPeak = peak;
-    impactLightDur = dur;
-    impactLightLife = 0;
-  }
 
   // Overlapping subtle translucent acoustic wave rings (NormalBlending — clean & natural, never over-glowing!)
   const activeWaves = [];
@@ -243,9 +243,9 @@ export function createShrineDiorama() {
       });
       const mesh = new THREE.Mesh(petalGeo, mat);
       mesh.position.set(
-        sakuraGroup.position.x + (Math.random() - 0.5) * 0.8,
-        sakuraGroup.position.y + 1.45 + Math.random() * 0.35,
-        sakuraGroup.position.z + (Math.random() - 0.5) * 0.5
+        (Math.random() - 0.5) * 1.4,
+        1.45 + Math.random() * 0.45,
+        -0.3 + (Math.random() - 0.5) * 0.8
       );
       fxGroup.add(mesh);
       activeParticles.push({
@@ -271,8 +271,8 @@ export function createShrineDiorama() {
     withPetals = false,
   } = {}) {
     const soft = gentle ? 0.62 : 1.0;
-    const crownPos = new THREE.Vector3(origin.x, (origin.y ?? 0.62) + 0.10, origin.z);
-    const wavePos = new THREE.Vector3(origin.x, (origin.y ?? 0.62) - 0.08, origin.z);
+    const crownPos = _crownPos.set(origin.x, (origin.y ?? 0.62) + 0.10, origin.z);
+    const wavePos = _wavePos.set(origin.x, (origin.y ?? 0.62) - 0.08, origin.z);
 
     // 1. Barely-there warm contact puff (no bright light flash!)
     spawnContactFlare(crownPos, {
@@ -354,10 +354,10 @@ export function createShrineDiorama() {
     withPetals = false,
   } = {}) {
     const soft = gentle ? 0.62 : 1.0;
-    const rimPos = new THREE.Vector3(origin.x, (origin.y ?? 0.54) + 0.05, origin.z);
+    const rimPos = _rimPos.set(origin.x, (origin.y ?? 0.54) + 0.05, origin.z);
 
     // 1. Subtle rim touch highlight (no blinding starburst or bright light flash!)
-    spawnContactFlare(new THREE.Vector3(rimPos.x + 0.14, rimPos.y + 0.03, rimPos.z + 0.09), {
+    spawnContactFlare(_flarePos.set(rimPos.x + 0.14, rimPos.y + 0.03, rimPos.z + 0.09), {
       colorHex: 0xf7e6b8,
       isStar: true,
       startScale: 0.12,
@@ -498,7 +498,6 @@ export function createShrineDiorama() {
   fireflyGroup.visible = false;
   root.add(fireflyGroup);
 
-  const decorMap = {};
   let isHomeScene = true;
 
   function applyStageVisibility() {
@@ -514,10 +513,6 @@ export function createShrineDiorama() {
 
   return {
     root,
-    decorMap,
-    lanternLights,
-    lanternMat,
-    paperMat,
     rainGroup,
     fireflyGroup,
     setPlacedDecor() {
@@ -529,17 +524,15 @@ export function createShrineDiorama() {
       isHomeScene = !!sceneConfig.isHome || sceneConfig.id === 'home';
       applyStageVisibility();
       if (!isHomeScene) {
-        paperMat.color.setHex(theme.paperColor ?? 0xfff6e6);
-        paperMat.emissive.setHex(theme.paperEmissive ?? 0xffd7a1);
         setSurroundStyle(theme.surroundStyle || 'jp_shrine');
       }
     },
     setBandLayout() {},
     hasActiveVfx() {
-      return activeWaves.length > 0 || activeFlares.length > 0 || activeParticles.length > 0 || impactLightLife < 1;
+      return activeWaves.length > 0 || activeFlares.length > 0 || activeParticles.length > 0;
     },
     triggerRipple(colorHex = 0xffe27a, originPos = null) {
-      const pos = originPos || new THREE.Vector3(0, 0.56, 0.94);
+      const pos = originPos || _defaultRipplePos;
       spawnWaveRing(pos, { colorHex, startScale: 0.62, endScale: 2.05, duration: 0.65, riseY: 0.14, opacity: 0.72 });
     },
     triggerFishVfx,
@@ -549,14 +542,6 @@ export function createShrineDiorama() {
     update(dt, elapsed) {
       if (homeRoom && homeRoom.root.visible) homeRoom.update(elapsed);
       if (surroundContainer.visible && activeSurround) activeSurround.update(elapsed);
-
-      // Update localized impact light pulse
-      if (impactLightLife < 1) {
-        impactLightLife = Math.min(1, impactLightLife + dt / Math.max(0.08, impactLightDur));
-        impactLight.intensity = impactLightPeak * Math.pow(1 - impactLightLife, 2.1);
-      } else if (impactLight.intensity > 0) {
-        impactLight.intensity = 0;
-      }
 
       // Update overlapping feathered acoustic wave rings
       for (let i = activeWaves.length - 1; i >= 0; i--) {

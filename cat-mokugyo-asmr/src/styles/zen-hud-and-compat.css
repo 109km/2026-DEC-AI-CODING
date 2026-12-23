@@ -1,0 +1,350 @@
+/* ======================== SIMPLIFIED ZEN MINIMALIST HUD ======================== */
+.merit-pill {
+  height: 38px;
+  padding: 0 14px 0 11px;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.merit-icon {
+  font-size: 1.08rem;
+}
+
+.merit-value {
+  font-size: 0.98rem;
+}
+
+.icon-pill {
+  position: relative;
+}
+
+#btn-more {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+#btn-more .dock-dot {
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+}
+
+/* Position subtle tap hint cleanly above the single unified bottom dock */
+.tap-hint {
+  bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 86px);
+}
+
+/* Unified single-row floating Zen dock (5 buttons + subtle hairline divider) */
+.main-dock.unified-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: calc(100vw - 24px);
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 26px;
+}
+
+.main-dock.unified-dock .dock-btn {
+  flex: 0 0 auto;
+  min-width: 64px;
+  padding: 7px 10px 6px;
+  border-radius: 20px;
+}
+
+.main-dock.unified-dock .dock-divider {
+  width: 1px;
+  height: 28px;
+  margin: 0 3px;
+  background: rgba(138, 96, 62, 0.2);
+  flex-shrink: 0;
+}
+
+.main-dock.unified-dock .dock-action-btn.active {
+  background: linear-gradient(135deg, #f3c474, #e39f49);
+  border-color: rgba(196, 118, 36, 0.42);
+  color: #2f1a0a;
+}
+
+.main-dock.unified-dock .dock-sleep-btn {
+  color: #49386b;
+}
+
+.main-dock.unified-dock .dock-sleep-btn:hover {
+  background: rgba(88, 72, 138, 0.1);
+}
+
+@media (max-width: 759px) {
+  .tap-hint {
+    bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 80px);
+  }
+
+  .main-dock.unified-dock {
+    width: 100%;
+    max-width: 368px;
+    padding: 5px 5px;
+    gap: 2px;
+    border-radius: 24px;
+  }
+
+  .main-dock.unified-dock .dock-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 2px 5px;
+    border-radius: 18px;
+  }
+
+  .main-dock.unified-dock .dock-divider {
+    height: 24px;
+    margin: 0 2px;
+  }
+}
+
+/* ======================== COMPACT "MORE" MENU DRAWER ======================== */
+.more-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.more-card {
+  background: rgba(255, 252, 246, 0.94);
+  border: 1.5px solid rgba(162, 114, 72, 0.16);
+  border-radius: 18px;
+  padding: 13px 14px;
+  box-shadow: 0 4px 12px rgba(84, 52, 28, 0.05);
+}
+
+.more-card.is-ready {
+  border-color: rgba(226, 152, 48, 0.55);
+  background: linear-gradient(135deg, #fffaf0, #fff2d6);
+}
+
+.more-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.more-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.more-card-emoji {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: #faf0e1;
+  border: 1px solid rgba(122, 82, 54, 0.1);
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.more-card-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.more-card-sub {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.more-btn-soft,
+.more-btn-primary {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.more-btn-soft {
+  background: rgba(138, 96, 62, 0.1);
+  border: 1px solid rgba(138, 96, 62, 0.2);
+  color: var(--ink);
+}
+
+.more-btn-primary {
+  background: linear-gradient(135deg, #f3b864, #d98642);
+  border: 1px solid #d98642;
+  color: #2b1708;
+}
+
+.more-btn-soft:active,
+.more-btn-primary:active {
+  transform: scale(0.95);
+}
+
+.more-progress-track {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(162, 114, 72, 0.14);
+  overflow: hidden;
+}
+
+.more-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ebb252, #d87b3a);
+  transition: width 0.25s ease;
+}
+
+/* ======================== CHROME 61 FLEX-GAP BASELINE & XHS 2D FALLBACK ======================== */
+.sheet-body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+.top-actions > * + * {
+  margin-left: 4px;
+}
+.supports-flex-gap .top-actions > * + * {
+  margin-left: 0;
+}
+
+.main-dock.unified-dock > * + * {
+  margin-left: 4px;
+}
+.supports-flex-gap .main-dock.unified-dock > * + * {
+  margin-left: 0;
+}
+
+.sleep-bar > * + * {
+  margin-left: 6px;
+}
+.supports-flex-gap .sleep-bar > * + * {
+  margin-left: 0;
+}
+
+.more-menu-list > * + * {
+  margin-top: 10px;
+}
+.supports-flex-gap .more-menu-list > * + * {
+  margin-top: 0;
+}
+
+.webgl-context-notice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(58, 36, 20, 0.84);
+  color: #fff6e6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.fallback-2d-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 20px 110px;
+  background: radial-gradient(circle at 50% 42%, #fff8eb 0%, #f1dec0 65%, #e5cb9f 100%);
+}
+
+.fallback-2d-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8a5f3c;
+  background: rgba(255, 252, 245, 0.82);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+
+.fallback-2d-cat {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 2px solid rgba(162, 114, 72, 0.25);
+  background: rgba(255, 252, 245, 0.92);
+  box-shadow: 0 14px 30px rgba(96, 56, 24, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-bottom: 24px;
+}
+
+.fallback-2d-cat-emoji {
+  font-size: 4.5rem;
+  line-height: 1;
+}
+
+.fallback-2d-instruments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fallback-2d-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 108px;
+  height: 92px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(162, 114, 72, 0.26);
+  background: rgba(255, 250, 240, 0.94);
+  color: #4d2f1a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(96, 56, 24, 0.12);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.fallback-2d-btn + .fallback-2d-btn {
+  margin-left: 16px;
+}
+
+.fallback-2d-btn:active,
+.fallback-2d-btn.bonk {
+  transform: scale(0.92);
+}
+
+.fallback-2d-inst-emoji {
+  font-size: 2rem;
+  margin-bottom: 4px;
+}

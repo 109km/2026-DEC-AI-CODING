@@ -19,7 +19,7 @@ function buildLiturgicalCycle({
   bowlEvery = 12,
 } = {}) {
   const steps = [];
-  const bpm = Math.max(20, Math.min(90, Number(fishBpm) || 54));
+  const bpm = Math.max(20, Math.min(60, Number(fishBpm) || 54));
   const steadyMs = Math.round(60000 / bpm);
   const count = Math.max(2, Math.min(24, Math.round(Number(bowlEvery) || 12)));
 
@@ -99,7 +99,7 @@ export class MonkRhythmSequencer {
     const prev = this.config;
     const next = {
       fishEnabled: patch.fishEnabled !== undefined ? Boolean(patch.fishEnabled) : prev.fishEnabled,
-      fishBpm: patch.fishBpm !== undefined ? Math.max(20, Math.min(90, Number(patch.fishBpm) || 54)) : prev.fishBpm,
+      fishBpm: patch.fishBpm !== undefined ? Math.max(20, Math.min(60, Number(patch.fishBpm) || 54)) : prev.fishBpm,
       bowlEnabled: patch.bowlEnabled !== undefined ? Boolean(patch.bowlEnabled) : prev.bowlEnabled,
       bowlEvery: patch.bowlEvery !== undefined ? Math.max(2, Math.min(24, Number(patch.bowlEvery) || 12)) : prev.bowlEvery,
     };

@@ -915,3 +915,138 @@ export function createShortPetPurrBuffer(ctx) {
 
   return softNormalize(buf, 0.75);
 }
+
+// ==================== 10. GENTLE SMALL LAGOON WAVELETS WASHING SOFTLY ONTO CORAL SAND ====================
+export function createRealisticOceanSurfBuffer(ctx) {
+  const sr = ctx.sampleRate;
+  const loopSec = 14.0;
+  const warmSec = 0.4;
+  const xfSec = 0.8;
+  const fullLen = Math.floor(sr * (warmSec + loopSec + xfSec));
+  const raw = ctx.createBuffer(2, fullLen, sr);
+
+  // Two tiny, unhurried lagoon wavelets per 14s cycle (~7s apart) with calm open pauses between washes!
+  for (let ch = 0; ch < 2; ch++) {
+    const out = raw.getChannelData(ch);
+    const phaseShift = ch === 0 ? 0.0 : 0.42; // Gentle diagonal glide along the curved shoreline
+    const softLapLP = makeBiquad('lowpass', 360, 0.72, sr);
+    const washBP = makeBiquad('bandpass', 780, 0.68, sr);
+    const sandSwishBP = makeBiquad('bandpass', 1650, 0.72, sr);
+    const softTopLP = makeBiquad('lowpass', 2400, 0.70, sr);
+    const cleanHP = makeBiquad('highpass', 115, 0.70, sr); // Remove heavy deep-ocean surf boom!
+
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < fullLen; i++) {
+      const t = (i / sr) - warmSec;
+      const white = Math.random() * 2 - 1;
+      // Silky, delicate pink texture (light water sheet on smooth sand, zero heavy bass roar)
+      b0 = 0.996 * b0 + white * 0.029;
+      b1 = 0.984 * b1 + white * 0.032;
+      b2 = 0.945 * b2 + white * 0.048;
+      const pink = (b0 + b1 + b2 + white * 0.015) * 1.4;
+
+      // Exact 2 small wavelets per 14s loop (each ~7s cycle):
+      //   0.00..0.24: gentle tiny wash rolling onto wet sand
+      //   0.24..0.60: soft silky thin-sheet retreat across coral sand
+      //   0.60..1.00: calm, nearly silent glassy lagoon lull before the next small wave
+      const u = (((t + phaseShift) / (loopSec * 0.5)) % 1 + 1) % 1;
+      let washEnv = 0;
+      let swishEnv = 0;
+      if (u < 0.24) {
+        const r = u / 0.24;
+        washEnv = Math.pow(0.5 - 0.5 * Math.cos(r * Math.PI), 1.2);
+        swishEnv = Math.pow(washEnv, 1.45);
+      } else if (u < 0.62) {
+        const d = (u - 0.24) / 0.38;
+        washEnv = Math.pow(0.5 + 0.5 * Math.cos(d * Math.PI), 1.55);
+        // Subtle delicate sandy "retreat hiss" lingering softly as the shallow sheet pulls back
+        swishEnv = Math.pow(0.5 + 0.5 * Math.cos(d * Math.PI), 1.15) * 0.88;
+      }
+
+      // Tiny calm water-line floor so silence between wavelets feels natural, never dead digital mute
+      const bed = 0.035 + 0.015 * Math.sin((t / loopSec) * Math.PI * 4);
+      const gentleLap = softLapLP.process(pink) * (bed + 0.42 * washEnv);
+      const shallowWash = washBP.process(pink) * (bed * 0.6 + 0.78 * washEnv);
+      const sandRetreat = softTopLP.process(sandSwishBP.process(pink)) * (bed * 0.35 + 0.62 * swishEnv);
+
+      out[i] = cleanHP.process(gentleLap + shallowWash + sandRetreat);
+    }
+  }
+
+  return softNormalize(makeSeamlessLoop(ctx, raw, xfSec, warmSec), 0.56);
+}
+
+// ==================== 11. LIGHTLY SHAKING PALM CANOPY LEAVES ====================
+export function createGentleLeafShakeBuffer(ctx) {
+  const sr = ctx.sampleRate;
+  const loopSec = 14.0;
+  const warmSec = 0.25;
+  const xfSec = 0.7;
+  const fullLen = Math.floor(sr * (warmSec + loopSec + xfSec));
+  const raw = ctx.createBuffer(2, fullLen, sr);
+
+  // Deterministic PRNG for dense, feathery canopy micro-flutters
+  let seed = 733;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  const leftEx = new Float32Array(fullLen);
+  const rightEx = new Float32Array(fullLen);
+
+  // Smooth periodic canopy breeze swell (gentle undulating shimmer — never jarring dead-silence -> rub!)
+  const canopySwell = (tSec, chPhase) => {
+    const w1 = 0.5 + 0.5 * Math.sin(((tSec + chPhase) / loopSec) * Math.PI * 2 * 2); // 2 slow swells / 14s
+    const w2 = 0.5 + 0.5 * Math.sin(((tSec * 1.0 + chPhase * 1.4) / loopSec) * Math.PI * 2 * 3 + 1.1);
+    return 0.22 + 0.78 * Math.pow(w1 * 0.62 + w2 * 0.38, 1.35);
+  };
+
+  // Scatter ~2,400 ultra-fine wispy leaf-tip flutter grains (5-16 ms) across the full stereo canopy!
+  // Short, light, overlapping micro-flutters across both ears sound like hundreds of leaves trembling lightly,
+  // instead of a single leaf rubbing.
+  const totalGrains = 2400;
+  for (let g = 0; g < totalGrains; g++) {
+    const tLoop = rand() * loopSec;
+    const gDurSec = 0.0055 + rand() * 0.0115; // Delicate 5.5–17 ms tiny leaf-tip quiver
+    const gLen = Math.max(16, Math.floor(sr * gDurSec));
+    const pan = (rand() - 0.5) * 1.7; // Wide stereo overhead palm canopy
+    const lWeight = Math.cos(((Math.max(-1, Math.min(1, pan)) + 1) * Math.PI) / 4);
+    const rWeight = Math.sin(((Math.max(-1, Math.min(1, pan)) + 1) * Math.PI) / 4);
+    const amp = (0.35 + rand() * 0.65) * canopySwell(tLoop, pan * 0.8);
+
+    // Stamp grain into main loop + mirror early grains into crossfade tail for an inaudible seam
+    const stamps = [warmSec + tLoop];
+    if (tLoop < xfSec + 0.2) stamps.push(warmSec + tLoop + loopSec);
+
+    for (const st of stamps) {
+      const startIdx = Math.floor(st * sr);
+      if (startIdx < 0 || startIdx + gLen >= fullLen) continue;
+      for (let i = 0; i < gLen; i++) {
+        const u = i / gLen;
+        const win = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+        const s = (rand() * 2 - 1) * win * amp;
+        leftEx[startIdx + i] += s * lWeight;
+        rightEx[startIdx + i] += s * rWeight;
+      }
+    }
+  }
+
+  // Airy high-canopy leaf-shimmer EQ:
+  // Steep highpass @ 2900 Hz removes the mid-band "rubbing/scratching" friction (1.5-2.6 kHz)
+  // and keeps only delicate, sunlit trembling leaf-tip shimmer (2.9-8.2 kHz)!
+  for (let ch = 0; ch < 2; ch++) {
+    const src = ch === 0 ? leftEx : rightEx;
+    const out = raw.getChannelData(ch);
+    const hp1 = makeBiquad('highpass', 2900, 0.68, sr);
+    const hp2 = makeBiquad('highpass', 2900, 0.68, sr);
+    const lp1 = makeBiquad('lowpass', 8200, 0.65, sr);
+    const lp2 = makeBiquad('lowpass', 6400, 0.62, sr);
+    for (let i = 0; i < fullLen; i++) {
+      const s = hp2.process(hp1.process(src[i]));
+      out[i] = lp1.process(s) * 0.62 + lp2.process(s) * 0.38;
+    }
+  }
+
+  return softNormalize(makeSeamlessLoop(ctx, raw, xfSec, warmSec), 0.38);
+}

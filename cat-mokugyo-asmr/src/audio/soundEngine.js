@@ -1,8 +1,7 @@
-import { getNoteByBowlId, getNoteByFishId, getScaleFrequency } from '../data/worldSongs.js';
 import { createShortPetPurrBuffer } from './realisticFoley.js';
 import { IS_XHS_BUILD } from '../platform/xhsBridge.js';
 
-// Zero-latency Web Audio procedural synthesizer for cozy wooden fish, musical scales, singing bowl, purr, and temple rain.
+// Zero-latency Web Audio engine for studio-recorded wooden fish, singing bowls, bioacoustic purr, and UI chimes.
 
 const FISH_SAMPLE_PROFILES = [
   'camphor',
@@ -57,9 +56,6 @@ export class SoundEngine {
     this.ctx = null;
     this.masterGain = null;
     this.soundOn = true;
-    this.ambientOn = false;
-    this.rainNodes = null;
-    this.chimeTimer = null;
 
     // On-demand LRU-cached audio buffers (frees raw bytes immediately after decode & avoids decoding ~75 MB of unused samples upfront!)
     this.sampleRawBytes = new Map();
@@ -86,6 +82,9 @@ export class SoundEngine {
     map.set('foley:palace_window_rain', this._getSampleUrl('foley', 'palace_window_rain'));
     map.set('foley:highway_cars', `${this._getSampleUrl('foley', 'highway_cars')}?v=2`);
     map.set('foley:camp_kettle', this._getSampleUrl('foley', 'camp_kettle'));
+    map.set('foley:palm_leaves', `${this._getSampleUrl('foley', 'palm_leaves')}?v=2`);
+    map.set('foley:lagoon_waves', this._getSampleUrl('foley', 'lagoon_waves'));
+    map.set('foley:penguins', this._getSampleUrl('foley', 'penguins'));
     return map;
   }
 
@@ -256,7 +255,7 @@ export class SoundEngine {
         this.sampleBuffers.set(key, audioBuf);
         if (key.startsWith('fish:')) this._evictOverflowBuffers('fish:', 10);
         else if (key.startsWith('bowl:')) this._evictOverflowBuffers('bowl:', 4);
-        else if (key.startsWith('foley:')) this._evictOverflowBuffers('foley:', 2);
+        else if (key.startsWith('foley:')) this._evictOverflowBuffers('foley:', 4);
         this.onSampleDecoded?.(key, audioBuf);
         return audioBuf;
       })
@@ -379,151 +378,12 @@ export class SoundEngine {
       this.masterGain.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.03);
     }
     if (!on) {
-      this.stopRain();
       this.pauseAllLocalAudio();
-    } else if (this.ambientOn) {
-      this.startRain();
     }
   }
 
-  setAmbientOn(on) {
-    this.ambientOn = on;
-    if (on && this.soundOn) {
-      this.startRain();
-    } else {
-      this.stopRain();
-    }
-  }
-
-  // Authentic tactile mokugyo tones differentiated by wooden fish material
-  playMokugyo(profile = 'camphor', { overtone = false, pitchShift = 0 } = {}) {
-    if (!this.soundOn) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    // Slight natural pitch variation so rapid tapping feels handmade & alive
-    const microDetune = 1 + (Math.random() - 0.5) * 0.032 + pitchShift;
-
-    const presets = {
-      camphor: { f1: 420, f2: 760, q1: 10, q2: 7, decay: 0.16, click: 1450, gain: 0.9 },
-      bamboo: { f1: 690, f2: 1280, q1: 12, q2: 8, decay: 0.12, click: 2200, gain: 0.8 },
-      jade: { f1: 580, f2: 1160, q1: 18, q2: 14, decay: 0.42, click: 2600, gain: 0.72, shimmer: 1740 },
-      sakura: { f1: 523.25, f2: 1046.5, q1: 14, q2: 10, decay: 0.28, click: 1900, gain: 0.76, shimmer: 1568 },
-      taiyaki: { f1: 350, f2: 640, q1: 8, q2: 6, decay: 0.18, click: 1100, gain: 0.9, pop: true },
-      sandstone: { f1: 392, f2: 784, q1: 11, q2: 9, decay: 0.26, click: 1600, gain: 0.84, shimmer: 1176 },
-      jazz_brass: { f1: 466, f2: 932, q1: 15, q2: 11, decay: 0.34, click: 2100, gain: 0.78, shimmer: 1398 },
-    };
-
-    const p = presets[profile] || presets.camphor;
-
-    // 1) Resonant hollow cavity body (fundamental woody drop)
-    const osc1 = ctx.createOscillator();
-    osc1.type = 'triangle';
-    osc1.frequency.setValueAtTime(p.f1 * 1.18 * microDetune, now);
-    osc1.frequency.exponentialRampToValueAtTime(p.f1 * microDetune, now + 0.022);
-
-    const g1 = ctx.createGain();
-    g1.gain.setValueAtTime(0.001, now);
-    g1.gain.linearRampToValueAtTime(0.55 * p.gain, now + 0.004);
-    g1.gain.exponentialRampToValueAtTime(0.0008, now + p.decay);
-
-    const bp1 = ctx.createBiquadFilter();
-    bp1.type = 'bandpass';
-    bp1.frequency.value = p.f1 * microDetune;
-    bp1.Q.value = p.q1 * 0.45;
-
-    osc1.connect(bp1);
-    bp1.connect(g1);
-    g1.connect(this.masterGain);
-    osc1.start(now);
-    osc1.stop(now + p.decay + 0.04);
-
-    // 2) Secondary wooden knock harmonic
-    const osc2 = ctx.createOscillator();
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(p.f2 * 1.12 * microDetune, now);
-    osc2.frequency.exponentialRampToValueAtTime(p.f2 * microDetune, now + 0.018);
-
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.001, now);
-    g2.gain.linearRampToValueAtTime(0.28 * p.gain, now + 0.003);
-    g2.gain.exponentialRampToValueAtTime(0.0008, now + p.decay * 0.75);
-
-    osc2.connect(g2);
-    g2.connect(this.masterGain);
-    osc2.start(now);
-    osc2.stop(now + p.decay + 0.03);
-
-    // 3) Crisp mallet transient impulse (short filtered noise burst)
-    const bufLen = Math.floor(ctx.sampleRate * 0.024);
-    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.22));
-    }
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuf;
-    const nf = ctx.createBiquadFilter();
-    nf.type = 'bandpass';
-    nf.frequency.value = p.click * microDetune;
-    nf.Q.value = 2.6;
-    const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.42, now);
-    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
-    noise.connect(nf);
-    nf.connect(ng);
-    ng.connect(this.masterGain);
-    noise.start(now);
-
-    // 4) Optional jade/sakura crystalline bell shimmer
-    if (p.shimmer) {
-      const sh = ctx.createOscillator();
-      sh.type = 'sine';
-      sh.frequency.setValueAtTime(p.shimmer * microDetune, now);
-      const sg = ctx.createGain();
-      sg.gain.setValueAtTime(0.001, now);
-      sg.gain.linearRampToValueAtTime(0.11, now + 0.008);
-      sg.gain.exponentialRampToValueAtTime(0.0006, now + p.decay * 1.45);
-      sh.connect(sg);
-      sg.connect(this.masterGain);
-      sh.start(now);
-      sh.stop(now + p.decay * 1.5);
-    }
-
-    // 5) Optional playful bouncy pop for Taiyaki
-    if (p.pop) {
-      const pop = ctx.createOscillator();
-      pop.type = 'sine';
-      pop.frequency.setValueAtTime(280 * microDetune, now);
-      pop.frequency.exponentialRampToValueAtTime(520 * microDetune, now + 0.055);
-      const pg = ctx.createGain();
-      pg.gain.setValueAtTime(0.18, now);
-      pg.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      pop.connect(pg);
-      pg.connect(this.masterGain);
-      pop.start(now);
-      pop.stop(now + 0.09);
-    }
-
-    // 6) Zen cat singing-bowl overtone
-    if (overtone) {
-      const bowl = ctx.createOscillator();
-      bowl.type = 'sine';
-      bowl.frequency.setValueAtTime(880 * microDetune, now);
-      const bg = ctx.createGain();
-      bg.gain.setValueAtTime(0.001, now);
-      bg.gain.linearRampToValueAtTime(0.085, now + 0.03);
-      bg.gain.exponentialRampToValueAtTime(0.0005, now + 0.9);
-      bowl.connect(bg);
-      bg.connect(this.masterGain);
-      bowl.start(now);
-      bowl.stop(now + 0.95);
-    }
-  }
-
-  // Real Studio-Recorded Wooden Fish Playback (7 authentic hollow wooden fish / temple woodblock / slit drum samples!)
-  // Falls back transparently to physical modal synthesis only if a sample is still decoding on frame 0.
+  // Real Studio-Recorded Wooden Fish Playback (10 authentic hollow wooden fish / temple woodblock / slit drum samples!)
+  // Falls back transparently to physical modal synthesis only if fetch/decode fails.
   playRealMokugyo(
     profile = 'camphor',
     { velocity = 1.0, softSleep = false, overtone = false, targetNode = null } = {}
@@ -532,7 +392,6 @@ export class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime;
     const dest = targetNode || this.masterGain;
 
     // 0) Xiaohongshu offline zip path: play local package MP3 directly via pooled <audio> (zero fetch()!)
@@ -543,7 +402,7 @@ export class SoundEngine {
       const rate = baseRate * (1 + (Math.random() - 0.5) * 0.022);
       const vol = (softSleep ? 0.72 : 0.92) * velocity;
       this._playLocalMp3(`fish:${safeProfile}`, url, vol, rate, () => {
-        this._playSynthMokugyoFallback(ctx, dest, safeProfile, velocity, softSleep);
+        this._playSynthMokugyoFallback(ctx, dest, safeProfile, velocity, softSleep, overtone);
       });
       return;
     }
@@ -568,7 +427,7 @@ export class SoundEngine {
         }
         return;
       }
-      this._playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep);
+      this._playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep, overtone);
     });
   }
 
@@ -610,7 +469,7 @@ export class SoundEngine {
     src.start(now);
   }
 
-  _playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep) {
+  _playSynthMokugyoFallback(ctx, dest, profile, velocity, softSleep, overtone = false) {
     const now = ctx.currentTime;
     if (!this.malletExcBuffers?.length) return;
 
@@ -1027,90 +886,5 @@ export class SoundEngine {
       osc.start(t);
       osc.stop(t + 0.7);
     });
-  }
-
-  startRain() {
-    if (this.rainNodes) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    // Seamless pink-ish gentle rain loop
-    const seconds = 2.5;
-    const len = Math.floor(ctx.sampleRate * seconds);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const out = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < len; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.95 * b2 + white * 0.048;
-      out[i] = (b0 + b1 + b2 + white * 0.012) * 0.45;
-    }
-
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 950;
-    filter.Q.value = 0.55;
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.16, ctx.currentTime + 0.6);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
-    src.start();
-
-    this.rainNodes = { src, gain };
-
-    // Occasional soft distant wind chime
-    this.chimeTimer = window.setInterval(() => {
-      if (!this.soundOn || !this.ambientOn) return;
-      if (Math.random() < 0.45) {
-        const pentatonic = [587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
-        const f = pentatonic[Math.floor(Math.random() * pentatonic.length)];
-        this.playSoftWindChime(f);
-      }
-    }, 3600);
-  }
-
-  playSoftWindChime(freq) {
-    if (!this.ctx || !this.soundOn) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.0005, now);
-    g.gain.linearRampToValueAtTime(0.04, now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0004, now + 1.8);
-    osc.connect(g);
-    g.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 1.85);
-  }
-
-  stopRain() {
-    if (this.chimeTimer) {
-      clearInterval(this.chimeTimer);
-      this.chimeTimer = null;
-    }
-    if (this.rainNodes && this.ctx) {
-      const { src, gain } = this.rainNodes;
-      try {
-        gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
-        setTimeout(() => {
-          try {
-            src.stop();
-          } catch {}
-        }, 350);
-      } catch {}
-    }
-    this.rainNodes = null;
   }
 }

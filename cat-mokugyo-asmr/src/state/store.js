@@ -36,7 +36,9 @@ function applyShowcaseUnlocks(state) {
   };
 }
 
-const DEFAULT_BAND_SEAT_ORDER = [0, 1, 2, 4, 3, 5, 6]; // Front 4 smaller cats (Do–Fa), Back 3 larger cats (Sol–Ti)
+const DEFAULT_BAND_SEAT_ORDER = [0, 1, 2, 4, 3, 5, 6];
+export const MIN_FISH_BPM = 20;
+export const MAX_FISH_BPM = 60; // Max 1.0s per knock (60 BPM) // Front 4 smaller cats (Do–Fa), Back 3 larger cats (Sol–Ti)
 const BACK_ROW_LARGE_CAT_INDICES = new Set([3, 5, 6]); // Yuki (1.12), Maine Coon (1.28), Maneki (1.06)
 
 function normalizeBandSeatOrder(order) {
@@ -183,8 +185,8 @@ export class GameStore {
     const rawAuto = parsed.autoConfig || {};
     const rawSleep = parsed.sleepConfig || {};
     const sharedFishBpm = Math.max(
-      20,
-      Math.min(90, Math.round(Number(rawAuto.fishBpm ?? DEFAULT_STATE.autoConfig.fishBpm) || 54))
+      MIN_FISH_BPM,
+      Math.min(MAX_FISH_BPM, Math.round(Number(rawAuto.fishBpm ?? DEFAULT_STATE.autoConfig.fishBpm) || 54))
     );
     const sharedBowlEvery = Math.max(
       2,
@@ -601,7 +603,7 @@ export class GameStore {
       ...base,
       ...cur,
       fishEnabled: cur.fishEnabled !== false,
-      fishBpm: Math.max(20, Math.min(90, Math.round(Number(cur.fishBpm) || base.fishBpm))),
+      fishBpm: Math.max(MIN_FISH_BPM, Math.min(MAX_FISH_BPM, Math.round(Number(cur.fishBpm) || base.fishBpm))),
       bowlEnabled: cur.bowlEnabled !== false,
       bowlEvery: Math.max(2, Math.min(24, Math.round(Number(cur.bowlEvery) || base.bowlEvery))),
     };
@@ -612,6 +614,9 @@ export class GameStore {
     const next = {
       ...cur,
       ...patch,
+      ...(patch.fishBpm !== undefined
+        ? { fishBpm: Math.max(MIN_FISH_BPM, Math.min(MAX_FISH_BPM, Math.round(Number(patch.fishBpm) || 54))) }
+        : {}),
     };
     this.state.autoConfig = next;
     // Keep Sleep Mode's knocking rate fields in sync with the single shared rate control
@@ -647,7 +652,9 @@ export class GameStore {
     const nextShared = {
       ...this.getAutoConfig(),
       ...(patch.fishEnabled !== undefined ? { fishEnabled: Boolean(patch.fishEnabled) } : {}),
-      ...(patch.fishBpm !== undefined ? { fishBpm: Math.max(20, Math.min(90, Math.round(Number(patch.fishBpm) || 54))) } : {}),
+      ...(patch.fishBpm !== undefined
+        ? { fishBpm: Math.max(MIN_FISH_BPM, Math.min(MAX_FISH_BPM, Math.round(Number(patch.fishBpm) || 54))) }
+        : {}),
       ...(patch.bowlEnabled !== undefined ? { bowlEnabled: Boolean(patch.bowlEnabled) } : {}),
       ...(patch.bowlEvery !== undefined ? { bowlEvery: Math.max(2, Math.min(24, Math.round(Number(patch.bowlEvery) || 12))) } : {}),
     };

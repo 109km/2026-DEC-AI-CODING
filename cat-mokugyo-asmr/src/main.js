@@ -494,7 +494,6 @@ function pushSleepReadout() {
 }
 
 function enterSleepMode() {
-  sound.setAmbientOn(false);
   const cfg = store.getSleepConfig();
   sleepElapsedSec = 0;
   dreamMeritEarned = 0;
@@ -550,7 +549,6 @@ function exitSleepMode() {
   releaseWakeLock();
   diorama.setSleepLying(false);
   ui.setSleepDimmed(false);
-  sound.setAmbientOn(false);
 
   if (dreamMeritEarned > 0) {
     const earned = dreamMeritEarned;
@@ -633,7 +631,6 @@ diorama.setAlmsBowl(initialBowl);
 diorama.setPlacedDecor(store.state.placedDecor);
 diorama.setAtmosphere(store.getAtmosphere());
 sound.setSoundOn(store.state.soundOn);
-sound.setAmbientOn(false);
 sequencer.setSong(store.getSelectedSong());
 
 // Resume saved scene background soundscape smoothly on first user interaction
