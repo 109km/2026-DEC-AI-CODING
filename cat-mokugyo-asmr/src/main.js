@@ -62,7 +62,14 @@ function handleBonk(clientX = null, clientY = null, { isAuto = false, velocity =
 
   const emitBonkFeedback = () => {
     const result = store.registerTap({ isAuto });
-    sound.playMokugyoNote(fish.soundProfile, fish.noteIndex, { overtone: cat.bowlOvertone, velocity, isSolo: true });
+    const fishVol = store.getAutoConfig().fishVolume;
+    if (fishVol > 0.01) {
+      sound.playMokugyoNote(fish.soundProfile, fish.noteIndex, {
+        overtone: cat.bowlOvertone,
+        velocity: velocity * fishVol,
+        isSolo: true,
+      });
+    }
     if (!isAuto) haptic(10);
 
     const anchor = diorama.getMokugyoScreenPosition();
@@ -114,7 +121,13 @@ function handleBowlStrike(clientX = null, clientY = null, { isAuto = false, velo
 
   const emitBowlFeedback = () => {
     const result = store.registerTap({ isAuto });
-    sound.playAlmsBowlNote(bowl.soundProfile, bowl.noteIndex, { durationSec: 5.0, velocity });
+    const bowlVol = store.getAutoConfig().bowlVolume;
+    if (bowlVol > 0.01) {
+      sound.playAlmsBowlNote(bowl.soundProfile, bowl.noteIndex, {
+        durationSec: 5.0,
+        velocity: velocity * bowlVol,
+      });
+    }
     if (!isAuto) haptic(14);
 
     const anchor = diorama.getAlmsBowlScreenPosition();

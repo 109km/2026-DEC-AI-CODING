@@ -89,8 +89,10 @@ const DEFAULT_STATE = {
   autoChant: false,
   autoConfig: {
     fishEnabled: true,
+    fishVolume: 1.0,
     fishBpm: 54,
     bowlEnabled: true,
+    bowlVolume: 1.0,
     bowlEvery: 12,
   },
   // Band Mode state
@@ -192,25 +194,38 @@ export class GameStore {
       2,
       Math.min(24, Math.round(Number(rawAuto.bowlEvery ?? rawSleep.bowlEvery ?? DEFAULT_STATE.autoConfig.bowlEvery) || 12))
     );
+    const hasParityMigration = Boolean(rawSleep.sleepLoudnessParityV1);
+    const clampVol = (v, fallback = 1.0) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+    };
+    const sharedFishVolume = hasParityMigration
+      ? clampVol(rawAuto.fishVolume ?? rawSleep.fishVolume, 1.0)
+      : 1.0;
+    const sharedBowlVolume = hasParityMigration
+      ? clampVol(rawAuto.bowlVolume ?? rawSleep.bowlVolume, 1.0)
+      : 1.0;
+
     const sharedAuto = {
       ...DEFAULT_STATE.autoConfig,
       ...rawAuto,
       fishEnabled: rawAuto.fishEnabled !== false,
+      fishVolume: sharedFishVolume,
       fishBpm: sharedFishBpm,
       bowlEnabled: rawAuto.bowlEnabled !== false,
+      bowlVolume: sharedBowlVolume,
       bowlEvery: sharedBowlEvery,
     };
 
-    const hasParityMigration = Boolean(rawSleep.sleepLoudnessParityV1);
     const migratedSleep = {
       ...DEFAULT_STATE.sleepConfig,
       ...rawSleep,
       fishEnabled: sharedAuto.fishEnabled,
+      fishVolume: sharedAuto.fishVolume,
       fishBpm: sharedAuto.fishBpm,
       bowlEnabled: sharedAuto.bowlEnabled,
+      bowlVolume: sharedAuto.bowlVolume,
       bowlEvery: sharedAuto.bowlEvery,
-      fishVolume: hasParityMigration ? (rawSleep.fishVolume ?? 1.0) : 1.0,
-      bowlVolume: hasParityMigration ? (rawSleep.bowlVolume ?? 1.0) : 1.0,
       sleepRhythmV2: true,
       sleepLoudnessParityV1: true,
       propVolumes: { ...DEFAULT_STATE.sleepConfig.propVolumes, ...(rawSleep.propVolumes || {}) },
@@ -599,12 +614,16 @@ export class GameStore {
   getAutoConfig() {
     const base = DEFAULT_STATE.autoConfig;
     const cur = this.state.autoConfig || {};
+    const rawFishVol = Number(cur.fishVolume);
+    const rawBowlVol = Number(cur.bowlVolume);
     return {
       ...base,
       ...cur,
       fishEnabled: cur.fishEnabled !== false,
+      fishVolume: Number.isFinite(rawFishVol) ? Math.max(0, Math.min(1, rawFishVol)) : base.fishVolume,
       fishBpm: Math.max(MIN_FISH_BPM, Math.min(MAX_FISH_BPM, Math.round(Number(cur.fishBpm) || base.fishBpm))),
       bowlEnabled: cur.bowlEnabled !== false,
+      bowlVolume: Number.isFinite(rawBowlVol) ? Math.max(0, Math.min(1, rawBowlVol)) : base.bowlVolume,
       bowlEvery: Math.max(2, Math.min(24, Math.round(Number(cur.bowlEvery) || base.bowlEvery))),
     };
   }
@@ -614,18 +633,26 @@ export class GameStore {
     const next = {
       ...cur,
       ...patch,
+      ...(patch.fishVolume !== undefined
+        ? { fishVolume: Math.max(0, Math.min(1, Number(patch.fishVolume) || 0)) }
+        : {}),
+      ...(patch.bowlVolume !== undefined
+        ? { bowlVolume: Math.max(0, Math.min(1, Number(patch.bowlVolume) || 0)) }
+        : {}),
       ...(patch.fishBpm !== undefined
         ? { fishBpm: Math.max(MIN_FISH_BPM, Math.min(MAX_FISH_BPM, Math.round(Number(patch.fishBpm) || 54))) }
         : {}),
     };
     this.state.autoConfig = next;
-    // Keep Sleep Mode's knocking rate fields in sync with the single shared rate control
+    // Keep Sleep Mode's instrument volumes & knocking rate fields in sync with the single shared control
     const curSleep = this.state.sleepConfig || DEFAULT_STATE.sleepConfig;
     this.state.sleepConfig = {
       ...curSleep,
       fishEnabled: next.fishEnabled,
+      fishVolume: next.fishVolume,
       fishBpm: next.fishBpm,
       bowlEnabled: next.bowlEnabled,
+      bowlVolume: next.bowlVolume,
       bowlEvery: next.bowlEvery,
     };
     this.emit('autoConfig', this.getAutoConfig());
@@ -639,8 +666,10 @@ export class GameStore {
       ...base,
       ...cur,
       fishEnabled: shared.fishEnabled,
+      fishVolume: shared.fishVolume,
       fishBpm: shared.fishBpm,
       bowlEnabled: shared.bowlEnabled,
+      bowlVolume: shared.bowlVolume,
       bowlEvery: shared.bowlEvery,
       sceneLayerVolumes: { ...(cur.sceneLayerVolumes || {}) },
       propVolumes: { ...base.propVolumes, ...(cur.propVolumes || {}) },
@@ -652,10 +681,16 @@ export class GameStore {
     const nextShared = {
       ...this.getAutoConfig(),
       ...(patch.fishEnabled !== undefined ? { fishEnabled: Boolean(patch.fishEnabled) } : {}),
+      ...(patch.fishVolume !== undefined
+        ? { fishVolume: Math.max(0, Math.min(1, Number(patch.fishVolume) || 0)) }
+        : {}),
       ...(patch.fishBpm !== undefined
         ? { fishBpm: Math.max(MIN_FISH_BPM, Math.min(MAX_FISH_BPM, Math.round(Number(patch.fishBpm) || 54))) }
         : {}),
       ...(patch.bowlEnabled !== undefined ? { bowlEnabled: Boolean(patch.bowlEnabled) } : {}),
+      ...(patch.bowlVolume !== undefined
+        ? { bowlVolume: Math.max(0, Math.min(1, Number(patch.bowlVolume) || 0)) }
+        : {}),
       ...(patch.bowlEvery !== undefined ? { bowlEvery: Math.max(2, Math.min(24, Math.round(Number(patch.bowlEvery) || 12))) } : {}),
     };
     this.state.autoConfig = nextShared;
@@ -663,8 +698,10 @@ export class GameStore {
       ...cur,
       ...patch,
       fishEnabled: nextShared.fishEnabled,
+      fishVolume: nextShared.fishVolume,
       fishBpm: nextShared.fishBpm,
       bowlEnabled: nextShared.bowlEnabled,
+      bowlVolume: nextShared.bowlVolume,
       bowlEvery: nextShared.bowlEvery,
       sceneLayerVolumes: patch.sceneLayerVolumes
         ? { ...cur.sceneLayerVolumes, ...patch.sceneLayerVolumes }

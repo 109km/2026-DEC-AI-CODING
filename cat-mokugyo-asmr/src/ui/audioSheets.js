@@ -74,6 +74,10 @@ export const audioSheetMethods = {
       autoBowlToggle.classList.toggle('on', ac.bowlEnabled);
       autoBowlToggle.textContent = ac.bowlEnabled ? (lang === 'zh' ? '开' : 'ON') : lang === 'zh' ? '关' : 'OFF';
     }
+    const autoFishVolVal = this.el.sheetBody.querySelector('[data-auto-val="fishVolume"]');
+    if (autoFishVolVal) autoFishVolVal.textContent = `${Math.round((ac.fishVolume ?? 1.0) * 100)}%`;
+    const autoBowlVolVal = this.el.sheetBody.querySelector('[data-auto-val="bowlVolume"]');
+    if (autoBowlVolVal) autoBowlVolVal.textContent = `${Math.round((ac.bowlVolume ?? 1.0) * 100)}%`;
     const autoFishBpmVal = this.el.sheetBody.querySelector('[data-auto-val="fishBpm"]');
     if (autoFishBpmVal) {
       const sec = (60 / Math.max(20, ac.fishBpm)).toFixed(1);
@@ -122,21 +126,37 @@ export const audioSheetMethods = {
         ? `每 ${ac.bowlEvery} 秒`
         : `Every ${ac.bowlEvery}s`;
 
+    const fishVolPct = Math.round((ac.fishVolume ?? 1.0) * 100);
+    const bowlVolPct = Math.round((ac.bowlVolume ?? 1.0) * 100);
     const wrap = document.createElement('div');
     wrap.className = 'scene-audio-wrap';
 
-    // 1) WOODEN FISH & ALMS BOWL KNOCKING RATE CONTROL CARD (Auto Mode)
+    // 1) WOODEN FISH & ALMS BOWL VOLUME & KNOCKING RATE CONTROL CARD (Wake-Up Mode)
     const rateCard = document.createElement('div');
     rateCard.className = 'scene-audio-section';
     rateCard.innerHTML = `
       <div class="sleep-section-head">
         <div>
-          <div class="sleep-section-title">📿 ${lang === 'zh' ? '木鱼与颂钵敲击频率' : 'Knocking Rate Control'}</div>
-          <div class="sleep-section-sub">${lang === 'zh' ? '自动与伴眠共用此敲击频率（伴眠中随时间渐慢至 0.7×）' : 'Shared knocking rate across Auto & Sleep (gently eases to 0.7× while sleeping)'}</div>
+          <div class="sleep-section-title">📿 ${lang === 'zh' ? '木鱼与颂钵控制' : 'Wooden Fish & Alms Bowl'}</div>
+          <div class="sleep-section-sub">${lang === 'zh' ? '醒着与伴眠共用音量与频率（伴眠中频率渐慢至 0.7×）' : 'Volume & knocking rate shared with Sleep Mode (rate eases to 0.7× while sleeping)'}</div>
         </div>
         <button type="button" class="asmr-toggle-btn ${autoOn ? 'on' : ''}" data-auto-main-toggle>
           ${autoOn ? (lang === 'zh' ? '自动开' : 'Auto ON') : lang === 'zh' ? '自动关' : 'Auto OFF'}
         </button>
+      </div>
+      <div class="asmr-row">
+        <div class="asmr-row-top">
+          <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼音量' : 'Wooden Fish Volume'}</span>
+          <span class="asmr-row-val" data-auto-val="fishVolume">${fishVolPct}%</span>
+        </div>
+        <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${fishVolPct}" data-auto-slider="fishVolume" />
+      </div>
+      <div class="asmr-row">
+        <div class="asmr-row-top">
+          <span class="asmr-row-label">🔔 ${lang === 'zh' ? '颂钵音量' : 'Alms Bowl Volume'}</span>
+          <span class="asmr-row-val" data-auto-val="bowlVolume">${bowlVolPct}%</span>
+        </div>
+        <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${bowlVolPct}" data-auto-slider="bowlVolume" />
       </div>
       <div class="asmr-row">
         <div class="asmr-row-top">
@@ -161,6 +181,12 @@ export const audioSheetMethods = {
     `;
     rateCard.querySelector('[data-auto-main-toggle]').addEventListener('click', () => {
       this.store.toggleAutoChant();
+    });
+    rateCard.querySelector('[data-auto-slider="fishVolume"]').addEventListener('input', (e) => {
+      this.store.setAutoConfig({ fishVolume: Number(e.target.value) / 100 });
+    });
+    rateCard.querySelector('[data-auto-slider="bowlVolume"]').addEventListener('input', (e) => {
+      this.store.setAutoConfig({ bowlVolume: Number(e.target.value) / 100 });
     });
     rateCard.querySelector('[data-auto-fish-toggle]').addEventListener('click', () => {
       const cur = this.store.getAutoConfig();
@@ -278,7 +304,7 @@ export const audioSheetMethods = {
       </div>
       <div class="asmr-row">
         <div class="asmr-row-top">
-          <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼音量' : 'Wooden Fish Volume'}</span>
+          <span class="asmr-row-label">🪵 ${lang === 'zh' ? '木鱼音量（全局共用）' : 'Wooden Fish Volume (Shared)'}</span>
           <span class="asmr-row-val" data-asmr-val="fishVolume">${Math.round(fishVol * 100)}%</span>
         </div>
         <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${Math.round(fishVol * 100)}" data-asmr-slider="fishVolume" />
@@ -294,7 +320,7 @@ export const audioSheetMethods = {
       </div>
       <div class="asmr-row">
         <div class="asmr-row-top">
-          <span class="asmr-row-label">🔔 ${lang === 'zh' ? '颂钵音量' : 'Alms Bowl Volume'}</span>
+          <span class="asmr-row-label">🔔 ${lang === 'zh' ? '颂钵音量（全局共用）' : 'Alms Bowl Volume (Shared)'}</span>
           <span class="asmr-row-val" data-asmr-val="bowlVolume">${Math.round(bowlVol * 100)}%</span>
         </div>
         <input class="asmr-slider" type="range" min="0" max="100" step="1" value="${Math.round(bowlVol * 100)}" data-asmr-slider="bowlVolume" />

@@ -122,7 +122,7 @@ export class SoundEngine {
       // Ignore seek error before metadata loads
     }
     try {
-      el.volume = Math.max(0.05, Math.min(1, volume));
+      el.volume = Math.max(0, Math.min(1, volume));
       el.playbackRate = Math.max(0.8, Math.min(1.25, playbackRate));
     } catch {
       // iOS WebView ignores volume assignment gracefully
