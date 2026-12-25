@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>109km Interactive Lab | 2026 DEC AI Coding</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1115'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fafaf9'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Curated directory of six interactive WebGL, WebGPU, and 2.5D canvas experiences by 109km: Chinese culinary craft atelier, luxury jewelry try-on, cozy 3D cat sanctuary, nine-layer cake studio, off-road driving, and 3D iPod Classic."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-page: #fafaf9;
+        --bg-surface: #f1f2f4;
+        --bg-media: #14161a;
+        --ink-primary: #0f1115;
+        --ink-muted: #555b66;
+        --accent: #1e3a8a;
+        --hairline: rgba(15, 17, 21, 0.1);
+        --hairline-strong: rgba(15, 17, 21, 0.24);
+
+        --font-display: "Newsreader", Georgia, serif;
+        --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+        /* Strict 3-size body scale below H1 and navbar brand wordmark */
+        --text-heading: clamp(1.375rem, 1.9vw, 1.6875rem);
+        --text-body: 0.9375rem;
+        --text-sm: 0.875rem;
+
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background-color: var(--bg-page);
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--bg-page);
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-body);
+        line-height: 1.58;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      .container {
+        width: min(1120px, 100% - 48px);
+        margin: 0 auto;
+      }
+
+      /* Single-line top navigation */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background-color: var(--bg-page);
+        border-bottom: 1px solid transparent;
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+      }
+
+      .site-header.is-scrolled {
+        background-color: rgba(250, 250, 249, 0.9);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom-color: var(--hairline);
+      }
+
+      .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        height: 64px;
+      }
+
+      .brand-wordmark {
+        font-size: 1.1875rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+
+      .brand-wordmark span {
+        font-weight: 400;
+        color: var(--ink-muted);
+      }
+
+      .site-nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+      }
+
+      .site-nav a {
+        color: var(--ink-muted);
+        transition: color 160ms var(--ease-out);
+      }
+
+      .site-nav a:hover,
+      .site-nav a:focus-visible {
+        color: var(--ink-primary);
+      }
+
+      /* Immediate editorial directory masthead */
+      .masthead {
+        padding: 36px 0 28px;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .masthead-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.48fr) minmax(240px, 0.52fr);
+        gap: 18px 40px;
+        align-items: end;
+      }
+
+      .masthead h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: clamp(2.25rem, 4.2vw, 3.35rem);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        color: var(--ink-primary);
+      }
+
+      .masthead-summary {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-muted);
+        max-width: 42ch;
+      }
+
+      /* Compact controls toolbar */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px 20px;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .segmented-filter {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        border-radius: 9px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--hairline);
+      }
+
+      .filter-tab {
+        border: none;
+        background: transparent;
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+      }
+
+      .filter-tab:hover {
+        color: var(--ink-primary);
+      }
+
+      .filter-tab[aria-selected="true"] {
+        background-color: var(--ink-primary);
+        color: #ffffff;
+      }
+
+      .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .playback-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--ink-muted);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .switch-btn {
+        position: relative;
+        width: 38px;
+        height: 22px;
+        border-radius: 999px;
+        border: 1px solid var(--hairline-strong);
+        background-color: var(--bg-surface);
+        padding: 0;
+        cursor: pointer;
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+      }
+
+      .switch-btn[aria-checked="true"] {
+        background-color: var(--ink-primary);
+        border-color: var(--ink-primary);
+      }
+
+      .switch-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background-color: #ffffff;
+        transition: transform 180ms var(--ease-out);
+      }
+
+      .switch-btn[aria-checked="true"] .switch-thumb {
+        transform: translateX(16px);
+      }
+
+      /* Curated vertical list directory */
+      .project-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .project-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 268px minmax(0, 1fr) auto;
+        gap: 20px 32px;
+        align-items: start;
+        padding: 24px 16px;
+        margin: 0 -16px;
+        border-radius: 12px;
+        transition: background-color 180ms var(--ease-out);
+      }
+
+      .project-row::after {
+        content: "";
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 0;
+        height: 1px;
+        background-color: var(--hairline);
+        transition: opacity 180ms var(--ease-out);
+      }
+
+      .project-row:hover {
+        background-color: var(--bg-surface);
+      }
+
+      .project-row:hover::after {
+        opacity: 0;
+      }
+
+      .project-row[hidden] {
+        display: none;
+      }
+
+      /* Crisp 16:9 list thumbnail with hover live video preview */
+      .row-thumb {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: var(--bg-media);
+        border: 1px solid var(--hairline);
+        transition: border-color 180ms var(--ease-out), transform 220ms var(--ease-out);
+      }
+
+      .project-row:hover .row-thumb {
+        border-color: var(--hairline-strong);
+        transform: translateY(-1px);
+      }
+
+      .row-thumb img,
+      .row-thumb video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 280ms var(--ease-out), opacity 220ms var(--ease-out);
+      }
+
+      .row-thumb .thumb-video {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .row-thumb.is-playing .thumb-video {
+        opacity: 1;
+      }
+
+      .project-row:hover .row-thumb img,
+      .project-row:hover .row-thumb video {
+        transform: scale(1.03);
+      }
+
+      /* Row text column */
+      .row-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .row-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: var(--text-heading);
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+        color: var(--ink-primary);
+      }
+
+      .row-title a {
+        transition: color 160ms var(--ease-out);
+      }
+
+      .row-title a:hover,
+      .row-title a:focus-visible {
+        color: var(--accent);
+      }
+
+      .row-desc {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-muted);
+        max-width: 58ch;
+      }
+
+      .row-meta-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 18px;
+        margin-top: 4px;
+        font-size: var(--text-sm);
+        color: var(--ink-muted);
+      }
+
+      /* Lightweight expandable quick guide inside each row */
+      .row-tips {
+        margin-top: 2px;
+      }
+
+      .row-tips summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--ink-primary);
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+        transition: color 160ms var(--ease-out);
+      }
+
+      .row-tips summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .row-tips summary::after {
+        content: "+";
+        font-weight: 500;
+        color: var(--ink-muted);
+        transition: transform 180ms var(--ease-out);
+      }
+
+      .row-tips[open] summary::after {
+        content: "−";
+      }
+
+      .row-tips summary:hover {
+        color: var(--accent);
+      }
+
+      .tips-list {
+        margin: 10px 0 2px;
+        padding: 10px 0 0;
+        border-top: 1px solid var(--hairline);
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 20px;
+        font-size: var(--text-body);
+        color: var(--ink-primary);
+      }
+
+      .tips-list li {
+        position: relative;
+        padding-left: 14px;
+      }
+
+      .tips-list li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.62em;
+        width: 4px;
+        height: 4px;
+        border-radius: 999px;
+        background-color: var(--ink-muted);
+      }
+
+      /* Right-aligned single row action */
+      .row-action {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-top: 52px;
+      }
+
+      .launch-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--hairline-strong);
+        background-color: var(--bg-page);
+        color: var(--ink-primary);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        white-space: nowrap;
+        transition:
+          background-color 180ms var(--ease-out),
+          border-color 180ms var(--ease-out),
+          color 180ms var(--ease-out),
+          transform 180ms var(--ease-out);
+      }
+
+      .project-row:hover .launch-link,
+      .launch-link:focus-visible {
+        background-color: var(--ink-primary);
+        border-color: var(--ink-primary);
+        color: #ffffff;
+        transform: translateX(2px);
+      }
+
+      .launch-link:hover {
+        background-color: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      /* Compact usage notes */
+      .notes-section {
+        padding: 44px 0;
+        border-bottom: 1px solid var(--hairline);
+        scroll-margin-top: 72px;
+      }
+
+      .notes-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 36px;
+      }
+
+      .note-col h2 {
+        margin: 0 0 6px;
+        font-family: var(--font-sans);
+        font-size: var(--text-body);
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .note-col p {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-muted);
+        max-width: 38ch;
+      }
+
+      /* Footer */
+      .site-footer {
+        padding: 24px 0 40px;
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        font-size: var(--text-sm);
+        color: var(--ink-muted);
+      }
+
+      .footer-inner a {
+        color: var(--ink-primary);
+        font-weight: 600;
+        transition: color 160ms var(--ease-out);
+      }
+
+      .footer-inner a:hover {
+        color: var(--accent);
+      }
+
+      /* Responsive breakpoints */
+      @media (max-width: 900px) {
+        .masthead-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .project-row {
+          grid-template-columns: 220px minmax(0, 1fr);
+          gap: 16px 24px;
+          padding: 20px 12px;
+          margin: 0 -12px;
+        }
+
+        .row-action {
+          grid-column: 2;
+          justify-content: flex-start;
+          padding-top: 0;
+        }
+
+        .tips-list {
+          grid-template-columns: 1fr;
+        }
+
+        .notes-grid {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .container {
+          width: min(1120px, 100% - 32px);
+        }
+
+        .header-inner {
+          height: 58px;
+        }
+
+        .brand-wordmark span {
+          display: none;
+        }
+
+        .site-nav {
+          gap: 18px;
+        }
+
+        .masthead {
+          padding: 24px 0 20px;
+        }
+
+        .toolbar {
+          padding: 14px 0;
+        }
+
+        .segmented-filter {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .filter-tab {
+          padding: 6px 4px;
+          text-align: center;
+          white-space: nowrap;
+        }
+
+        .project-row {
+          grid-template-columns: 1fr;
+          gap: 14px;
+          padding: 20px 0;
+          margin: 0;
+          border-radius: 0;
+        }
+
+        .project-row:hover {
+          background-color: transparent;
+        }
+
+        .project-row::after {
+          left: 0;
+          right: 0;
+        }
+
+        .project-row:hover::after {
+          opacity: 1;
+        }
+
+        .row-action {
+          grid-column: 1;
+          padding-top: 0;
+          margin-top: 2px;
+        }
+
+        .launch-link {
+          background-color: var(--ink-primary);
+          border-color: var(--ink-primary);
+          color: #ffffff;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        .site-header,
+        .project-row,
+        .row-thumb,
+        .row-thumb img,
+        .row-thumb video,
+        .launch-link,
+        .switch-btn,
+        .switch-thumb {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand-wordmark">109km <span>Interactive Lab</span></a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="#directory">Projects</a>
+          <a href="#notes">Notes</a>
+          <a href="https://github.com/109km/2026-DEC-AI-CODING" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="masthead">
+        <div class="container masthead-grid">
+          <h1>Interactive worlds for the browser</h1>
+          <p class="masthead-summary">
+            Six playable interactive studies from December 2026. Pick any item below to open it live with nothing to install.
+          </p>
+        </div>
+      </section>
+
+      <section id="directory" class="container" aria-label="Project directory">
+        <div class="toolbar">
+          <div class="segmented-filter" role="tablist" aria-label="Filter projects by category">
+            <button type="button" class="filter-tab" role="tab" aria-selected="true" data-filter="all">
+              All (6)
+            </button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="studio">
+              Studio
+            </button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="audio">
+              Audio
+            </button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="driving">
+              Driving
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <label class="playback-toggle">
+              <span>Autoplay all</span>
+              <button
+                type="button"
+                class="switch-btn"
+                id="global-autoplay"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle autoplay for all preview videos"
+              >
+                <span class="switch-thumb"></span>
+              </button>
+            </label>
+          </div>
+        </div>
+
+        <div class="project-list">
+          <!-- 0a. Meowkugyo ASMR · 猫猫木鱼伴睡版 -->
+          <article class="project-row" data-category="audio">
+            <a
+              class="row-thumb"
+              href="./cat-mokugyo-asmr/"
+              aria-label="Open Meowkugyo ASMR sleep and singing bowl sanctuary"
+            >
+              <img
+                class="thumb-poster"
+                src="./media/cat-mokugyo-asmr.jpg"
+                alt="Meowkugyo ASMR cozy 3D cat sanctuary with wooden fish and singing bowl"
+                width="1280"
+                height="720"
+              />
+            </a>
+
+            <div class="row-body">
+              <h2 class="row-title">
+                <a href="./cat-mokugyo-asmr/">Meowkugyo ASMR · 猫猫木鱼伴睡版</a>
+              </h2>
+              <p class="row-desc">
+                Cozy 3D cat wooden fish and singing bowl meditation sanctuary with real recorded acoustics (7 wooden fish &amp; 7 long-sustain 8–10.5s Alms Bowls), calm temple Auto-Chant, and overnight Sleep/ASMR Mode.
+              </p>
+              <div class="row-meta-line">
+                <span>Three.js · Real Acoustic Web Audio · ASMR &amp; Sleep Mode</span>
+              </div>
+              <details class="row-tips">
+                <summary>Controls</summary>
+                <ul class="tips-list">
+                  <li>Tap the Wooden Fish or Alms Bowl (Space / B) for crisp real recordings</li>
+                  <li>Toggle Auto-Chant for a calm liturgical bowl &amp; wooden fish rhythm</li>
+                  <li>Enter Sleep Mode (🌙) for slow 32→22 BPM wooden fish + bowl waves &amp; white noises</li>
+                  <li>Mix 7 cats, 7 bowls, 7 wooden fish, 12 scenes, and 15 home decorations</li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="row-action">
+              <a class="launch-link" href="./cat-mokugyo-asmr/">Open →</a>
+            </div>
+          </article>
+
+          <!-- 0. 五味工坊 · Wuwei Atelier -->
+          <article class="project-row" data-category="studio">
+            <a
+              class="row-thumb"
+              href="./chinese-culinary-atelier/"
+              aria-label="Open 五味工坊 · Wuwei Atelier Chinese culinary showcase"
+            >
+              <img
+                class="thumb-poster"
+                src="./media/chinese-culinary-atelier.jpg"
+                alt="五味工坊 · Wuwei Atelier minimalist bamboo steamer opening cover on travertine stone"
+                width="1280"
+                height="720"
+              />
+              <video
+                class="thumb-video"
+                data-src="./media/chinese-culinary-atelier.mp4?v=3"
+                muted
+                loop
+                playsinline
+                preload="none"
+              ></video>
+            </a>
+
+            <div class="row-body">
+              <h2 class="row-title">
+                <a href="./chinese-culinary-atelier/">五味工坊 · Wuwei Atelier</a>
+              </h2>
+              <p class="row-desc">
+                Scroll step by step through five classic Chinese dishes: Peking Roast Duck, Xiaolongbao, Mapo Tofu, Dongpo Pork, and Har Gow, built from 197 layered RGBA culinary frames with beginner recipes.
+              </p>
+              <div class="row-meta-line">
+                <span>2.5D Canvas · 4K/QHD WebP · Bilingual EN/中文 &amp; Auto-Play</span>
+              </div>
+              <details class="row-tips">
+                <summary>Controls</summary>
+                <ul class="tips-list">
+                  <li>Scroll or click side-rail dots to build each step layer by layer</li>
+                  <li>Toggle Auto-Play for fast layer builds with 5s parallax showcase holds</li>
+                  <li>Switch across all 5 dishes from the bottom dock</li>
+                  <li>Toggle 中文/EN language or open Full Recipe for exact seasoning ratios</li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="row-action">
+              <a class="launch-link" href="./chinese-culinary-atelier/">Open →</a>
+            </div>
+          </article>
+
+          <!-- 1. SOLÉA Fine Anklet Atelier -->
+          <article class="project-row" data-category="studio">
+            <a
+              class="row-thumb"
+              href="./solea-anklets/"
+              aria-label="Open SOLÉA Fine Anklet Atelier"
+            >
+              <img
+                class="thumb-poster"
+                src="./media/solea-anklets.jpg"
+                alt="SOLÉA Fine Anklet Atelier showcasing six gold, diamond, and Akoya pearl anklets"
+                width="1280"
+                height="720"
+              />
+              <video
+                class="thumb-video"
+                data-src="./media/solea-anklets.mp4?v=3"
+                muted
+                loop
+                playsinline
+                preload="none"
+              ></video>
+            </a>
+
+            <div class="row-body">
+              <h2 class="row-title">
+                <a href="./solea-anklets/">SOLÉA Fine Anklet Atelier</a>
+              </h2>
+              <p class="row-desc">
+                Style six high-jewelry gold, diamond, and Akoya pearl anklets on a relightable 2.5D WebGL2 stage with 4K macro zoom and a four-band perception scanner.
+              </p>
+              <div class="row-meta-line">
+                <span>WebGL2 · 4K AVIF · Live relighting &amp; diamond optics</span>
+              </div>
+              <details class="row-tips">
+                <summary>Controls</summary>
+                <ul class="tips-list">
+                  <li>Click tray icons to layer or clear individual anklets</li>
+                  <li>Click any anklet on the ankle for 4K macro zoom</li>
+                  <li>Toggle Daylight and Candlelit Evening lighting</li>
+                  <li>Open Layers to sweep the 4-band perception map</li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="row-action">
+              <a class="launch-link" href="./solea-anklets/">Open →</a>
+            </div>
+          </article>
+
+          <!-- 3. GLAZE Cake Studio -->
+          <article class="project-row" data-category="studio">
+            <a
+              class="row-thumb"
+              href="./glaze-cake/"
+              aria-label="Open GLAZE Cake Studio 3D builder"
+            >
+              <img
+                class="thumb-poster"
+                src="./media/glaze-cake.jpg"
+                alt="GLAZE Cake Studio interactive nine-layer 3D cake builder"
+                width="960"
+                height="540"
+                loading="lazy"
+              />
+              <video
+                class="thumb-video"
+                data-src="./media/glaze-cake.mp4?v=3"
+                muted
+                loop
+                playsinline
+                preload="none"
+              ></video>
+            </a>
+
+            <div class="row-body">
+              <h2 class="row-title">
+                <a href="./glaze-cake/">GLAZE Cake Studio</a>
+              </h2>
+              <p class="row-desc">
+                Build a nine-layer patisserie cake with custom sponges, piped cream rings, fruit compotes, and drips, then slice or explode the tower in 3D.
+              </p>
+              <div class="row-meta-line">
+                <span>Three.js · React · Desktop &amp; mobile</span>
+              </div>
+              <details class="row-tips">
+                <summary>Controls</summary>
+                <ul class="tips-list">
+                  <li>Drag anywhere to orbit around the 3D cake</li>
+                  <li>Click any layer to swap material or glaze finish</li>
+                  <li>Switch between Whole, Slice Cut, and Exploded views</li>
+                  <li>Explore six colour worlds and signature crowns</li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="row-action">
+              <a class="launch-link" href="./glaze-cake/">Open →</a>
+            </div>
+          </article>
+
+          <!-- 4. The Golden Line: Jeep -->
+          <article class="project-row" data-category="driving">
+            <a
+              class="row-thumb"
+              href="./golden-line-jeep/"
+              aria-label="Open The Golden Line Jeep driving expedition"
+            >
+              <img
+                class="thumb-poster"
+                src="./media/golden-line-jeep.jpg?v=2"
+                alt="The Golden Line off-road Jeep driving across golden wheat fields"
+                width="960"
+                height="540"
+                loading="lazy"
+              />
+              <video
+                class="thumb-video"
+                data-src="./media/golden-line-jeep.mp4?v=3"
+                muted
+                loop
+                playsinline
+                preload="none"
+              ></video>
+            </a>
+
+            <div class="row-body">
+              <h2 class="row-title">
+                <a href="./golden-line-jeep/">The Golden Line: Jeep</a>
+              </h2>
+              <p class="row-desc">
+                Drive an endless desert-to-coast off-road trip through golden wheat fields, red-rock canyons, hydroelectric dams, and lighthouses with live weather.
+              </p>
+              <div class="row-meta-line">
+                <span>Three.js · WebGPU · Best on desktop Chrome or Edge</span>
+              </div>
+              <details class="row-tips">
+                <summary>Controls</summary>
+                <ul class="tips-list">
+                  <li>Drive on or off-road with WASD or Arrow keys</li>
+                  <li>Press C to cycle chase, hood, and cabin cameras</li>
+                  <li>Press U to customize tires, roof racks, and paint</li>
+                  <li>Press T or N to shift live weather and time of day</li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="row-action">
+              <a class="launch-link" href="./golden-line-jeep/">Open →</a>
+            </div>
+          </article>
+
+          <!-- 5. iPod Classic 3D -->
+          <article class="project-row" data-category="audio">
+            <a
+              class="row-thumb"
+              href="./ipod-classic/"
+              aria-label="Open iPod Classic 3D interactive music player"
+            >
+              <img
+                class="thumb-poster"
+                src="./media/ipod-classic.jpg"
+                alt="iPod Classic 3D interactive studio music player"
+                width="960"
+                height="540"
+                loading="lazy"
+              />
+              <video
+                class="thumb-video"
+                data-src="./media/ipod-classic.mp4?v=3"
+                muted
+                loop
+                playsinline
+                preload="none"
+              ></video>
+            </a>
+
+            <div class="row-body">
+              <h2 class="row-title">
+                <a href="./ipod-classic/">iPod Classic 3D</a>
+              </h2>
+              <p class="row-desc">
+                Spin a tactile 3D Click Wheel to browse Cover Flow albums, scrub full-length music via Web Audio, and inspect anodized aluminum and mirror-steel finishes.
+              </p>
+              <div class="row-meta-line">
+                <span>Three.js · Web Audio · Interactive sound playback</span>
+              </div>
+              <details class="row-tips">
+                <summary>Controls</summary>
+                <ul class="tips-list">
+                  <li>Scroll or trace the Click Wheel to browse menus</li>
+                  <li>Click the center button to play and scrub tracks</li>
+                  <li>Drag outside the chassis to inspect the steel back</li>
+                  <li>Open Studio to switch anodized finishes and lights</li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="row-action">
+              <a class="launch-link" href="./ipod-classic/">Open →</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="notes" class="notes-section" aria-label="Usage notes">
+        <div class="container">
+          <div class="notes-grid">
+            <div class="note-col">
+              <h2>Instant browser rendering</h2>
+              <p>
+                Every entry runs locally on your graphics chip with no sign-in or downloads required.
+              </p>
+            </div>
+            <div class="note-col">
+              <h2>Mouse, touch, and sound</h2>
+              <p>
+                Drag to inspect 3D models, click controls directly on the canvas, and unmute audio for music and sound effects.
+              </p>
+            </div>
+            <div class="note-col">
+              <h2>Browser support</h2>
+              <p>
+                All WebGL2 projects run across desktop and mobile. The Golden Line uses WebGPU shaders best suited to desktop Chrome or Edge.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>2026 DEC AI Coding by 109km · Hosted on GitHub Pages</span>
+        <a href="https://github.com/109km/2026-DEC-AI-CODING" target="_blank" rel="noreferrer">
+          Source repository →
+        </a>
+      </div>
+    </footer>
+
+    <script>
+      const header = document.getElementById("site-header");
+      const onScroll = () => {
+        header.classList.toggle("is-scrolled", window.scrollY > 10);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      const videos = Array.from(document.querySelectorAll(".row-thumb .thumb-video"));
+      const globalSwitch = document.getElementById("global-autoplay");
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function ensureVideoSrc(vid) {
+        if (!vid.src && vid.dataset.src) {
+          vid.src = vid.dataset.src;
+        }
+      }
+
+      function startPreview(vid) {
+        if (!vid || prefersReduced) return;
+        ensureVideoSrc(vid);
+        const thumb = vid.closest(".row-thumb");
+        vid.play().then(() => {
+          thumb?.classList.add("is-playing");
+        }).catch(() => {});
+      }
+
+      function stopPreview(vid) {
+        if (!vid) return;
+        const thumb = vid.closest(".row-thumb");
+        vid.pause();
+        thumb?.classList.remove("is-playing");
+      }
+
+      // Default: calm static poster images; play smoothly only when hovered or focused
+      document.querySelectorAll(".project-row").forEach((row) => {
+        const vid = row.querySelector(".thumb-video");
+        if (!vid) return;
+
+        row.addEventListener("pointerenter", () => {
+          if (globalSwitch.getAttribute("aria-checked") === "false") {
+            startPreview(vid);
+          }
+        });
+        row.addEventListener("pointerleave", () => {
+          if (globalSwitch.getAttribute("aria-checked") === "false") {
+            stopPreview(vid);
+          }
+        });
+        row.addEventListener("focusin", () => {
+          if (globalSwitch.getAttribute("aria-checked") === "false") {
+            startPreview(vid);
+          }
+        });
+        row.addEventListener("focusout", (e) => {
+          if (
+            globalSwitch.getAttribute("aria-checked") === "false" &&
+            !row.contains(e.relatedTarget)
+          ) {
+            stopPreview(vid);
+          }
+        });
+      });
+
+      // Optional "Autoplay all" toggle: plays visible videos lazily when turned on
+      if ("IntersectionObserver" in window) {
+        const videoObserver = new IntersectionObserver(
+          (entries) => {
+            const autoOn = globalSwitch.getAttribute("aria-checked") === "true";
+            if (!autoOn) return;
+            entries.forEach((entry) => {
+              const vid = entry.target;
+              if (entry.isIntersecting) {
+                startPreview(vid);
+              } else {
+                stopPreview(vid);
+              }
+            });
+          },
+          { threshold: 0.25 }
+        );
+        videos.forEach((v) => videoObserver.observe(v));
+      }
+
+      globalSwitch.addEventListener("click", () => {
+        const nextOn = globalSwitch.getAttribute("aria-checked") !== "true";
+        globalSwitch.setAttribute("aria-checked", String(nextOn));
+        videos.forEach((v) => {
+          if (nextOn) {
+            startPreview(v);
+          } else {
+            stopPreview(v);
+          }
+        });
+      });
+
+      // Connected segmented filter
+      const filterTabs = Array.from(document.querySelectorAll(".filter-tab"));
+      const rows = Array.from(document.querySelectorAll(".project-row"));
+
+      filterTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.filter;
+          filterTabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          rows.forEach((row) => {
+            const match = target === "all" || row.dataset.category === target;
+            row.hidden = !match;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

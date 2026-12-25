@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>iPod Classic — Photorealistic 3D</title>
+    <script type="module" crossorigin src="./assets/index-p2i7MI2s.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B10Oj8UG.css">
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+
+    <div class="stage-hint">Click wheel to operate · Drag outside to rotate · Scroll to browse</div>
+
+    <button id="sidebar-open" class="sidebar-fab" type="button" aria-label="Open Studio Controls">
+      <span>Studio</span>
+    </button>
+
+    <aside id="sidebar" class="sidebar" aria-label="iPod Actions and Studio Light Controls">
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          <span class="title-dot"></span>
+          <span>iPod Studio</span>
+        </div>
+        <button id="sidebar-close" class="icon-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">›</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Section 1: Actions & Transport -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span>Actions</span>
+            <span id="np-status" class="status-badge">Paused</span>
+          </div>
+
+          <div class="np-card">
+            <div id="np-title" class="np-title">Release</div>
+            <div id="np-artist" class="np-artist">Josh Woodward · Addressed to the Stars</div>
+          </div>
+
+          <div class="transport-row">
+            <button id="act-prev" class="ctrl-btn" type="button" title="Previous Track (←) · Hold to Rewind">⏮</button>
+            <button id="act-play" class="ctrl-btn ctrl-primary" type="button" title="Play / Pause (Space)">▶ Play</button>
+            <button id="act-next" class="ctrl-btn" type="button" title="Next Track (→) · Hold to Fast-Forward">⏭</button>
+          </div>
+
+          <div class="btn-grid-2">
+            <button id="act-menu" class="ctrl-btn" type="button" title="Menu Back (Esc)">MENU</button>
+            <button id="act-select" class="ctrl-btn" type="button" title="Center Select (Enter)">Select</button>
+          </div>
+
+          <div class="btn-grid-3">
+            <button id="btn-flip" class="ctrl-btn" type="button" title="Flip iPod (F)">Flip Back</button>
+            <button id="btn-reset-view" class="ctrl-btn" type="button" title="Reset camera angle">Reset View</button>
+            <button id="btn-upload" class="ctrl-btn" type="button" title="Add MP3 / WAV / M4A files">Add Music</button>
+          </div>
+          <input id="file-input" type="file" accept="audio/*" multiple hidden />
+        </section>
+
+        <!-- Section 2: Shell Finish & Paper Sweep -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span>Appearance</span>
+            <span id="finish-name" class="section-meta">Space Gray</span>
+          </div>
+
+          <div class="swatch-row">
+            <div id="color-swatches" class="color-swatches" role="radiogroup" aria-label="iPod Shell Color"></div>
+            <label class="swatch-custom" title="Pick custom anodized color">
+              <input id="color-custom" type="color" value="#575a60" aria-label="Custom iPod color" />
+              <span class="swatch-custom-ring"></span>
+            </label>
+          </div>
+
+          <div class="paper-row" role="radiogroup" aria-label="Studio Paper Backdrop">
+            <button class="chip-btn active" data-backdrop="ivory" type="button">Ivory</button>
+            <button class="chip-btn" data-backdrop="peach" type="button">Peach</button>
+            <button class="chip-btn" data-backdrop="slate" type="button">Slate</button>
+            <button class="chip-btn" data-backdrop="obsidian" type="button">Obsidian</button>
+          </div>
+        </section>
+
+        <!-- Section 3: Studio Light Panel -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span>Studio Light</span>
+            <div class="head-actions">
+              <button id="btn-light-sweep" class="pill-toggle active" type="button" title="Animate cinema light sweep like Apple product films">Sweep On</button>
+              <button id="btn-reset-light" class="text-btn" type="button">Reset</button>
+            </div>
+          </div>
+
+          <div class="preset-grid" role="group" aria-label="Lighting Presets">
+            <button class="chip-btn chip-hero active" data-light-preset="apple-ad" type="button">Apple Ad</button>
+            <button class="chip-btn" data-light-preset="softbox" type="button">Softbox</button>
+            <button class="chip-btn" data-light-preset="dramatic" type="button">Dramatic</button>
+            <button class="chip-btn" data-light-preset="warm" type="button">Warm</button>
+            <button class="chip-btn" data-light-preset="gallery" type="button">Gallery</button>
+          </div>
+
+          <div class="slider-list">
+            <label class="slider-row">
+              <span class="slider-top"><span>Key Angle</span><output id="val-azimuth">-24°</output></span>
+              <input id="light-azimuth" type="range" min="-180" max="180" step="1" value="-24" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Key Height</span><output id="val-elevation">27°</output></span>
+              <input id="light-elevation" type="range" min="-15" max="75" step="1" value="27" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Key Power</span><output id="val-key">0.95</output></span>
+              <input id="light-key" type="range" min="0" max="2.4" step="0.05" value="0.95" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Studio Fill</span><output id="val-env">1.00</output></span>
+              <input id="light-env" type="range" min="0.2" max="1.8" step="0.02" value="1.0" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Rim Light</span><output id="val-rim">0.38</output></span>
+              <input id="light-rim" type="range" min="0" max="1.6" step="0.02" value="0.38" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Glass Glare</span><output id="val-glare">38%</output></span>
+              <input id="light-glare" type="range" min="0" max="1.2" step="0.02" value="0.38" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Color Temp</span><output id="val-temp">5600K</output></span>
+              <input id="light-temp" type="range" min="3200" max="8500" step="100" value="5600" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Shadow</span><output id="val-shadow">32%</output></span>
+              <input id="light-shadow" type="range" min="0" max="0.65" step="0.01" value="0.32" />
+            </label>
+
+            <label class="slider-row">
+              <span class="slider-top"><span>Bloom</span><output id="val-bloom">3.2%</output></span>
+              <input id="light-bloom" type="range" min="0" max="0.15" step="0.004" value="0.032" />
+            </label>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+  </body>
+</html>
