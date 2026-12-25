@@ -102,7 +102,8 @@ export class AsmrSleepEngine {
     if (!this.busGain) {
       this.busGain = ctx.createGain();
       this.busGain.gain.value = 0.0001;
-      this.busGain.connect(this.soundEngine.compressor || ctx.destination);
+      // Connect ambient ASMR directly to output so loud bowl/fish strikes never duck or pump the soundscape
+      this.busGain.connect(ctx.destination);
     }
 
     if (!this.instrumentGain) {

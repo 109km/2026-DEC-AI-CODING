@@ -276,13 +276,13 @@ export class SoundEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.soundOn ? 0.85 : 0;
 
-      // Gentle master compressor keeps multi-note melodies warm, even, and clip-free
+      // Transparent peak safety limiter (prevents loud Alms Bowls from ducking wooden fish & ambient layers)
       this.compressor = this.ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -14;
-      this.compressor.knee.value = 18;
-      this.compressor.ratio.value = 3;
-      this.compressor.attack.value = 0.005;
-      this.compressor.release.value = 0.14;
+      this.compressor.threshold.value = -2;
+      this.compressor.knee.value = 4;
+      this.compressor.ratio.value = 12;
+      this.compressor.attack.value = 0.003;
+      this.compressor.release.value = 0.12;
 
       this.masterGain.connect(this.compressor);
       this.compressor.connect(this.ctx.destination);
